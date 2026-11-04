@@ -29,13 +29,33 @@ function createSection(overrides = {}) {
   };
 }
 
+const MAX_FAQS = 20;
+
+function createFaq(overrides = {}) {
+  return {
+    key: `faq-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    question: "",
+    answer: "",
+    ...overrides,
+  };
+}
+
+/** Value for <input type="datetime-local"> in the admin's own time zone. */
+function toDateTimeInputValue(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+  return local.toISOString().slice(0, 16);
+}
+
 const emptyForm = {
   title: "",
   slug: "",
   excerpt: "",
   categoryId: "",
   author: "",
-  publishedAt: new Date().toISOString().slice(0, 10),
+  publishedAt: toDateTimeInputValue(new Date()),
   readTimeMinutes: 5,
   isPublished: false,
   isFeatured: false,
@@ -91,13 +111,6 @@ function ImageUploadField({ label, required, preview, onChange, hint }) {
   );
 }
 
-function toDateInputValue(value) {
-  if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  return date.toISOString().slice(0, 10);
-}
-
 function paragraphsToText(paragraphs) {
   return Array.isArray(paragraphs) ? paragraphs.join("\n\n") : "";
 }
@@ -112,6 +125,9 @@ export default function BlogForm() {
   const isEdit = useMemo(() => Boolean(id), [id]);
   const [form, setForm] = useState(emptyForm);
   const [sections, setSections] = useState([createSection()]);
+  const [faqs, setFaqs] = useState([]);
+  // Publish date as loaded, so an unchanged date is not re-sent (re-sending would shift its time)
+  const [loadedPublishedAt, setLoadedPublishedAt] = useState("");
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(false);
   const [loadingPost, setLoadingPost] = useState(false);
@@ -165,7 +181,7 @@ export default function BlogForm() {
           excerpt: post.excerpt || "",
           categoryId: post.categoryId || "",
           author: post.author || "",
-          publishedAt: toDateInputValue(post.publishedAt),
+          publishedAt: toDateTimeInputValue(post.publishedAt),
           readTimeMinutes: Number(String(post.readTime || "5").replace(/\D/g, "")) || 5,
           isPublished: Boolean(post.isPublished),
           isFeatured: Boolean(post.isFeatured),
@@ -174,6 +190,9 @@ export default function BlogForm() {
           heroFile: null,
           heroPreview: post.image || null,
         });
+
+        setLoadedPublishedAt(toDateTimeInputValue(post.publishedAt));
+        setFaqs((post.faqs || []).map((faq) => createFaq({ question: faq.question || "", answer: faq.answer || "" })));
 
         setSections(
           apiSections.map((section) =>
@@ -256,6 +275,24 @@ export default function BlogForm() {
     });
   };
 
+  const updateFaq = (key, patch) => {
+    setFaqs((prev) => prev.map((faq) => (faq.key === key ? { ...faq, ...patch } : faq)));
+  };
+
+  const addFaq = () => {
+    setFaqs((prev) => {
+      if (prev.length >= MAX_FAQS) {
+        toast.error(`You can add up to ${MAX_FAQS} questions.`);
+        return prev;
+      }
+      return [...prev, createFaq()];
+    });
+  };
+
+  const removeFaq = (key) => {
+    setFaqs((prev) => prev.filter((faq) => faq.key !== key));
+  };
+
   const buildFormData = () => {
     const formData = new FormData();
     formData.append("title", form.title.trim());
@@ -289,7 +326,13 @@ export default function BlogForm() {
     });
 
     if (form.slug.trim()) formData.append("slug", form.slug.trim());
-    if (form.publishedAt) formData.append("publishedAt", form.publishedAt);
+    formData.append(
+      "faqs",
+      JSON.stringify(faqs.map((faq) => ({ question: faq.question.trim(), answer: faq.answer.trim() }))),
+    );
+    if (form.publishedAt && (!isEdit || form.publishedAt !== loadedPublishedAt)) {
+      formData.append("publishedAt", new Date(form.publishedAt).toISOString());
+    }
     if (form.heroFile) formData.append("heroImage", form.heroFile);
 
     return formData;
@@ -330,6 +373,23 @@ export default function BlogForm() {
       }
       if (isEdit && !section.imageFile && !section.existingInlineImage) {
         toast.error(`${label}: inline image is required.`);
+        return;
+      }
+    }
+
+    for (let index = 0; index < faqs.length; index += 1) {
+      const faq = faqs[index];
+      const label = `FAQ ${index + 1}`;
+      if (!faq.question.trim() || !faq.answer.trim()) {
+        toast.error(`${label}: add both a question and an answer, or remove it.`);
+        return;
+      }
+      if (faq.question.trim().length > 300) {
+        toast.error(`${label}: question must be at most 300 characters.`);
+        return;
+      }
+      if (faq.answer.trim().length > 3000) {
+        toast.error(`${label}: answer must be at most 3000 characters.`);
         return;
       }
     }
@@ -449,9 +509,9 @@ export default function BlogForm() {
               </Field>
             </div>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-              <Field label="Publish date" required>
+              <Field label="Publish date & time" required>
                 <input
-                  type="date"
+                  type="datetime-local"
                   name="publishedAt"
                   value={form.publishedAt}
                   onChange={handleChange}
@@ -608,6 +668,62 @@ export default function BlogForm() {
               <Plus size={14} />
               Add another body section
             </button>
+
+            <FormSection
+              title={`FAQs (${faqs.length})`}
+              hint="Optional questions and answers shown at the end of the post."
+            >
+              {faqs.length === 0 ? (
+                <p className="text-[11px] text-stone-500">No FAQs yet.</p>
+              ) : null}
+              {faqs.map((faq, index) => (
+                <div key={faq.key} className="space-y-2 rounded-lg border border-border bg-canvas p-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-semibold uppercase tracking-wide text-stone-500">
+                      Question {index + 1}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => removeFaq(faq.key)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-border bg-white px-2 py-1 text-[10px] font-semibold text-danger hover:bg-red-50"
+                      disabled={formDisabled}
+                    >
+                      <Trash2 size={12} />
+                      Remove
+                    </button>
+                  </div>
+                  <Field label="Question" required>
+                    <input
+                      value={faq.question}
+                      onChange={(e) => updateFaq(faq.key, { question: e.target.value })}
+                      maxLength={300}
+                      className={fieldClass}
+                      disabled={formDisabled}
+                      placeholder="e.g. Does denim shrink after washing?"
+                    />
+                  </Field>
+                  <Field label="Answer" required>
+                    <textarea
+                      value={faq.answer}
+                      onChange={(e) => updateFaq(faq.key, { answer: e.target.value })}
+                      maxLength={3000}
+                      rows={3}
+                      className={fieldClass}
+                      disabled={formDisabled}
+                    />
+                  </Field>
+                </div>
+              ))}
+              <button
+                type="button"
+                onClick={addFaq}
+                disabled={formDisabled || faqs.length >= MAX_FAQS}
+                className="inline-flex w-full items-center justify-center gap-1 rounded-lg border border-dashed border-border bg-white py-2 text-[11px] font-semibold text-brand-700 hover:bg-brand-50 disabled:opacity-60"
+              >
+                <Plus size={14} />
+                Add a question
+              </button>
+            </FormSection>
           </div>
 
           <div className="sticky bottom-2 z-10 flex justify-end gap-2 rounded-xl border border-border bg-white/95 p-2 shadow-sm backdrop-blur">

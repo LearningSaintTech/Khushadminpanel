@@ -208,6 +208,19 @@ export default function BlogDetail() {
         </div>
       </DetailSection>
 
+      {post.faqs?.length ? (
+        <DetailSection title={`FAQs (${post.faqs.length})`}>
+          <div className="space-y-3">
+            {post.faqs.map((faq, index) => (
+              <div key={`${index}-${faq.question.slice(0, 32)}`} className="rounded-lg border border-border p-3">
+                <p className="text-sm font-semibold text-stone-900">{faq.question}</p>
+                <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-stone-700">{faq.answer}</p>
+              </div>
+            ))}
+          </div>
+        </DetailSection>
+      ) : null}
+
       <DetailSection title="Comments & replies">
         <BlogCommentThreadList blogId={post.id} blogTitle={post.title} compact />
       </DetailSection>
