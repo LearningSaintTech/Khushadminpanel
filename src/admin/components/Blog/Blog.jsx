@@ -12,6 +12,7 @@ import {
 } from "../../apis/BlogApi";
 import { getAllBlogCategories } from "../../apis/BlogCategoryApi";
 import { useAdminPanelBasePath } from "../../../context/AdminPanelBasePathContext";
+import { formatPublishDateTime, getBlogStatus } from "./blogStatus";
 
 const inputClass =
   "shrink-0 rounded-lg border border-border bg-white px-2.5 py-1.5 text-[11px] outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100";
@@ -302,16 +303,19 @@ export default function Blog() {
                     </button>
                   </td>
                   <td className="px-3 py-2">{post.author}</td>
-                  <td className="px-3 py-2 whitespace-nowrap">{post.date}</td>
+                  <td className="px-3 py-2 whitespace-nowrap">
+                    {formatPublishDateTime(post.publishedAt) || post.date}
+                  </td>
                   <td className="px-3 py-2">
                     <span
-                      className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                        post.isPublished
-                          ? "bg-emerald-50 text-emerald-700"
-                          : "bg-amber-50 text-amber-700"
-                      }`}
+                      className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${getBlogStatus(post).className}`}
+                      title={
+                        getBlogStatus(post).label === "Scheduled"
+                          ? "Published, but hidden in the app until the publish date"
+                          : undefined
+                      }
                     >
-                      {post.isPublished ? "Published" : "Draft"}
+                      {getBlogStatus(post).label}
                     </span>
                   </td>
                   <td className="px-3 py-2">

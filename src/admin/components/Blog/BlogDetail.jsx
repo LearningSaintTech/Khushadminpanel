@@ -4,6 +4,7 @@ import { ArrowLeft, Loader2, MessageSquare, Pencil } from "lucide-react";
 import { getBlogPostById } from "../../apis/BlogApi";
 import { useAdminPanelBasePath } from "../../../context/AdminPanelBasePathContext";
 import BlogCommentThreadList from "./BlogCommentThreadList";
+import { formatPublishDateTime, getBlogStatus } from "./blogStatus";
 
 function DetailSection({ title, children }) {
   return (
@@ -145,12 +146,17 @@ export default function BlogDetail() {
         <DetailSection title="Post metadata">
           <div className="space-y-2">
             <MetaRow label="Author" value={post.author} />
-            <MetaRow label="Date" value={post.date} />
+            <MetaRow label="Publish date" value={formatPublishDateTime(post.publishedAt) || post.date} />
             <MetaRow label="Read time" value={post.readTime} />
             <MetaRow
               label="Status"
-              value={post.isPublished ? "Published" : "Draft"}
+              value={
+                getBlogStatus(post).label === "Scheduled"
+                  ? "Scheduled (shows in the app from the publish date)"
+                  : getBlogStatus(post).label
+              }
             />
+            <MetaRow label="FAQs" value={post.faqs?.length ?? 0} />
             <MetaRow label="Views" value={post.viewCount ?? 0} />
             <MetaRow label="Likes" value={post.likeCount ?? 0} />
             <MetaRow label="Comments" value={post.commentCount ?? 0} />

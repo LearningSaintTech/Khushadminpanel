@@ -467,6 +467,12 @@ export default function BlogForm() {
                 disabled={formDisabled}
                 placeholder="Auto-generated from title if left blank"
               />
+              {isEdit ? (
+                <p className="mt-1 text-[10px] text-stone-500">
+                  Changing the title keeps this link. Edit the slug only if you really want a new URL;
+                  links already shared will stop working.
+                </p>
+              ) : null}
             </Field>
             <Field label="Excerpt" required>
               <textarea
@@ -519,6 +525,9 @@ export default function BlogForm() {
                   disabled={formDisabled}
                   required={!isEdit}
                 />
+                {form.isPublished && form.publishedAt && new Date(form.publishedAt) > new Date() ? (
+                  <p className="mt-1 text-[10px] text-sky-700">Scheduled: shows in the app from this date and time.</p>
+                ) : null}
               </Field>
               <Field label="Read time (minutes)" required>
                 <input
