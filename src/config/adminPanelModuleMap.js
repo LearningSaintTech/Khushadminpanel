@@ -9,6 +9,7 @@ export const EXEMPT_PANEL_PATHS = ["profile"];
 export const ADMIN_ONLY_ROUTE_PATTERNS = [
   /^subadmin(?:\/|$)/,
   /^audit-logs(?:\/|$)/,
+  /^data-archive(?:\/|$)/,
   /^users\/fake(?:\/|$)/,
   /^inventory\/central(?:\/|$)/,
   /^inventory\/stock-management(?:\/|$)/,

@@ -8,6 +8,7 @@ import { useNotification } from "../../../context/NotificationContext";
 import {
   Bell,
   History,
+  Archive,
   ChevronDown,
   ChevronRight,
   ChevronUp,
@@ -632,6 +633,18 @@ const Sidebar = ({
                   >
                     <History size={16} className={panelIconClass} />
                     {!collapsed && <span className="truncate">Audit Logs</span>}
+                  </Link>
+                </SidebarTooltip>
+              )}
+
+              {!filterByModules && (
+                <SidebarTooltip label="Data Archive" show={collapsed} lightMode={!isDark}>
+                  <Link
+                    to={ap("data-archive")}
+                    className={`group ${panelItemClass(isActive(ap("data-archive")))}`}
+                  >
+                    <Archive size={16} className={panelIconClass} />
+                    {!collapsed && <span className="truncate">Data Archive</span>}
                   </Link>
                 </SidebarTooltip>
               )}

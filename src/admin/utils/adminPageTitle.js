@@ -33,6 +33,7 @@ const ROUTE_TITLES = {
   "order-agents/edit": "Edit order agent",
   notifications: "Notifications",
   "audit-logs": "Audit logs",
+  "data-archive": "Data archive",
   usp: "USP policies",
   "usp/create": "Create USP policy",
   "exchange/create": "Create exchange policy",

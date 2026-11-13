@@ -78,6 +78,7 @@ import OrderAgentForm from "../admin/components/orderAgent/OrderAgentForm";
 import SupportTicketList from "../admin/components/support/tickets/SupportTicketList";
 import SupportTicketDetail from "../admin/components/support/tickets/SupportTicketDetail";
 import AuditLogsPage from "../admin/components/audit/AuditLogsPage";
+import DataArchivePage from "../admin/components/dataArchive/DataArchivePage";
 import InventoryCodesPage from "../admin/components/inventory/InventoryCodesPage";
 import InventoryCodeForm from "../admin/components/inventory/InventoryCodeForm";
 import SkuFormulaListPage from "../admin/components/inventory/SkuFormulaListPage";
@@ -313,6 +314,7 @@ export const adminPanelChildRoutes = [
   <Route key="notif-wa-msg" path="notifications/whatsapp-messages" element={<AdminWhatsappMessagesPage />} />,
   <Route key="notif-segments" path="notifications/segments" element={<AdminNotificationSegmentsPage />} />,
   <Route key="audit" path="audit-logs" element={<AuditLogsPage />} />,
+  <Route key="data-archive" path="data-archive" element={<DataArchivePage />} />,
   <Route key="usp" path="usp" element={<UsPolicy />} />,
   <Route key="usp-cr" path="usp/create" element={<UspPolicyForm />} />,
   <Route key="usp-ed" path="usp/edit/:id" element={<UspPolicyForm />} />,
