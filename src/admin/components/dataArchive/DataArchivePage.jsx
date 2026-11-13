@@ -145,7 +145,184 @@ function Pager({ page, totalPages, onPage, loading }) {
   );
 }
 
+const MAX_RANGE_DAYS = 92;
+
+function shiftDay(day, delta) {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + delta);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Search one archived collection across many days at once. */
+function RangeSearch({ collection, current, columns, includeDryRun, onOpen }) {
+  const lastDay = current?.archived?.lastDay || current?.dryRun?.lastDay || new Date().toISOString().slice(0, 10);
+  const [from, setFrom] = useState(() => shiftDay(lastDay, -(MAX_RANGE_DAYS - 1)));
+  const [to, setTo] = useState(lastDay);
+  const [q, setQ] = useState("");
+  const [applied, setApplied] = useState(null);
+  const [limit, setLimit] = useState(50);
+  const [result, setResult] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    setApplied(null);
+    setResult(null);
+    setError("");
+  }, [collection]);
+
+  const run = useCallback(
+    async (params, pageNum = 1) => {
+      setLoading(true);
+      setError("");
+      try {
+        const data = await dataArchiveApi.search({
+          collection,
+          ...params,
+          page: pageNum,
+          limit,
+          ...(includeDryRun ? { includeDryRun: true } : {}),
+        });
+        setResult(data);
+      } catch (e) {
+        setError(e?.message || "Search failed");
+        setResult(null);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [collection, limit, includeDryRun]
+  );
+
+  useEffect(() => {
+    if (applied) run(applied, 1);
+  }, [applied, run]);
+
+  const submit = (e) => {
+    e.preventDefault();
+    const text = q.trim();
+    if (text.length < 3) return setError("Enter at least 3 characters to search.");
+    if (!from || !to) return setError("Pick both dates.");
+    if (from > to) return setError("From must be on or before To.");
+    const span = Math.round((new Date(`${to}T00:00:00Z`) - new Date(`${from}T00:00:00Z`)) / 86400000) + 1;
+    if (span > MAX_RANGE_DAYS) return setError(`Search up to ${MAX_RANGE_DAYS} days at a time.`);
+    setApplied({ from, to, q: text });
+  };
+
+  const page = result?.pagination?.page || 1;
+  const totalPages = result?.pagination?.totalPages || 1;
+
+  return (
+    <section className="min-w-0">
+      <form className="mb-2 flex flex-wrap items-center gap-1.5" onSubmit={submit}>
+        <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className={`${inputClass} w-[130px]`} aria-label="From day" title="From" />
+        <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className={`${inputClass} w-[130px]`} aria-label="To day" title="To" />
+        <div className="relative min-w-[200px] flex-1">
+          <Search className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-stone-400" />
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="User id, name, phone, order id, event…"
+            className="w-full rounded-lg border border-border bg-white py-1.5 pl-7 pr-2 text-[11px] outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+            aria-label="Search text"
+          />
+        </div>
+        <select value={limit} onChange={(e) => setLimit(parseInt(e.target.value, 10) || 50)} className={`${inputClass} w-[100px]`} aria-label="Per page">
+          {RECORD_LIMITS.map((n) => (
+            <option key={n} value={n}>
+              {n} / page
+            </option>
+          ))}
+        </select>
+        <button type="submit" className={btnPrimary} disabled={loading}>
+          {loading ? <Loader2 className="mr-1 inline h-3 w-3 animate-spin" /> : null}
+          Search
+        </button>
+      </form>
+      <p className="mb-2 text-[10px] text-stone-500">
+        Searches every archived {current?.label?.toLowerCase() || "record"} between the two dates (up to {MAX_RANGE_DAYS} days), newest first. Shows up to 1,000 matches.
+      </p>
+
+      {error ? <div className={`${alertDanger} mb-2`}>{error}</div> : null}
+      {result?.truncated ? (
+        <div className="mb-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-800">
+          More than {fmtNum(result.maxMatches)} records match — showing the newest {fmtNum(result.maxMatches)}. Narrow the dates or the search text.
+        </div>
+      ) : null}
+
+      <div className={tableScrollShell}>
+        <table className="min-w-[860px] w-full text-[11px]">
+          <thead className={tableHeadClass}>
+            <tr>
+              <th className={thClass}>Day</th>
+              {columns.map((c) => (
+                <th key={c.key} className={thClass}>
+                  {c.label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border/60">
+            {loading && !result ? (
+              <tr>
+                <td colSpan={columns.length + 1} className="py-10 text-center text-stone-500">
+                  <span className="inline-flex items-center gap-2">
+                    <Loader2 className="h-4 w-4 animate-spin text-brand-600" />
+                    Searching cold storage…
+                  </span>
+                </td>
+              </tr>
+            ) : !applied ? (
+              <tr>
+                <td colSpan={columns.length + 1} className="py-10 text-center text-stone-500">
+                  Enter dates and search text, then press Search.
+                </td>
+              </tr>
+            ) : !result?.data?.length ? (
+              <tr>
+                <td colSpan={columns.length + 1} className="py-10 text-center text-stone-500">
+                  No archived records match.
+                </td>
+              </tr>
+            ) : (
+              result.data.map(({ day, record }) => (
+                <tr
+                  key={`${day}-${record._id}`}
+                  tabIndex={0}
+                  role="button"
+                  onClick={() => onOpen(record)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") onOpen(record);
+                  }}
+                  className="cursor-pointer hover:bg-canvas-muted/50"
+                >
+                  <td className="whitespace-nowrap px-2 py-1.5 font-medium">{formatDay(day)}</td>
+                  {columns.map((c) => (
+                    <td key={c.key} className="max-w-[240px] truncate px-2 py-1.5 text-stone-700" title={cellValue(record, c)}>
+                      {cellValue(record, c)}
+                    </td>
+                  ))}
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {result ? (
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-[11px] text-stone-500">
+            {fmtNum(result.pagination.total)} match{result.pagination.total === 1 ? "" : "es"} · searched {fmtNum(result.scannedRecords)} records across {fmtNum(result.scannedDays)} archived day{result.scannedDays === 1 ? "" : "s"}
+          </p>
+          <Pager page={page} totalPages={totalPages} loading={loading} onPage={(p) => run(applied, p)} />
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
 export default function DataArchivePage() {
+  const [mode, setMode] = useState("browse");
   const [overview, setOverview] = useState(null);
   const [overviewError, setOverviewError] = useState("");
   const [collection, setCollection] = useState("");
@@ -341,6 +518,40 @@ export default function DataArchivePage() {
       ) : null}
 
       {collection ? (
+        <div className="mb-2 flex gap-1" role="tablist" aria-label="Archive view">
+          {[
+            ["browse", "Browse by day"],
+            ["search", "Search date range"],
+          ].map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={mode === key}
+              onClick={() => setMode(key)}
+              className={
+                mode === key
+                  ? "rounded-md bg-brand-600 px-2.5 py-1 text-[11px] font-medium text-white"
+                  : "rounded-md border border-border bg-white px-2.5 py-1 text-[11px] font-medium text-stone-600 hover:bg-canvas-muted"
+              }
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      {collection && mode === "search" ? (
+        <RangeSearch
+          collection={collection}
+          current={current}
+          columns={columns}
+          includeDryRun={includeDryRun}
+          onOpen={setDetail}
+        />
+      ) : null}
+
+      {collection && mode === "browse" ? (
         <div className="grid gap-3 lg:grid-cols-[320px_1fr]">
           <section className="min-w-0">
             <form

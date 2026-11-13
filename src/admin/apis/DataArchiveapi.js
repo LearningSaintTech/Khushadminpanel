@@ -12,6 +12,10 @@ export const dataArchiveApi = {
   listRecords: (params = {}) =>
     apiConnector("GET", `/admin/data-archive/records`, null, {}, params).then(getData),
 
+  /** Search one collection across a date range (max 92 days). */
+  search: (params = {}) =>
+    apiConnector("GET", `/admin/data-archive/search`, null, {}, params).then(getData),
+
   /** Resolves to a Blob (.jsonl.gz). */
   downloadFile: (key) =>
     apiConnector("GET", `/admin/data-archive/download`, null, {}, { key }, { responseType: "blob" }),
