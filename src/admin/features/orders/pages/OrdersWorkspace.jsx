@@ -1,5 +1,6 @@
 // Admin orders workspace (list + detail) — feature home: src/admin/features/orders
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { resolveOrderCustomer } from "../utils/customerDisplay.js";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   getOrders,
@@ -33,6 +34,7 @@ import {
   forceSuccessPaymentAndConfirm,
   createShiprocketForOrderShipments,
   createDelhiveryForOrderShipments,
+  bulkProcessToProcessing,
 } from "../api/orderApi.js";
 import { useAdminPanelBasePath } from "../../../../context/AdminPanelBasePathContext";
 import { useModuleAccess } from "../../../../hooks/useModuleAccess";
@@ -2184,44 +2186,6 @@ function FilterMultiSelectDropdown({
   );
 }
 
-/** Resolve customer name/phone/email from list (`user`) or detail (`userId`) payloads. */
-function resolveOrderCustomer(orderOrCtx) {
-  const src = orderOrCtx || {};
-  const profile =
-    (src.user && typeof src.user === "object" ? src.user : null) ||
-    (src.userId && typeof src.userId === "object" ? src.userId : null) ||
-    null;
-  const address = src.address && typeof src.address === "object" ? src.address : null;
-  const billName = String(profile?.name || "").trim();
-  const shipName = String(address?.name || "").trim();
-  const name = billName || shipName || "";
-  const countryCode = String(profile?.countryCode || "").trim();
-  const billPhone = String(profile?.phoneNumber || profile?.phone || "").trim();
-  const shipPhone = String(address?.phone || address?.phoneNumber || "").trim();
-  const phoneDigits = billPhone || shipPhone || "";
-  const phone =
-    phoneDigits
-      ? `${countryCode && billPhone ? countryCode : ""}${phoneDigits}`
-      : "";
-  const email = String(profile?.email || "").trim();
-  return {
-    profile,
-    address,
-    billName,
-    shipName,
-    name: name || "—",
-    countryCode,
-    billPhone,
-    shipPhone,
-    phone: phone || "—",
-    email: email || "—",
-    displayName:
-      billName && shipName && billName !== shipName
-        ? `${billName} → ${shipName}`
-        : name || "—",
-  };
-}
-
 function manufacturingPaymentLabel(payment, source = {}) {
   const mode = payment?.mode != null ? String(payment.mode) : "";
   const status = payment?.status != null ? String(payment.status) : "";
@@ -2247,7 +2211,7 @@ function ManufacturingLineCard({ line, lineIndex, totalLines, onPickImage }) {
         ? String(item.quantity)
         : "—";
   const cust = resolveOrderCustomer(ctx);
-  const custName = cust.displayName;
+  const custName = cust.name;
   const phone = cust.phone;
   const pay = manufacturingPaymentLabel(ctx.payment, {
     pricing: ctx.pricing,
@@ -2308,6 +2272,7 @@ function ManufacturingLineCard({ line, lineIndex, totalLines, onPickImage }) {
           {field("Payment (order)", pay, "col-span-2 lg:col-span-3")}
           {field("Ship-to pincode", ctx.address?.pincode)}
           {field("Customer name", custName)}
+          {cust.shipToName ? field("Ship to (recipient)", cust.shipToName) : null}
           {field("Customer phone", phone)}
           <div className="col-span-2 rounded-lg border border-brand-100 bg-brand-50/70 px-3 py-2 lg:col-span-3">
             <dt className="text-[10px] font-semibold uppercase tracking-wide text-brand-900">
@@ -2615,6 +2580,16 @@ const EXCHANGE_MANUAL_PICKUP_METHODS = new Set([
   "KHUSH_DRIVER",
   "KHUSH_INTERNAL",
 ]);
+
+/** Values match backend inferred provider (`?shippingProvider=`); NONE = not yet assigned. */
+const DELIVERY_PARTNER_FILTER_OPTIONS = [
+  { value: "", label: "All partners" },
+  { value: "SHIPROCKET", label: "Shiprocket" },
+  { value: "DELHIVERY", label: "Delhivery" },
+  { value: "SHADOWFAX", label: "Shadowfax" },
+  { value: "SELF_SHIPPING", label: "Self shipping (Khush)" },
+  { value: "NONE", label: "Unassigned" },
+];
 
 const RETURN_ASSIGNABLE_PICKUP_METHODS = new Set([
   "DELHIVERY_MANUAL",
@@ -3799,6 +3774,40 @@ const shippingProviderLabel = (value) =>
   SHIPPING_PROVIDER_OPTIONS.find(
     (opt) => opt.value === String(value || "").toUpperCase(),
   )?.label || value || "Carrier";
+
+/**
+ * Delhivery bulk PROCESSING goes through one backend call so same-customer orders share an AWB.
+ * Returns Promise.allSettled-shaped rows (one per input, same order) so callers keep their handling.
+ */
+const runDelhiveryBulkProcessing = async (body, inputs) => {
+  const res = await bulkProcessToProcessing(body);
+  const data = res?.data ?? res ?? {};
+  const rows = Array.isArray(data.results) ? data.results : [];
+  const keyOf = (r) => `${r.orderId}|${r.itemId || ""}`;
+  const byKey = new Map(rows.map((r) => [keyOf(r), r]));
+  const settled = inputs.map((input) => {
+    const row = byKey.get(keyOf(input));
+    if (!row) return { status: "rejected", reason: new Error("No result returned") };
+    return row.success
+      ? { status: "fulfilled", value: { data: row.result } }
+      : { status: "rejected", reason: new Error(row.error || "Failed") };
+  });
+  const combined = (data.consolidated || []).filter((c) => c?.consolidated);
+  if (combined.length) {
+    toast.success(
+      `Combined into ${combined.length} Delhivery AWB(s): ` +
+        combined.map((c) => `${c.waybill} (${(c.orderIds || []).join(", ")})`).join("; "),
+      { duration: 8000 },
+    );
+  }
+  const combineFailures = (data.consolidated || []).filter((c) => c && !c.consolidated && c.error);
+  if (combineFailures.length) {
+    toast.error(
+      `Could not combine ${combineFailures.length} group(s); those orders got separate AWBs.`,
+    );
+  }
+  return settled;
+};
 
 const extractShippingFallbackEntries = (apiRes, extras = {}) => {
   const data = apiRes?.data ?? apiRes;
@@ -5885,12 +5894,61 @@ const Orders = ({
     fetchStatusAnalytics();
   }, [analyticsOpen, selectedOrder, fetchStatusAnalytics]);
 
-  // Clear list selections whenever filters / paging changes
+  // Selections survive paging (Mfg PDF/Excel + bulk actions across pages). Keep a snapshot of
+  // each selected row while it is visible, so bulk actions can use rows from other pages.
+  const selectedOrderRowsRef = useRef(new Map());
+  const selectedItemRowsRef = useRef(new Map());
+
+  useEffect(() => {
+    const map = selectedOrderRowsRef.current;
+    const selected = new Set(listSelectedOrderIds.map(String));
+    for (const id of [...map.keys()]) if (!selected.has(id)) map.delete(id);
+    for (const o of orders || []) {
+      const id = String(o?.orderId || "");
+      if (id && selected.has(id)) map.set(id, o);
+    }
+  }, [listSelectedOrderIds, orders]);
+
+  useEffect(() => {
+    const map = selectedItemRowsRef.current;
+    const selected = new Set(listSelectedItemKeys);
+    for (const key of [...map.keys()]) if (!selected.has(key)) map.delete(key);
+    for (const r of orderItems || []) {
+      const key = `${String(r?.orderId || "")}__${String(r?.itemId || "")}`;
+      if (selected.has(key)) map.set(key, r);
+    }
+  }, [listSelectedItemKeys, orderItems]);
+
+  const getSelectedOrderRows = useCallback(
+    () =>
+      listSelectedOrderIds
+        .map((id) => selectedOrderRowsRef.current.get(String(id)))
+        .filter(Boolean),
+    [listSelectedOrderIds],
+  );
+
+  const getSelectedItemRows = useCallback(
+    () => listSelectedItemKeys.map((k) => selectedItemRowsRef.current.get(k)).filter(Boolean),
+    [listSelectedItemKeys],
+  );
+
+  const selectedOrdersOffPage = useMemo(() => {
+    const onPage = new Set((orders || []).map((o) => String(o?.orderId || "")));
+    return listSelectedOrderIds.filter((id) => !onPage.has(String(id))).length;
+  }, [listSelectedOrderIds, orders]);
+
+  const selectedItemsOffPage = useMemo(() => {
+    const onPage = new Set(
+      (orderItems || []).map((r) => `${String(r?.orderId || "")}__${String(r?.itemId || "")}`),
+    );
+    return listSelectedItemKeys.filter((k) => !onPage.has(k)).length;
+  }, [listSelectedItemKeys, orderItems]);
+
+  // Clear list selections when the result set changes (filters / search / view) — not on paging
   useEffect(() => {
     setListSelectedOrderIds([]);
   }, [
     viewMode,
-    pagination.page,
     search,
     statusFilters,
     dateFrom,
@@ -5908,7 +5966,6 @@ const Orders = ({
     setListSelectedItemKeys([]);
   }, [
     viewMode,
-    itemPagination.page,
     itemSearch,
     itemStatusFilters,
     shippingProviderFilter,
@@ -5965,6 +6022,8 @@ const Orders = ({
       startDate: dateFrom || undefined,
       endDate: dateTo || undefined,
       city: cityFilter.trim() || undefined,
+      shippingProvider:
+        viewMode === VIEW_ITEM && shippingProviderFilter ? shippingProviderFilter : undefined,
       allPages: true,
       maxExportRows: 8000,
       ...(exchangeOnly ? { exchangeOnly: true } : {}),
@@ -5985,6 +6044,7 @@ const Orders = ({
     dateFrom,
     dateTo,
     cityFilter,
+    shippingProviderFilter,
     exchangeOnly,
     returnOnly,
     listSelectedOrderIds,
@@ -6963,7 +7023,40 @@ const Orders = ({
     setOrderError(null);
     const bulkFallbackEntries = [];
     try {
-      for (const itemId of selectedItemIds) {
+      // Delhivery: selected lines of this order go in ONE package (one AWB), not one per line
+      const delhiveryBulk =
+        bulkStatusValue === "PROCESSING" &&
+        shippingProvider === "DELHIVERY" &&
+        selectedItemIds.length > 1;
+      if (delhiveryBulk) {
+        const inputs = selectedItemIds.map((itemId) => ({
+          orderId: String(selectedOrder.orderId),
+          itemId: String(itemId),
+        }));
+        const settled = await runDelhiveryBulkProcessing(
+          { targets: inputs, shippingProvider: "DELHIVERY" },
+          inputs,
+        );
+        settled.forEach((r, idx) => {
+          if (r.status !== "fulfilled") return;
+          const currentItem = selectedOrder?.items?.find(
+            (it) => String(it.itemId || it._id) === inputs[idx].itemId,
+          );
+          bulkFallbackEntries.push(
+            ...extractShippingFallbackEntries(r.value, {
+              orderId: selectedOrder.orderId,
+              itemId: inputs[idx].itemId,
+              sku: currentItem?.sku,
+              deliveryPincode: selectedOrder?.address?.pincode,
+            }),
+          );
+        });
+        const failedCount = settled.filter((r) => r.status === "rejected").length;
+        if (failedCount) {
+          throw new Error(`${failedCount}/${inputs.length} item(s) failed to move to PROCESSING.`);
+        }
+      }
+      for (const itemId of delhiveryBulk ? [] : selectedItemIds) {
         const currentItem = selectedOrder?.items?.find(
           (it) => String(it.itemId || it._id) === String(itemId),
         );
@@ -7198,7 +7291,12 @@ const Orders = ({
         const ids = pending.orderIds || [];
         setListBulkProcessing(true);
         try {
-          const results = await Promise.allSettled(
+          const results = selectedShippingProvider === "DELHIVERY"
+            ? await runDelhiveryBulkProcessing(
+                { orderIds: ids, shippingProvider: "DELHIVERY" },
+                ids.map((orderId) => ({ orderId })),
+              )
+            : await Promise.allSettled(
             ids.map((orderId) => {
               const body = {
                 status: "PROCESSING",
@@ -7233,7 +7331,15 @@ const Orders = ({
         const targets = pending.targets || [];
         setListBulkProcessing(true);
         try {
-          const results = await Promise.allSettled(
+          const results = selectedShippingProvider === "DELHIVERY"
+            ? await runDelhiveryBulkProcessing(
+                {
+                  targets: targets.map((t) => ({ orderId: t.orderId, itemId: t.itemId })),
+                  shippingProvider: "DELHIVERY",
+                },
+                targets.map((t) => ({ orderId: String(t.orderId), itemId: String(t.itemId) })),
+              )
+            : await Promise.allSettled(
             targets.map((t) => {
               const body = {
                 status: "PROCESSING",
@@ -9608,6 +9714,20 @@ const Orders = ({
                         </span>
                       ) : null}
                     </button>
+                    {listBulkSelectedCount > 0 ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          viewMode === VIEW_ITEM
+                            ? setListSelectedItemKeys([])
+                            : setListSelectedOrderIds([])
+                        }
+                        className={`${ui.btnOutline} text-[11px] py-1`}
+                        title="Clear the selected rows on all pages"
+                      >
+                        Clear selection
+                      </button>
+                    ) : null}
 
                   {!exchangeOnly ? (
                     <button
@@ -10016,16 +10136,26 @@ const Orders = ({
                     <span className="font-medium text-stone-900">
                       {listSelectedOrderIds.length}
                     </span>
+                    {selectedOrdersOffPage > 0 && (
+                      <span className="text-stone-500"> ({selectedOrdersOffPage} on other pages)</span>
+                    )}
                   </span>
+                  {listSelectedOrderIds.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setListSelectedOrderIds([])}
+                      className="text-[11px] font-medium text-stone-500 underline-offset-2 hover:text-stone-800 hover:underline"
+                    >
+                      Clear
+                    </button>
+                  )}
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
                     disabled={listSelectedOrderIds.length === 0 || docDownloadLoading}
                     onClick={() => {
-                      const selected = new Set(listSelectedOrderIds.map(String));
-                      const shipmentIds = orders
-                        .filter((o) => selected.has(String(o?.orderId)))
+                      const shipmentIds = getSelectedOrderRows()
                         .flatMap((o) => getOrderShipmentIds(o))
                         .filter(Boolean);
                       const uniq = Array.from(new Set(shipmentIds.map(String)));
@@ -10044,9 +10174,7 @@ const Orders = ({
                     type="button"
                     disabled={listSelectedOrderIds.length === 0 || docDownloadLoading}
                     onClick={() => {
-                      const selected = new Set(listSelectedOrderIds.map(String));
-                      const shipmentIds = orders
-                        .filter((o) => selected.has(String(o?.orderId)))
+                      const shipmentIds = getSelectedOrderRows()
                         .flatMap((o) => getOrderShipmentIds(o))
                         .filter(Boolean);
                       const uniq = Array.from(new Set(shipmentIds.map(String)));
@@ -10367,12 +10495,33 @@ const Orders = ({
                       className={ui.inputCompact}
                     />
                   </div>
+                  <div className="flex flex-col gap-1">
+                    <label htmlFor="item-filter-partner" className="text-[10px] font-semibold text-stone-500">
+                      Delivery partner
+                    </label>
+                    <select
+                      id="item-filter-partner"
+                      value={shippingProviderFilter || ""}
+                      onChange={(e) => {
+                        setShippingProviderFilter(e.target.value);
+                        setItemPagination((p) => ({ ...p, page: 1 }));
+                      }}
+                      className={ui.inputCompact}
+                    >
+                      {DELIVERY_PARTNER_FILTER_OPTIONS.map((opt) => (
+                        <option key={opt.value || "all"} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
                 <p className="border-t border-border px-3 py-2.5 text-[11px] text-stone-500 leading-snug">
                   The list is paginated for speed. <span className="font-medium">Mfg PDF</span>{" "}
                   / <span className="font-medium">Mfg Excel</span>{" "}
-                  above exports <span className="font-medium">all</span> lines matching dates, city, delivery, payment, status, and
-                  search (not only this page).
+                  above export only the <span className="font-medium">selected</span> lines (selection is kept across
+                  pages). With nothing selected they export <span className="font-medium">all</span> lines matching
+                  dates, city, delivery partner, delivery, payment, status, and search.
                 </p>
               </div>
               ) : null}
@@ -10413,18 +10562,26 @@ const Orders = ({
                           <span className="font-medium text-stone-900">
                             {listSelectedItemKeys.length}
                           </span>
+                          {selectedItemsOffPage > 0 && (
+                            <span className="text-stone-500"> ({selectedItemsOffPage} on other pages)</span>
+                          )}
                         </span>
+                        {listSelectedItemKeys.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setListSelectedItemKeys([])}
+                            className="text-[11px] font-medium text-stone-500 underline-offset-2 hover:text-stone-800 hover:underline"
+                          >
+                            Clear
+                          </button>
+                        )}
                       </div>
                       <div className="flex flex-wrap items-center gap-1.5">
                         <button
                           type="button"
                           disabled={listSelectedItemKeys.length === 0 || docDownloadLoading}
                           onClick={() => {
-                            const selected = new Set(listSelectedItemKeys);
-                            const shipmentIds = orderItems
-                              .filter((r) =>
-                                selected.has(`${String(r?.orderId || "")}__${String(r?.itemId || "")}`),
-                              )
+                            const shipmentIds = getSelectedItemRows()
                               .flatMap((r) => getShipmentIdsFromItemRow(r));
                             const uniq = Array.from(new Set(shipmentIds));
                             if (uniq.length === 0) {
@@ -10441,11 +10598,7 @@ const Orders = ({
                           type="button"
                           disabled={listSelectedItemKeys.length === 0 || docDownloadLoading}
                           onClick={() => {
-                            const selected = new Set(listSelectedItemKeys);
-                            const shipmentIds = orderItems
-                              .filter((r) =>
-                                selected.has(`${String(r?.orderId || "")}__${String(r?.itemId || "")}`),
-                              )
+                            const shipmentIds = getSelectedItemRows()
                               .flatMap((r) => getShipmentIdsFromItemRow(r));
                             const uniq = Array.from(new Set(shipmentIds));
                             if (uniq.length === 0) {
@@ -10462,15 +10615,11 @@ const Orders = ({
                           type="button"
                           disabled={listSelectedItemKeys.length === 0 || listBulkProcessing}
                           onClick={() => {
-                            const selected = new Set(listSelectedItemKeys);
-                            const targets = orderItems
-                              .filter((r) =>
-                                selected.has(`${String(r?.orderId || "")}__${String(r?.itemId || "")}`),
-                              )
-                              .map((r) => ({
-                                orderId: String(r?.orderId || ""),
-                                itemId: String(r?.itemId || ""),
-                              }))
+                            const targets = listSelectedItemKeys
+                              .map((k) => {
+                                const [orderId, itemId] = String(k).split("__");
+                                return { orderId: orderId || "", itemId: itemId || "" };
+                              })
                               .filter((t) => t.orderId && t.itemId);
                             if (targets.length === 0) return;
                             setSelectedShippingProvider("SHIPROCKET");
@@ -11882,20 +12031,10 @@ const Orders = ({
                       const cust = resolveOrderCustomer(selectedOrder);
                       return (
                     <OrderDetailDenseGrid>
-                      <OrderDetailRow label="Name">
-                        {cust.billName &&
-                        cust.shipName &&
-                        cust.billName !== cust.shipName ? (
-                          <span>
-                            {cust.billName}{" "}
-                            <span className="font-normal text-stone-500">
-                              → {cust.shipName}
-                            </span>
-                          </span>
-                        ) : (
-                          cust.name
-                        )}
-                      </OrderDetailRow>
+                      <OrderDetailRow label="Name">{cust.name}</OrderDetailRow>
+                      {cust.shipToName ? (
+                        <OrderDetailRow label="Ship to">{cust.shipToName}</OrderDetailRow>
+                      ) : null}
                       <OrderDetailRow label="Bill ph.">
                         {cust.billPhone
                           ? `${cust.countryCode || ""}${cust.billPhone}`

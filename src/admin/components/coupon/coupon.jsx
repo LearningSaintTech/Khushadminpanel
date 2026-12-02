@@ -29,6 +29,7 @@ const COUPON_LIST_TABLE_COLUMNS = [
   { key: "maxCart", label: "Max cart", defaultVisible: false },
   { key: "type", label: "Type", defaultVisible: true },
   { key: "include", label: "Inclusion", defaultVisible: true },
+  { key: "visibility", label: "Visibility", defaultVisible: true },
   { key: "status", label: "Status", defaultVisible: true },
   { key: "startDate", label: "Start date", defaultVisible: false },
   { key: "expiryDate", label: "Expiry date", defaultVisible: false },
@@ -298,9 +299,11 @@ const CouponPage = () => {
   };
 
   const formatDiscount = (coupon) =>
-    coupon.discountType === "PERCENT"
-      ? `${coupon.discountValue}%`
-      : `₹${coupon.discountValue}`;
+    coupon.discountType === "GIFT"
+      ? "Free gift"
+      : coupon.discountType === "PERCENT"
+        ? `${coupon.discountValue}%`
+        : `₹${coupon.discountValue}`;
 
   const formatDate = (d) =>
     d
@@ -339,7 +342,9 @@ const CouponPage = () => {
         );
       case "discountType":
         return (
-          <Badge tone="slate">{coupon.discountType === "FIXED" ? "Flat ₹" : "Percent"}</Badge>
+          <Badge tone={coupon.discountType === "GIFT" ? "purple" : "slate"}>
+            {coupon.discountType === "GIFT" ? "Free gift" : coupon.discountType === "FIXED" ? "Flat ₹" : "Percent"}
+          </Badge>
         );
       case "maxDiscount":
         return (
@@ -369,6 +374,12 @@ const CouponPage = () => {
         return (
           <Badge tone={coupon.isAutoIncluded ? "blue" : "slate"}>
             {coupon.isAutoIncluded ? "Auto" : "Manual"}
+          </Badge>
+        );
+      case "visibility":
+        return (
+          <Badge tone={coupon.isVisible === false ? "purple" : "slate"}>
+            {coupon.isVisible === false ? "Hidden" : "Listed"}
           </Badge>
         );
       case "status":
@@ -683,6 +694,14 @@ const CouponPage = () => {
                     <dd className="mt-0.5">
                       <Badge tone={selectedCoupon.isAutoIncluded ? "blue" : "slate"}>
                         {selectedCoupon.isAutoIncluded ? "Auto" : "Manual"}
+                      </Badge>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[10px] text-stone-400">Visibility</dt>
+                    <dd className="mt-0.5">
+                      <Badge tone={selectedCoupon.isVisible === false ? "purple" : "slate"}>
+                        {selectedCoupon.isVisible === false ? "Hidden (code only)" : "Listed"}
                       </Badge>
                     </dd>
                   </div>

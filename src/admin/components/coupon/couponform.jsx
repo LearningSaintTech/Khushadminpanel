@@ -7,6 +7,11 @@ import {
   getCouponById,
 } from "../../apis/Couponapi";
 import { useAdminPanelBasePath } from "../../../context/AdminPanelBasePathContext";
+import CouponTargetsPicker from "./CouponTargetsPicker";
+import { loadItemLabels } from "./couponTargets.util";
+import { getGiftItems } from "../../apis/giftItemsApi";
+
+const GIFT_NOTE = "The gift item is delivered along with the item(s) you ordered.";
 
 const fieldClass =
   "w-full rounded-lg border border-border bg-white px-2.5 py-1.5 text-[11px] text-stone-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:cursor-not-allowed disabled:bg-canvas-muted disabled:text-stone-500";
@@ -48,6 +53,7 @@ const CouponForm = () => {
   const [loading, setLoading] = useState(false);
   const [initialLoad, setInitialLoad] = useState(isEdit);
   const [error, setError] = useState(null);
+  const [targets, setTargets] = useState({ categories: [], subcategories: [], items: [] });
   const [formData, setFormData] = useState({
     code: "",
     description: "",
@@ -63,7 +69,27 @@ const CouponForm = () => {
     applicableOn: "ALL",
     isInfluencer: false,
     isAutoIncluded: false,
+    isVisible: true,
+    giftItemId: "",
   });
+  const [giftItems, setGiftItems] = useState([]);
+  const isGift = formData.discountType === "GIFT";
+
+  useEffect(() => {
+    if (!isGift || giftItems.length) return undefined;
+    let cancelled = false;
+    // All active gifts, including ones hidden from the checkout picker (coupon-only gifts)
+    getGiftItems(1, 500, "true")
+      .then((res) => {
+        const root = res?.data ?? res ?? {};
+        const list = root?.data?.items || root?.items || root?.data || root;
+        if (!cancelled) setGiftItems(Array.isArray(list) ? list : []);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isGift, giftItems.length]);
 
   useEffect(() => {
     if (!isEdit) return;
@@ -93,6 +119,14 @@ const CouponForm = () => {
             applicableOn: coupon.applicableOn || "ALL",
             isInfluencer: !!coupon.isInfluencer,
             isAutoIncluded: !!coupon.isAutoIncluded,
+            isVisible: coupon.isVisible !== false,
+            giftItemId: coupon.giftItemId?._id || coupon.giftItemId || "",
+          });
+          const toIds = (arr) => (Array.isArray(arr) ? arr : []).map((v) => String(v?._id || v));
+          setTargets({
+            categories: toIds(coupon.categories),
+            subcategories: toIds(coupon.subcategories),
+            items: await loadItemLabels(coupon.items || []),
           });
         } else {
           setError("Coupon not found");
@@ -123,7 +157,11 @@ const CouponForm = () => {
       setError("Coupon code is required");
       return;
     }
-    if (!formData.discountValue || formData.discountValue <= 0) {
+    if (isGift && !formData.giftItemId) {
+      setError("Choose the gift item for this coupon");
+      return;
+    }
+    if (!isGift && (!formData.discountValue || formData.discountValue <= 0)) {
       setError("Discount value must be greater than 0");
       return;
     }
@@ -131,15 +169,28 @@ const CouponForm = () => {
       setError("Start and expiry dates are required");
       return;
     }
+    if (
+      formData.applicableOn === "CATEGORY" &&
+      targets.categories.length === 0 &&
+      targets.subcategories.length === 0
+    ) {
+      setError("Pick at least one category or subcategory");
+      return;
+    }
+    if (formData.applicableOn === "PRODUCT" && targets.items.length === 0) {
+      setError("Pick at least one product");
+      return;
+    }
 
     const payload = {
       code: formData.code.trim().toUpperCase(),
       description: formData.description.trim(),
       discountType: formData.discountType,
-      discountValue: Number(formData.discountValue),
-      maxDiscountAmount: formData.maxDiscountAmount
+      discountValue: isGift ? 0 : Number(formData.discountValue),
+      maxDiscountAmount: !isGift && formData.maxDiscountAmount
         ? Number(formData.maxDiscountAmount)
         : undefined,
+      giftItemId: isGift ? formData.giftItemId : null,
       minCartValue: formData.minCartValue
         ? Number(formData.minCartValue)
         : undefined,
@@ -155,8 +206,13 @@ const CouponForm = () => {
       startDate: formData.startDate,
       expiryDate: formData.expiryDate,
       applicableOn: formData.applicableOn,
+      // Only the lists for the chosen scope are kept; "All products" clears every restriction
+      categories: formData.applicableOn === "CATEGORY" ? targets.categories : [],
+      subcategories: formData.applicableOn === "CATEGORY" ? targets.subcategories : [],
+      items: formData.applicableOn === "PRODUCT" ? targets.items.map((i) => i._id) : [],
       isInfluencer: !!formData.isInfluencer,
       isAutoIncluded: !!formData.isAutoIncluded,
+      isVisible: !!formData.isVisible,
     };
 
     try {
@@ -241,7 +297,11 @@ const CouponForm = () => {
               name="description"
               value={formData.description}
               onChange={handleInputChange}
-              placeholder="e.g. 30% off on Holi sale"
+              placeholder={
+                isGift
+                  ? `Leave empty for: Free gift: <gift name>. ${GIFT_NOTE}`
+                  : "e.g. 30% off on Holi sale"
+              }
               rows={2}
               className={`${fieldClass} resize-none`}
             />
@@ -259,8 +319,33 @@ const CouponForm = () => {
               >
                 <option value="PERCENT">Percent (%)</option>
                 <option value="FIXED">Flat (₹)</option>
+                <option value="GIFT">Free gift</option>
               </select>
             </Field>
+            {isGift ? (
+              <Field label="Gift item" required hint={GIFT_NOTE}>
+                <select
+                  name="giftItemId"
+                  value={formData.giftItemId}
+                  onChange={handleInputChange}
+                  className={fieldClass}
+                >
+                  <option value="">Choose a gift…</option>
+                  {giftItems.map((g) => (
+                    <option key={g._id} value={g._id}>
+                      {g.name}
+                      {g.isVisible === false ? " (coupon only)" : ""}
+                    </option>
+                  ))}
+                </select>
+                {giftItems.length === 0 ? (
+                  <p className="mt-1 text-[10px] text-stone-500">
+                    No active gift items. Add one under Gift items first.
+                  </p>
+                ) : null}
+              </Field>
+            ) : null}
+            {!isGift ? (
             <Field label="Value" required>
               <div className="relative">
                 <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] text-stone-400">
@@ -279,6 +364,8 @@ const CouponForm = () => {
                 />
               </div>
             </Field>
+            ) : null}
+            {!isGift ? (
             <Field label="Max discount (₹)" hint="For % discounts only">
               <div className="relative">
                 <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] text-stone-400">
@@ -295,6 +382,7 @@ const CouponForm = () => {
                 />
               </div>
             </Field>
+            ) : null}
           </div>
         </FormSection>
 
@@ -392,6 +480,11 @@ const CouponForm = () => {
               <option value="PRODUCT">Specific product</option>
             </select>
           </Field>
+          <CouponTargetsPicker
+            applicableOn={formData.applicableOn}
+            value={targets}
+            onChange={setTargets}
+          />
         </FormSection>
 
         <FormSection title="Options">
@@ -427,6 +520,23 @@ const CouponForm = () => {
                 </span>
                 <span className="block text-[10px] leading-snug text-stone-500">
                   Can be auto-applied in cart / checkout
+                </span>
+              </span>
+            </label>
+            <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-border bg-white p-2.5 transition hover:border-brand-300 hover:bg-brand-50/40 has-[:checked]:border-brand-400 has-[:checked]:bg-brand-50/60">
+              <input
+                type="checkbox"
+                name="isVisible"
+                checked={!!formData.isVisible}
+                onChange={handleInputChange}
+                className="mt-0.5 h-3.5 w-3.5 rounded border-border text-brand-600 focus:ring-brand-100"
+              />
+              <span className="min-w-0">
+                <span className="block text-[11px] font-medium text-stone-800">
+                  Show in coupon list
+                </span>
+                <span className="block text-[10px] leading-snug text-stone-500">
+                  Untick to hide it; customers can still apply it by typing the code you give them
                 </span>
               </span>
             </label>
