@@ -473,21 +473,23 @@ const BannerForm = () => {
     e.target.value = "";
   };
 
+  /**
+   * Tell the backend exactly which existing items to keep in this slot
+   * (`keepDesktopBanner` etc. = JSON [{url,key}]) and which S3 keys were removed.
+   * The backend reads `keep<Field>` / `remove<Field>Keys`; a slot the user didn't touch
+   * sends its full current list, so it stays as it is.
+   */
   const appendBannerUpdateKeys = (formData, field, existingItems, initialKeys) => {
-    const keepKeys = collectBannerKeys(existingItems);
+    const keepItems = existingItems
+      .map((item) => ({ url: item?.url, key: getBannerItemKey(item) }))
+      .filter((item) => item.url && item.key);
+    const keepKeys = keepItems.map((item) => item.key);
     const removeKeys = initialKeys.filter((k) => !keepKeys.includes(k));
-    const keepJson = JSON.stringify(keepKeys);
-    const removeJson = JSON.stringify(removeKeys);
-
-    formData.append(`${field}KeepKeys`, keepJson);
-    if (removeKeys.length > 0) {
-      formData.append(`${field}RemoveKeys`, removeJson);
-    }
 
     const cap = field.charAt(0).toUpperCase() + field.slice(1);
-    formData.append(`keep${cap}Keys`, keepJson);
+    formData.append(`keep${cap}`, JSON.stringify(keepItems));
     if (removeKeys.length > 0) {
-      formData.append(`remove${cap}Keys`, removeJson);
+      formData.append(`remove${cap}Keys`, JSON.stringify(removeKeys));
     }
   };
 
@@ -524,11 +526,9 @@ const BannerForm = () => {
         appendBannerUpdateKeys(formData, slot.field, existing, initialKeys);
       }
 
-      const mediaType = inferMediaType(files, existing);
-      if (mediaType) {
-        formData.append(`${slot.field}Type`, mediaType);
-        formData.append(`${slot.field}[type]`, mediaType);
-      }
+      // Don't send `${slot.field}[type]`: multer parses it into body[slot.field] = { type },
+      // which the backend read as "keep nothing" and so deleted that slot's media.
+      // The backend works out the media type from the uploaded files.
 
       files.forEach((file) => {
         formData.append(slot.field, file);

@@ -318,14 +318,16 @@ export const runStaleOrderAlertEmail = (hours = 24) => {
   return apiConnector("POST", orderEndpoints.STALE_ORDERS_RUN, { hours });
 };
 // ✅ Get All Orders
+/** requestConfig may include `size` (e.g. "L" or "S,M"): only orders with a line in that size; response adds `sizeSummary`. */
 export const getOrders = (page, limit, search, status, startDate, endDate, sortBy, sortOrder, deliveryType, paymentStatus, paymentMode, itemStatusConsistency = "", city = "", exchangeOnly = false, returnOnly = false, searchExact = false, paymentFilters = "", requestConfig = {}) => {
+  const { size, ...axiosConfig } = requestConfig || {};
   return apiConnector(
     "GET",
     orderEndpoints.GET_ORDERS(page, limit, search, status, startDate, endDate, sortBy, sortOrder, deliveryType, paymentStatus, paymentMode, itemStatusConsistency, city, exchangeOnly, returnOnly, searchExact, paymentFilters),
     null,
     {},
-    {},
-    requestConfig
+    size ? { size } : {},
+    axiosConfig
   );
 };
 
@@ -339,14 +341,16 @@ export const getOrderStatusAnalytics = (params = {}) => {
 };
 
 // ✅ Get All Order Items (item-based list)
+/** requestConfig may include `size`: only lines in that size; response adds `sizeSummary`. */
 export const getOrderItems = (page, limit, search, orderStatus, itemStatus, startDate, endDate, deliveryType, paymentStatus, paymentMode, city = "", exchangeOnly = false, returnOnly = false, shippingProvider = "", searchExact = false, paymentFilters = "", requestConfig = {}) => {
+  const { size, ...axiosConfig } = requestConfig || {};
   return apiConnector(
     "GET",
     orderEndpoints.GET_ORDER_ITEMS(page, limit, search, orderStatus, itemStatus, startDate, endDate, deliveryType, paymentStatus, paymentMode, city, exchangeOnly, returnOnly, shippingProvider, searchExact, paymentFilters),
     null,
     {},
-    {},
-    requestConfig
+    size ? { size } : {},
+    axiosConfig
   );
 };
 

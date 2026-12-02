@@ -18,6 +18,7 @@ import {
 import { itemHasSizeChartContent } from "../../../utils/designerSizeChartDisplay.js";
 import ItemPricingHistoryModal from "./ItemPricingHistoryModal.jsx";
 import ComingSoonListCell from "./ComingSoonListCell.jsx";
+import ItemActiveToggle from "./ItemActiveToggle.jsx";
 import { designedByMeta, logDesignedByFromItems } from "./designedByMeta.js";
 
 function collectSkuListFromItem(item) {
@@ -476,6 +477,12 @@ export default function Items() {
     }
   };
 
+  const applyItemActiveChange = (itemId, isActive) => {
+    setItems((prev) =>
+      prev.map((row) => (String(row._id) === String(itemId) ? { ...row, isActive } : row)),
+    );
+  };
+
   const saveComingSoon = async (itemId, { isComingSoon, launchDate }) => {
     try {
       const formData = new FormData();
@@ -925,15 +932,7 @@ export default function Items() {
                     </td>
 
                     <td className="px-4 py-3 align-middle text-center">
-                      {item.isActive ? (
-                        <span className="inline-flex items-center justify-center px-3 py-1 rounded-full text-[11px] font-semibold bg-brand-600 text-white">
-                          Active
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center justify-center px-3 py-1 rounded-full text-[11px] font-semibold border border-black/20 text-stone-700">
-                          Inactive
-                        </span>
-                      )}
+                      <ItemActiveToggle item={item} onChange={applyItemActiveChange} />
                     </td>
 
                     <td className="px-4 py-3 align-middle text-right">

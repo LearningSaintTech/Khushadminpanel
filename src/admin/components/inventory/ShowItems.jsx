@@ -16,6 +16,7 @@ import {
   Columns3,
 } from "lucide-react";
 import ComingSoonListCell from "./ComingSoonListCell.jsx";
+import ItemActiveToggle from "./ItemActiveToggle.jsx";
 import { designedByMeta, logDesignedByFromItems } from "./designedByMeta.js";
 import {
   searchItems,
@@ -80,8 +81,6 @@ const thClass =
 const tdClass = "px-2 py-1.5 text-[11px] text-slate-600 align-middle";
 const badgeActive =
   "inline-flex px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/60";
-const badgeInactive =
-  "inline-flex px-1.5 py-0.5 rounded text-[10px] font-medium bg-rose-50 text-rose-700 ring-1 ring-rose-200/60";
 
 const ITEM_LIST_COLUMNS_STORAGE_KEY = "khush_admin_show_items_visible_columns";
 
@@ -1159,6 +1158,12 @@ const ShowItems = () => {
     }
   };
 
+  const applyItemActiveChange = (itemId, isActive) => {
+    setItems((prev) =>
+      prev.map((row) => (String(row._id) === String(itemId) ? { ...row, isActive } : row)),
+    );
+  };
+
   const tableMinWidth = Math.max(420, activeColumns.length * 100 + 72);
 
   const renderItemCell = (key, item, index) => {
@@ -1460,11 +1465,7 @@ const ShowItems = () => {
       case "status":
         return (
           <td className={`${tdClass} text-center`}>
-            {item.isActive ? (
-              <span className={badgeActive}>Active</span>
-            ) : (
-              <span className={badgeInactive}>Off</span>
-            )}
+            <ItemActiveToggle item={item} onChange={applyItemActiveChange} compact />
           </td>
         );
       default:

@@ -4236,6 +4236,48 @@ const getShipmentIdsFromItemRow = (row) => {
     .filter(isLikelyShiprocketShipmentId);
 };
 
+/** Sizes offered in the orders size filter (matches catalog size presets). */
+const ORDER_SIZE_FILTER_OPTIONS = ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL", "5XL"].map(
+  (sz) => ({ value: sz, label: sz }),
+);
+
+/** "Size L: 34 orders, 41 units". Counts come from the API across all pages. */
+function OrderSizeSummaryBar({ size, summary, loading, onClear }) {
+  if (!size) return null;
+  const fmt = (n) => Number(n || 0).toLocaleString("en-IN");
+  return (
+    <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-[11px] text-stone-800">
+      <span className="font-semibold">Size {String(size).split(",").join(", ")}</span>
+      {loading ? (
+        <span className="text-stone-500">Counting…</span>
+      ) : summary ? (
+        <>
+          <span>
+            <span className="font-semibold">{fmt(summary.orderCount)}</span>{" "}
+            {Number(summary.orderCount) === 1 ? "order" : "orders"}
+          </span>
+          <span className="text-stone-400">·</span>
+          <span>
+            <span className="font-semibold">{fmt(summary.units)}</span>{" "}
+            {Number(summary.units) === 1 ? "unit" : "units"} of size {String(size).split(",").join("/")}
+          </span>
+        </>
+      ) : (
+        <span className="text-amber-700">
+          The API did not return size counts. Deploy the KhushBackend size filter.
+        </span>
+      )}
+      <button
+        type="button"
+        onClick={onClear}
+        className="ml-auto rounded-md border border-brand-200 bg-white px-2 py-0.5 text-[10px] font-medium text-brand-700 hover:bg-brand-100"
+      >
+        Clear size
+      </button>
+    </div>
+  );
+}
+
 function DelhiveryDetails({ dl, compact }) {
   if (!dl) return <span className="text-gray-400">—</span>;
   if (compact) {
@@ -4497,6 +4539,11 @@ const Orders = ({
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [cityFilter, setCityFilter] = useState("");
+  const [sizeFilters, setSizeFilters] = useState([]);
+  const sizeFilter = multiFilterQueryParam(sizeFilters) || "";
+  const setSizeFilter = (v) => setSizeFilters(Array.isArray(v) ? v : v ? [v] : []);
+  const [orderSizeSummary, setOrderSizeSummary] = useState(null);
+  const [itemSizeSummary, setItemSizeSummary] = useState(null);
   const [sortBy, setSortBy] = useState("createdAt");
   const [sortOrder, setSortOrder] = useState("desc");
   /** Filters both By order and By item lists (sent as ?deliveryType= to API) */
@@ -4669,6 +4716,8 @@ const Orders = ({
   const [listFiltersOpen, setListFiltersOpen] = useState(false);
   const [orderStatusFilterOpen, setOrderStatusFilterOpen] = useState(false);
   const [itemStatusFilterOpen, setItemStatusFilterOpen] = useState(false);
+  const [orderSizeFilterOpen, setOrderSizeFilterOpen] = useState(false);
+  const [itemSizeFilterOpen, setItemSizeFilterOpen] = useState(false);
   const [paymentFilterOpen, setPaymentFilterOpen] = useState(false);
   const [bulkActionsOpen, setBulkActionsOpen] = useState(false);
   const [itemListVisibleColumns, setItemListVisibleColumns] = useState(() =>
@@ -5639,7 +5688,7 @@ const Orders = ({
         !!returnOnly,
         searchExact,
         paymentFiltersParam,
-        { signal: ac.signal },
+        { signal: ac.signal, size: sizeFilter || undefined },
       );
       if (ac.signal.aborted) return;
       // Backend: successResponse → { success, message, data: { orders, pagination } }
@@ -5668,6 +5717,7 @@ const Orders = ({
         pagination: payload.pagination,
       });
       setOrders(Array.isArray(list) ? list : []);
+      setOrderSizeSummary(sizeFilter ? payload.sizeSummary || null : null);
       setPagination((prev) => {
         const total = payload.pagination?.total ?? payload.total ?? 0;
         const limit = prev.limit || 10;
@@ -5694,7 +5744,7 @@ const Orders = ({
     } finally {
       if (!ac.signal.aborted) setLoading(false);
     }
-  }, [pagination.page, pagination.limit, search, searchExact, statusFilters, lineConsistencyFilter, dateFrom, dateTo, sortBy, sortOrder, deliveryTypeFilters, paymentFilters, cityFilter, exchangeOnly, returnOnly]);
+  }, [pagination.page, pagination.limit, search, searchExact, statusFilters, lineConsistencyFilter, dateFrom, dateTo, sortBy, sortOrder, deliveryTypeFilters, paymentFilters, cityFilter, sizeFilter, exchangeOnly, returnOnly]);
 
   useEffect(() => {
     if (viewMode === VIEW_ORDER && !selectedOrder) {
@@ -5729,7 +5779,7 @@ const Orders = ({
         shippingProviderFilter || undefined,
         searchExact,
         paymentFiltersParam,
-        { signal: ac.signal },
+        { signal: ac.signal, size: sizeFilter || undefined },
       );
       if (ac.signal.aborted) return;
       dbgOrders("getOrderItems:response", res);
@@ -5746,6 +5796,7 @@ const Orders = ({
           ? rawItems.filter((row) => isReturnListRow(row))
           : rawItems;
       setOrderItems(list);
+      setItemSizeSummary(sizeFilter ? payload.sizeSummary || null : null);
       setItemPagination((prev) => ({
         ...prev,
         total: payload.pagination?.total ?? 0,
@@ -5765,7 +5816,7 @@ const Orders = ({
     } finally {
       if (!ac.signal.aborted) setItemLoading(false);
     }
-  }, [itemPagination.page, itemPagination.limit, itemSearch, searchExact, itemStatusFilters, shippingProviderFilter, deliveryTypeFilters, paymentFilters, cityFilter, exchangeOnly, returnOnly, dateFrom, dateTo]);
+  }, [itemPagination.page, itemPagination.limit, itemSearch, searchExact, itemStatusFilters, shippingProviderFilter, deliveryTypeFilters, paymentFilters, cityFilter, sizeFilter, exchangeOnly, returnOnly, dateFrom, dateTo]);
 
   useEffect(() => {
     if (viewMode === VIEW_ITEM) fetchOrderItems();
@@ -9795,6 +9846,7 @@ const Orders = ({
                     {(dateFrom ||
                       dateTo ||
                       cityFilter ||
+                      sizeFilter ||
                       statusFilters.length ||
                       lineConsistencyFilter ||
                       paymentFilters.length ||
@@ -9805,6 +9857,7 @@ const Orders = ({
                           setDateFrom("");
                           setDateTo("");
                           setCityFilter("");
+                          setSizeFilter("");
                           setStatusFilters([]);
                           setLineConsistencyFilter("");
                           setPaymentFilters([]);
@@ -9828,7 +9881,7 @@ const Orders = ({
                     />
                   </div>
                 </div>
-                <div className="grid grid-cols-1 gap-3 px-3 py-3 sm:grid-cols-2 lg:grid-cols-5">
+                <div className="grid grid-cols-1 gap-3 px-3 py-3 sm:grid-cols-2 lg:grid-cols-6">
                   <div className="flex flex-col gap-1">
                     <label htmlFor="order-filter-from" className="text-[10px] font-semibold text-gray-500">
                       From date
@@ -9888,6 +9941,21 @@ const Orders = ({
                     open={orderStatusFilterOpen}
                     onOpenChange={setOrderStatusFilterOpen}
                   />
+                  <FilterMultiSelectDropdown
+                    id="order-filter-size"
+                    label="Size"
+                    options={ORDER_SIZE_FILTER_OPTIONS}
+                    selectedValues={sizeFilters}
+                    onChange={(next) => {
+                      setSizeFilters(next);
+                      setPagination((p) => ({ ...p, page: 1 }));
+                      setItemPagination((p) => ({ ...p, page: 1 }));
+                    }}
+                    placeholder="All sizes"
+                    inputClassName={ui.inputCompact}
+                    open={orderSizeFilterOpen}
+                    onOpenChange={setOrderSizeFilterOpen}
+                  />
                   <div className="flex flex-col gap-1">
                     <label htmlFor="order-filter-sort" className="text-[10px] font-semibold text-gray-500">
                       Sort
@@ -9927,6 +9995,15 @@ const Orders = ({
                 </div>
               </div>
               ) : null}
+              <OrderSizeSummaryBar
+                size={sizeFilter}
+                summary={orderSizeSummary}
+                loading={loading}
+                onClear={() => {
+                  setSizeFilter("");
+                  setPagination((p) => ({ ...p, page: 1 }));
+                }}
+              />
 
             {!loading && orders.length > 0 && !selectedOrder && bulkActionsOpen && (
               <div className={ui.bulkBar}>
@@ -10176,13 +10253,14 @@ const Orders = ({
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 overflow-visible sm:justify-end">
-                    {(dateFrom || dateTo || cityFilter || itemStatusFilters.length || paymentFilters.length || shippingProviderFilter) && (
+                    {(dateFrom || dateTo || cityFilter || sizeFilter || itemStatusFilters.length || paymentFilters.length || shippingProviderFilter) && (
                       <button
                         type="button"
                         onClick={() => {
                           setDateFrom("");
                           setDateTo("");
                           setCityFilter("");
+                          setSizeFilter("");
                           setShippingProviderFilter("");
                           setItemStatusFilters([]);
                           setPaymentFilters([]);
@@ -10207,7 +10285,7 @@ const Orders = ({
                     )}
                   </div>
                 </div>
-                <div className="grid grid-cols-1 gap-3 px-3 py-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid grid-cols-1 gap-3 px-3 py-3 sm:grid-cols-2 lg:grid-cols-5">
                   <div className="flex flex-col gap-1">
                     <label htmlFor="item-filter-from" className="text-[10px] font-semibold text-stone-500">
                       From date
@@ -10258,6 +10336,21 @@ const Orders = ({
                     open={itemStatusFilterOpen}
                     onOpenChange={setItemStatusFilterOpen}
                   />
+                  <FilterMultiSelectDropdown
+                    id="item-filter-size"
+                    label="Size"
+                    options={ORDER_SIZE_FILTER_OPTIONS}
+                    selectedValues={sizeFilters}
+                    onChange={(next) => {
+                      setSizeFilters(next);
+                      setItemPagination((p) => ({ ...p, page: 1 }));
+                      setPagination((p) => ({ ...p, page: 1 }));
+                    }}
+                    placeholder="All sizes"
+                    inputClassName={ui.inputCompact}
+                    open={itemSizeFilterOpen}
+                    onOpenChange={setItemSizeFilterOpen}
+                  />
                   <div className="flex flex-col gap-1">
                     <label htmlFor="item-filter-city" className="text-[10px] font-semibold text-stone-500">
                       City
@@ -10283,6 +10376,15 @@ const Orders = ({
                 </p>
               </div>
               ) : null}
+              <OrderSizeSummaryBar
+                size={sizeFilter}
+                summary={itemSizeSummary}
+                loading={itemLoading}
+                onClear={() => {
+                  setSizeFilter("");
+                  setItemPagination((p) => ({ ...p, page: 1 }));
+                }}
+              />
               {itemLoading ? (
                 <div className="flex flex-col items-center justify-center py-20 rounded-xl border-2 border-dashed border-border bg-canvas-muted/30">
                   <RefreshCw className="h-10 w-10 animate-spin text-brand-600 mb-3" />

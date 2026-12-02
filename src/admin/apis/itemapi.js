@@ -337,7 +337,16 @@ export const getItemPricingAudit = async (itemId) => {
   return apiConnector("GET", url);
 };
 
+/**
+ * Flip an item between active and inactive.
+ * Endpoint: PATCH /api/items/toggleactiveStatus/:itemId (admin only)
+ * Response: { success, message, data: <updated item> }; read `data.isActive` for the new state.
+ */
+export const toggleItemActiveStatus = (itemId) =>
+  apiConnector("PATCH", `/items/toggleactiveStatus/${encodeURIComponent(String(itemId))}`);
+
 export default {
+  toggleItemActiveStatus,
   searchItems,
   getItemsBySubcategory,
   getSingleItem,
