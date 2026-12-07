@@ -26,6 +26,67 @@ const emptyForm = {
   isActive: true,
   isNumberVerified: false,
   gender: "",
+  dob: "",
+};
+
+/** Birthday filter options: days from today (India time). "" = no filter. */
+const BIRTHDAY_FILTERS = [
+  { value: "", label: "Any birthday" },
+  { value: "0", label: "Birthday today" },
+  { value: "7", label: "Birthday in 7 days" },
+  { value: "15", label: "Birthday in 15 days" },
+  { value: "30", label: "Birthday in 30 days" },
+  { value: "60", label: "Birthday in 60 days" },
+  { value: "90", label: "Birthday in 90 days" },
+];
+
+const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const isLeapYear = (y) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+
+/** Stored DOB (UTC midnight) → "YYYY-MM-DD" for a date input. */
+const toDobInput = (value) => {
+  const s = value ? String(value) : "";
+  return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : "";
+};
+
+/** Days until the next birthday, counted from today in India (0 = today). Same rule as the server. */
+const daysUntilBirthday = (dob) => {
+  const iso = toDobInput(dob);
+  if (!iso) return null;
+  const [, m, d] = iso.split("-").map(Number);
+  const ist = new Date(Date.now() + IST_OFFSET_MS);
+  const today = Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate());
+  for (const year of [ist.getUTCFullYear(), ist.getUTCFullYear() + 1]) {
+    const feb29 = m === 2 && d === 29 && !isLeapYear(year);
+    const next = Date.UTC(year, feb29 ? 2 : m - 1, feb29 ? 1 : d);
+    if (next >= today) return Math.round((next - today) / DAY_MS);
+  }
+  return null;
+};
+
+const formatDob = (dob) => {
+  const iso = toDobInput(dob);
+  if (!iso) return "—";
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+};
+
+const birthdayLabel = (days) => {
+  if (days === null || days === undefined) return "";
+  if (days === 0) return "Birthday today";
+  if (days === 1) return "Tomorrow";
+  return `in ${days} days`;
+};
+
+const todayIso = () => {
+  const ist = new Date(Date.now() + IST_OFFSET_MS);
+  return ist.toISOString().slice(0, 10);
 };
 
 const getRowId = (row) => row?._id ?? row?.id ?? null;
@@ -40,6 +101,7 @@ export default function RealUsersManage() {
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
   const [isActiveFilter, setIsActiveFilter] = useState("");
+  const [birthdayFilter, setBirthdayFilter] = useState("");
   const [pagination, setPagination] = useState({
     page: 1,
     limit: 20,
@@ -60,6 +122,7 @@ export default function RealUsersManage() {
         limit: pagination.limit,
         search: search.trim() || undefined,
         isActive: isActiveFilter || undefined,
+        birthdayWithinDays: birthdayFilter === "" ? undefined : birthdayFilter,
       });
       const data = res?.data ?? {};
       setRows(data?.items ?? []);
@@ -75,7 +138,7 @@ export default function RealUsersManage() {
     } finally {
       setLoading(false);
     }
-  }, [pagination.page, pagination.limit, search, isActiveFilter]);
+  }, [pagination.page, pagination.limit, search, isActiveFilter, birthdayFilter]);
 
   useEffect(() => {
     fetchList();
@@ -98,6 +161,7 @@ export default function RealUsersManage() {
       isActive: row.isActive !== false,
       isNumberVerified: Boolean(row.isNumberVerified),
       gender: row.gender || "",
+      dob: toDobInput(row.dob),
     });
     setError("");
     setModalOpen(true);
@@ -128,6 +192,9 @@ export default function RealUsersManage() {
         ...(String(form.email || "").trim() ? { email: String(form.email).trim() } : {}),
       };
       const editId = getRowId(editing);
+      // DOB: on edit always sent (empty clears it); on create only when given.
+      if (editId) payload.dob = form.dob || null;
+      else if (form.dob) payload.dob = form.dob;
       if (editId) {
         await updateUser(editId, payload);
       } else {
@@ -189,6 +256,22 @@ export default function RealUsersManage() {
           <option value="false">Inactive</option>
         </select>
         <select
+          value={birthdayFilter}
+          onChange={(e) => {
+            setBirthdayFilter(e.target.value);
+            setPagination((p) => ({ ...p, page: 1 }));
+          }}
+          className={`${inputClass} shrink-0 min-w-[150px]`}
+          aria-label="Birthday filter"
+          title="Customers whose birthday is today or within the chosen number of days (sorted soonest first)"
+        >
+          {BIRTHDAY_FILTERS.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+        <select
           value={pagination.limit}
           onChange={(e) =>
             setPagination((p) => ({ ...p, page: 1, limit: parseInt(e.target.value, 10) || 20 }))
@@ -216,6 +299,7 @@ export default function RealUsersManage() {
               <th className={thClass}>Name</th>
               <th className={thClass}>Phone</th>
               <th className={thClass}>Email</th>
+              <th className={thClass}>Date of birth</th>
               <th className={thClass}>Active</th>
               <th className={thClass}>Verified</th>
               <th className={`${thClass} min-w-[130px] text-right`}>Actions</th>
@@ -224,13 +308,13 @@ export default function RealUsersManage() {
           <tbody className="divide-y divide-border/60">
             {loading ? (
               <tr>
-                <td colSpan={7} className="py-12 text-center text-stone-500">
+                <td colSpan={8} className="py-12 text-center text-stone-500">
                   Loading…
                 </td>
               </tr>
             ) : rows.length === 0 ? (
               <tr>
-                <td colSpan={7} className="py-12 text-center text-stone-500">
+                <td colSpan={8} className="py-12 text-center text-stone-500">
                   No users found.
                 </td>
               </tr>
@@ -245,6 +329,20 @@ export default function RealUsersManage() {
                     {`${u.countryCode || ""} ${u.phoneNumber || ""}`.trim()}
                   </td>
                   <td className="px-2 py-2 text-stone-700">{u.email || "—"}</td>
+                  <td className="px-2 py-2 whitespace-nowrap text-stone-700">
+                    {formatDob(u.dob)}
+                    {u.dob ? (
+                      <span
+                        className={`ml-1 text-[10px] ${
+                          (u.daysToBirthday ?? daysUntilBirthday(u.dob)) === 0
+                            ? "font-semibold text-emerald-700"
+                            : "text-stone-500"
+                        }`}
+                      >
+                        {birthdayLabel(u.daysToBirthday ?? daysUntilBirthday(u.dob))}
+                      </span>
+                    ) : null}
+                  </td>
                   <td className="px-2 py-2 text-stone-700">{u.isActive ? "Yes" : "No"}</td>
                   <td className="px-2 py-2 text-stone-700">
                     {u.isNumberVerified ? "Yes" : "No"}
@@ -369,6 +467,18 @@ export default function RealUsersManage() {
               <option value="f">Female</option>
               <option value="m">Male</option>
             </select>
+          </div>
+          <div>
+            <div className={labelClass}>Date of birth</div>
+            <input
+              type="date"
+              aria-label="Date of birth"
+              className={inputClass}
+              value={form.dob}
+              min="1900-01-01"
+              max={todayIso()}
+              onChange={(e) => setForm((f) => ({ ...f, dob: e.target.value }))}
+            />
           </div>
           <div className="flex flex-col gap-3 border-t border-border pt-2 sm:flex-row sm:items-center sm:gap-6">
             <label className="flex items-center gap-2 text-[12px] font-medium text-stone-800">
