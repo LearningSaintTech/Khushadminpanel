@@ -2855,7 +2855,7 @@ const ItemForm = () => {
                           returnPolicy: { ...form.returnPolicy, text: e.target.value },
                         })
                       }
-                      placeholder="Text (e.g. 7-day easy return policy)"
+                      placeholder="Text (e.g. 4-day easy return policy)"
                       className="w-full px-4 py-2.5 text-sm rounded-xl border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
                     />
                     <div className="flex gap-3">
@@ -2941,7 +2941,7 @@ const ItemForm = () => {
                           exchangePolicy: { ...form.exchangePolicy, text: e.target.value },
                         })
                       }
-                      placeholder="Text (e.g. Orders can be exchanged within 7 days of delivery)"
+                      placeholder="Text (e.g. Orders can be exchanged within 4 days of delivery)"
                       rows={3}
                       className="w-full px-4 py-2.5 text-sm rounded-xl border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all resize-none"
                     />

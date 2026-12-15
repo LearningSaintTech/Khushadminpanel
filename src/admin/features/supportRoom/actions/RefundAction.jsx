@@ -24,25 +24,12 @@ function suggestAmount(order, itemId) {
   return total > 0 ? String(total) : "";
 }
 
+// Refund policy: all refunds go to the Khush Wallet. Razorpay / Other only when the law requires it.
 function paymentHint(order) {
   const mode = String(order?.payment?.mode || "").toUpperCase();
-  const status = String(order?.payment?.status || "").toUpperCase();
-  const paymentId = order?.payment?.paymentId || null;
-  if (mode === "RAZORPAY" && status === "SUCCESS" && paymentId) {
-    return {
-      auto: "RAZORPAY",
-      text: `Prepaid Razorpay (${paymentId}). AUTO will call Razorpay refund API.`,
-    };
-  }
-  if (mode === "NIMBLE") {
-    return {
-      auto: "OTHER",
-      text: "Nimble / other gateway — mark as Other source (manual).",
-    };
-  }
   return {
     auto: "WALLET",
-    text: `Payment mode ${mode || "unknown"} — AUTO will credit Khush Wallet.`,
+    text: `Payment mode ${mode || "unknown"} — AUTO will credit the Khush Wallet (refund policy). Cancelled online-paid items are credited automatically.`,
   };
 }
 
@@ -144,8 +131,8 @@ export default function RefundAction({ order, onDone }) {
           value={destination}
           onChange={(e) => setDestination(e.target.value)}
         >
-          <option value="AUTO">AUTO (detect from payment)</option>
-          <option value="RAZORPAY">Razorpay API (prepaid only)</option>
+          <option value="AUTO">AUTO (Khush Wallet)</option>
+          <option value="RAZORPAY">Razorpay API (prepaid only, exceptions)</option>
           <option value="WALLET">Khush Wallet (automated)</option>
           <option value="OTHER">Other source (manual)</option>
         </select>
