@@ -4183,6 +4183,19 @@ const hasNormalDeliveryInOrder = (order) =>
   Array.isArray(order?.items) &&
   order.items.some((item) => isNormalDeliveryLine(item));
 
+// Order lines have no _id: one line = product itemId + sku. The same product can be on several
+// lines (sizes), so line selection uses "itemId::sku" keys; a bare itemId still works (first match).
+const LINE_KEY_SEP = "::";
+const makeLineKey = (itemId, sku) =>
+  sku ? `${String(itemId ?? "")}${LINE_KEY_SEP}${sku}` : String(itemId ?? "");
+const lineKeyOf = (it) => makeLineKey(it?.itemId || it?._id, it?.sku);
+const lineMatchesKey = (it, key) => {
+  if (!it || key == null) return false;
+  const k = String(key);
+  if (k.includes(LINE_KEY_SEP)) return lineKeyOf(it) === k;
+  return String(it.itemId || it._id) === k;
+};
+
 const labelItemKey = (orderId, itemId) =>
   `${String(orderId || "")}:${String(itemId || "")}`;
 
@@ -4541,9 +4554,7 @@ const Orders = ({
   const openLineModal = useCallback((itemId, preferredTab = null) => {
     const id = itemId != null ? String(itemId) : "";
     if (!id) return;
-    const item = (selectedOrder?.items || []).find(
-      (it) => String(it.itemId || it._id) === id,
-    );
+    const item = (selectedOrder?.items || []).find((it) => lineMatchesKey(it, id));
     const defaultTab =
       preferredTab ||
       (isReturnFlowItem(item) || isExchangeFlowItem(item) ? "afterSales" : "status");
@@ -4748,6 +4759,7 @@ const Orders = ({
     setExternalSelfShipModal({
       orderId,
       itemId: String(itemId),
+      sku: item?.sku || null,
       newStatus: newStatus || null,
       detailsOnly,
       currentStatus: item?.status || null,
@@ -4756,7 +4768,7 @@ const Orders = ({
 
   const submitExternalSelfShippingModal = async () => {
     if (!externalSelfShipModal) return;
-    const { orderId, itemId, newStatus, detailsOnly, currentStatus } = externalSelfShipModal;
+    const { orderId, itemId, sku, newStatus, detailsOnly, currentStatus } = externalSelfShipModal;
     const validationError = validateExternalSelfShipForm(externalSelfShipForm, {
       requireAll: !detailsOnly,
     });
@@ -4770,6 +4782,7 @@ const Orders = ({
       if (detailsOnly) {
         await updateOrderItemStatus(orderId, itemId, {
           status: currentStatus,
+          ...(sku ? { sku } : {}),
           ...appendExternalSelfShippingToPayload({ status: currentStatus }, externalSelfShipForm),
         });
         toast.success("External shipping details saved.");
@@ -4784,6 +4797,7 @@ const Orders = ({
       await handleUpdateItemStatus(orderId, itemId, newStatus, {
         skipProviderPrompt: true,
         externalSelfShipping: externalSelfShipForm,
+        sku,
       });
       setExternalSelfShipModal(null);
     } catch (err) {
@@ -7220,6 +7234,7 @@ const Orders = ({
               selectedShippingProvider === "SELF_SHIPPING" ? selectedSelfShippingMode : null,
             externalSelfShipping: externalDetails,
             skipProviderPrompt: true,
+            sku: pending.sku || null,
           },
         );
       } else if (pending.kind === "bulk") {
@@ -7348,6 +7363,7 @@ const Orders = ({
       selfShippingMode = null,
       skipProviderPrompt = false,
       externalSelfShipping = null,
+      sku = null,
     } = options;
 
     // Exchange rejected: open modal to collect rejection note (required by backend)
@@ -7359,9 +7375,9 @@ const Orders = ({
       return;
     }
 
-    const prevItem = selectedOrder?.items?.find(
-      (it) => String(it.itemId || it._id) === stringItemId,
-    );
+    const isThisLine = (it) =>
+      String(it.itemId || it._id) === stringItemId && (!sku || !it.sku || it.sku === sku);
+    const prevItem = selectedOrder?.items?.find(isThisLine);
 
     if (
       !skipProviderPrompt &&
@@ -7372,6 +7388,7 @@ const Orders = ({
         kind: "single",
         orderId,
         itemId: stringItemId,
+        sku: prevItem?.sku || sku || null,
         newStatus,
       });
       return;
@@ -7432,7 +7449,7 @@ const Orders = ({
       return {
         ...prev,
         items: prev.items.map((it) => {
-          if (String(it.itemId || it._id) !== stringItemId) return it;
+          if (!isThisLine(it)) return it;
           let patched = {
             ...it,
             status: newStatus,
@@ -7480,6 +7497,7 @@ const Orders = ({
       if (externalSelfShipping && !payload.selfShippingMode) {
         appendExternalSelfShippingToPayload(payload, externalSelfShipping);
       }
+      if (prevItem?.sku && !payload.sku) payload.sku = prevItem.sku;
       const res = await updateOrderItemStatus(orderId, itemId, payload);
       showShippingFallbackModalIfNeeded(res, {
         orderId,
@@ -8593,7 +8611,7 @@ const Orders = ({
                   e.stopPropagation();
                   openOrderDetailsFromList(
                     row.orderId,
-                    row.itemId ?? row.productItemId ?? "",
+                    makeLineKey(row.itemId ?? row.productItemId ?? "", row.sku),
                   );
                 }}
                 className="block min-w-0 truncate text-left text-xs font-medium text-brand-600 hover:text-brand-800 hover:underline"
@@ -8910,7 +8928,7 @@ const Orders = ({
             e.stopPropagation();
             openOrderDetailsFromList(
               row.orderId,
-              row.itemId ?? row.productItemId ?? "",
+              makeLineKey(row.itemId ?? row.productItemId ?? "", row.sku),
             );
           }}
           className="relative z-10 cursor-pointer rounded-md px-2 py-1 text-[11px] font-semibold text-brand-600 underline-offset-2 hover:bg-brand-50 hover:underline"
@@ -10591,7 +10609,7 @@ const Orders = ({
                               onClick={() =>
                                 openOrderDetailsFromList(
                                   row.orderId,
-                                  row.itemId ?? row.productItemId ?? "",
+                                  makeLineKey(row.itemId ?? row.productItemId ?? "", row.sku),
                                 )
                               }
                               onKeyDown={(e) => {
@@ -10599,7 +10617,7 @@ const Orders = ({
                                   e.preventDefault();
                                   openOrderDetailsFromList(
                                     row.orderId,
-                                    row.itemId ?? row.productItemId ?? "",
+                                    makeLineKey(row.itemId ?? row.productItemId ?? "", row.sku),
                                   );
                                 }
                               }}
@@ -10666,7 +10684,7 @@ const Orders = ({
                       onClick={() =>
                         openOrderDetailsFromList(
                           row.orderId,
-                          row.itemId ?? row.productItemId ?? "",
+                          makeLineKey(row.itemId ?? row.productItemId ?? "", row.sku),
                         )
                       }
                       onKeyDown={(e) => {
@@ -10674,7 +10692,7 @@ const Orders = ({
                           e.preventDefault();
                           openOrderDetailsFromList(
                             row.orderId,
-                            row.itemId ?? row.productItemId ?? "",
+                            makeLineKey(row.itemId ?? row.productItemId ?? "", row.sku),
                           );
                         }
                       }}
@@ -10949,7 +10967,7 @@ const Orders = ({
                                 e.stopPropagation();
                                 openOrderDetailsFromList(
                                   row.orderId,
-                                  row.itemId ?? row.productItemId ?? "",
+                                  makeLineKey(row.itemId ?? row.productItemId ?? "", row.sku),
                                 );
                               }}
                               className="relative z-10 cursor-pointer rounded-lg bg-brand-50 p-2.5 text-brand-600 transition-colors hover:bg-brand-100 hover:text-brand-800"
@@ -10985,10 +11003,8 @@ const Orders = ({
             const fromItemList = Boolean(selectedItemIdFromListView);
             const focusedItem =
               fromItemList && selectedOrder?.items
-                ? selectedOrder.items.find(
-                    (it) =>
-                      String(it.itemId || it._id) ===
-                      selectedItemIdFromListView,
+                ? selectedOrder.items.find((it) =>
+                    lineMatchesKey(it, selectedItemIdFromListView),
                   )
                 : null;
 
@@ -11735,6 +11751,7 @@ const Orders = ({
                               selectedOrder.orderId,
                               focusedItem.itemId || focusedItem._id,
                               newVal,
+                              { sku: focusedItem.sku },
                             );
                           }}
                         />
@@ -12348,7 +12365,7 @@ const Orders = ({
                                 type="button"
                                 className="rounded-lg border border-border bg-white px-3 py-1.5 text-[11px] font-semibold text-stone-700 hover:bg-canvas-muted"
                                 onClick={() =>
-                                  openLineModal(String(item.itemId || item._id), "afterSales")
+                                  openLineModal(lineKeyOf(item), "afterSales")
                                 }
                               >
                                 Open line
@@ -12380,7 +12397,7 @@ const Orders = ({
                                 type="button"
                                 className="rounded-lg border border-border bg-white px-3 py-1.5 text-[11px] font-semibold text-stone-700 hover:bg-canvas-muted"
                                 onClick={() =>
-                                  openLineModal(String(item.itemId || item._id), "afterSales")
+                                  openLineModal(lineKeyOf(item), "afterSales")
                                 }
                               >
                                 Open line
@@ -12653,7 +12670,7 @@ const Orders = ({
                                 <td className="min-w-0 px-1 py-1.5 align-middle text-center">
                                   <button
                                     type="button"
-                                    onClick={() => openLineModal(itemId)}
+                                    onClick={() => openLineModal(lineKeyOf(item))}
                                     className="rounded-md border border-border bg-white px-2 py-1 text-[10px] font-semibold text-brand-700 hover:bg-brand-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                                   >
                                     Open
@@ -12748,8 +12765,8 @@ const Orders = ({
 
             {(() => {
               const modalItem = lineModalItemId
-                ? (selectedOrder?.items || []).find(
-                    (it) => String(it.itemId || it._id) === String(lineModalItemId),
+                ? (selectedOrder?.items || []).find((it) =>
+                    lineMatchesKey(it, lineModalItemId),
                   )
                 : null;
               if (!modalItem) return null;
@@ -12827,6 +12844,7 @@ const Orders = ({
                                 selectedOrder.orderId,
                                 modalItem.itemId || modalItem._id,
                                 newVal,
+                                { sku: modalItem.sku },
                               );
                             }}
                           />
