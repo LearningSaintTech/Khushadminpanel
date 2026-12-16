@@ -2587,6 +2587,7 @@ const DELIVERY_PARTNER_FILTER_OPTIONS = [
   { value: "SHIPROCKET", label: "Shiprocket" },
   { value: "DELHIVERY", label: "Delhivery" },
   { value: "SHADOWFAX", label: "Shadowfax" },
+  { value: "BLITZSHIPZ", label: "BlitzShipz" },
   { value: "SELF_SHIPPING", label: "Self shipping (Khush)" },
   { value: "NONE", label: "Unassigned" },
 ];
@@ -2603,7 +2604,9 @@ const getExchangeReturnPickupAwb = (exchange, item = null) =>
   exchange?.returnPickup?.manualTrackingId ||
   exchange?.delhivery?.returnPickup?.waybill ||
   exchange?.shadowfax?.returnPickup?.awb ||
+  exchange?.blitzshipz?.returnPickup?.awb ||
   item?.delhivery?.returnPickupWaybill ||
+  item?.blitzshipz?.returnPickupAwb ||
   item?.shadowfax?.returnPickupAwb ||
   null;
 
@@ -2612,6 +2615,7 @@ const formatExchangePickupMethodLabel = (method) => {
   const map = {
     DELHIVERY_MANUAL: "Delhivery manual",
     SHADOWFAX_MANUAL: "Shadowfax manual",
+    BLITZSHIPZ: "BlitzShipz",
     KHUSH_DRIVER: "Khush driver",
     KHUSH_INTERNAL: "Khush internal",
     SHIPROCKET_AUTO: "Shiprocket auto",
@@ -3701,7 +3705,20 @@ const SHIPPING_PROVIDER_OPTIONS = [
   { value: "SHIPROCKET", label: "Shiprocket" },
   { value: "DELHIVERY", label: "Delhivery" },
   { value: "SHADOWFAX", label: "Shadowfax" },
+  { value: "BLITZSHIPZ", label: "BlitzShipz (picks a courier)" },
   { value: "SELF_SHIPPING", label: "Self Shipping" },
+];
+
+/** BlitzShipz courier codes; empty = let Khush pick the cheapest that serves the pincode. */
+const BLITZSHIPZ_COURIER_OPTIONS = [
+  { value: "", label: "Cheapest available (recommended)" },
+  { value: "EK", label: "Ekart" },
+  { value: "DT", label: "DTDC" },
+  { value: "DL", label: "Delhivery" },
+  { value: "XB", label: "Xpressbees" },
+  { value: "DX", label: "Delhivery Air" },
+  { value: "DTX", label: "DTDC Priority" },
+  { value: "BDA", label: "Blue Dart Air" },
 ];
 
 const SELF_SHIPPING_MODE_OPTIONS = [
@@ -3862,11 +3879,12 @@ const extractManifestFailures = (apiRes, extras = {}) => {
 
 const getItemShippingProvider = (item) => {
   const unified = String(item?.shipping?.provider || "").toUpperCase();
-  if (unified === "DELHIVERY" || unified === "SHIPROCKET" || unified === "SHADOWFAX" || unified === "SELF_SHIPPING") {
+  if (unified === "DELHIVERY" || unified === "SHIPROCKET" || unified === "SHADOWFAX" || unified === "BLITZSHIPZ" || unified === "SELF_SHIPPING") {
     return unified;
   }
   const p = String(item?.shippingProvider || "").toUpperCase();
-  if (p === "DELHIVERY" || p === "SHIPROCKET" || p === "SHADOWFAX" || p === "SELF_SHIPPING") return p;
+  if (p === "DELHIVERY" || p === "SHIPROCKET" || p === "SHADOWFAX" || p === "BLITZSHIPZ" || p === "SELF_SHIPPING") return p;
+  if (item?.blitzshipz?.awb) return "BLITZSHIPZ";
   if (item?.delhivery?.waybill) return "DELHIVERY";
   if (item?.shadowfax?.awb) return "SHADOWFAX";
   if (
@@ -3922,6 +3940,23 @@ const getNormalDeliveryShadowfax = (item) => {
     status: sfx.status || null,
     courier: item.courier || "Shadowfax",
     orderRef: sfx.orderRef || null,
+  };
+};
+
+const getNormalDeliveryBlitzshipz = (item) => {
+  if (!item || !isNormalDeliveryLine(item)) return null;
+  const bz = item.blitzshipz || {};
+  const awb = bz.awb || (getItemShippingProvider(item) === "BLITZSHIPZ" ? item?.trackingId : null);
+  if (!awb && !bz.status && !bz.orderId) return null;
+  return {
+    provider: "BLITZSHIPZ",
+    awb: awb ? String(awb).trim() : null,
+    trackingUrl:
+      bz.trackingUrl ||
+      (awb ? `https://www.blitzshipz.com/track-order?awb=${encodeURIComponent(String(awb).trim())}` : null),
+    status: bz.statusDesc || bz.status || null,
+    courier: `BlitzShipz${bz.vendorName || item.courier ? ` · ${bz.vendorName || item.courier}` : ""}`,
+    orderRef: bz.orderId || null,
   };
 };
 
@@ -4123,6 +4158,11 @@ const getLineCarrierTracking = (item) => {
   if (provider === "SHADOWFAX") {
     const sfx = getNormalDeliveryShadowfax(item);
     return sfx ? { kind: "shadowfax", data: sfx } : null;
+  }
+  if (provider === "BLITZSHIPZ") {
+    const bz = getNormalDeliveryBlitzshipz(item);
+    // Same AWB / courier / status layout as Shadowfax
+    return bz ? { kind: "shadowfax", data: bz } : null;
   }
   const sr = getLineShiprocket(item);
   return sr ? { kind: "shiprocket", data: sr } : null;
@@ -4734,6 +4774,7 @@ const Orders = ({
   const [shippingProviderModalOpen, setShippingProviderModalOpen] = useState(false);
   const [selectedShippingProvider, setSelectedShippingProvider] = useState("SHIPROCKET");
   const [selectedSelfShippingMode, setSelectedSelfShippingMode] = useState("INTERNAL");
+  const [selectedBlitzshipzCourier, setSelectedBlitzshipzCourier] = useState("");
   const [externalSelfShipModal, setExternalSelfShipModal] = useState(null);
   const [externalSelfShipForm, setExternalSelfShipForm] = useState(EMPTY_EXTERNAL_SELF_SHIP_FORM);
   const [externalSelfShipSubmitting, setExternalSelfShipSubmitting] = useState(false);
@@ -4748,6 +4789,7 @@ const Orders = ({
   const openShippingProviderModal = (pending, { provider = null } = {}) => {
     if (provider) setSelectedShippingProvider(provider);
     setSelectedSelfShippingMode("INTERNAL");
+    setSelectedBlitzshipzCourier("");
     setExternalSelfShipForm(EMPTY_EXTERNAL_SELF_SHIP_FORM);
     setPendingStatusUpdate(pending);
     setShippingProviderModalOpen(true);
@@ -7235,6 +7277,8 @@ const Orders = ({
             externalSelfShipping: externalDetails,
             skipProviderPrompt: true,
             sku: pending.sku || null,
+            blitzshipzVendorCode:
+              selectedShippingProvider === "BLITZSHIPZ" ? selectedBlitzshipzCourier || null : null,
           },
         );
       } else if (pending.kind === "bulk") {
@@ -7315,6 +7359,9 @@ const Orders = ({
                   appendExternalSelfShippingToPayload(body, externalDetails);
                 }
               }
+              if (selectedShippingProvider === "BLITZSHIPZ" && selectedBlitzshipzCourier) {
+                body.blitzshipzVendorCode = selectedBlitzshipzCourier;
+              }
               return updateOrderItemStatus(t.orderId, t.itemId, body);
             }),
           );
@@ -7364,6 +7411,7 @@ const Orders = ({
       skipProviderPrompt = false,
       externalSelfShipping = null,
       sku = null,
+      blitzshipzVendorCode = null,
     } = options;
 
     // Exchange rejected: open modal to collect rejection note (required by backend)
@@ -7498,6 +7546,9 @@ const Orders = ({
         appendExternalSelfShippingToPayload(payload, externalSelfShipping);
       }
       if (prevItem?.sku && !payload.sku) payload.sku = prevItem.sku;
+      if (blitzshipzVendorCode && newStatus === "PROCESSING") {
+        payload.blitzshipzVendorCode = blitzshipzVendorCode;
+      }
       const res = await updateOrderItemStatus(orderId, itemId, payload);
       showShippingFallbackModalIfNeeded(res, {
         orderId,
@@ -13312,6 +13363,28 @@ const Orders = ({
                     <span className="text-sm font-medium text-gray-900">{opt.label}</span>
                   </label>
                 ))}
+                {selectedShippingProvider === "BLITZSHIPZ" && (
+                  <div className="rounded-lg border border-sky-200 bg-sky-50/60 px-4 py-3 space-y-2">
+                    <label className="block text-xs font-semibold text-sky-900 uppercase tracking-wide">
+                      BlitzShipz courier
+                    </label>
+                    <select
+                      className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm"
+                      value={selectedBlitzshipzCourier}
+                      onChange={(e) => setSelectedBlitzshipzCourier(e.target.value)}
+                    >
+                      {BLITZSHIPZ_COURIER_OPTIONS.map((opt) => (
+                        <option key={opt.value || "auto"} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                    <p className="text-xs text-gray-600">
+                      Booking the AWB charges the BlitzShipz wallet. If the chosen courier cannot
+                      reach the pincode, the item goes back to Confirmed with the reason.
+                    </p>
+                  </div>
+                )}
                 {selectedShippingProvider === "SELF_SHIPPING" && (
                   <div className="rounded-lg border border-violet-200 bg-violet-50/60 px-4 py-3 space-y-3">
                     <p className="text-xs font-semibold text-violet-900 uppercase tracking-wide">

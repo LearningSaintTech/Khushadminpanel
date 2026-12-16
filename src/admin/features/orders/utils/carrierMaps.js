@@ -6,5 +6,6 @@ export const CARRIER_PROVIDER_LABELS = {
   SHADOWFAX: "Shadowfax",
   SHIPROCKET: "Shiprocket",
   DELHIVERY: "Delhivery",
+  BLITZSHIPZ: "BlitzShipz",
   SELF_SHIPPING: "Self shipping",
 };
