@@ -17,6 +17,9 @@ import {
   approveExchange,
   assignExchangePickup,
   approveReturn,
+  markReturnReceivedAtWarehouse,
+  submitReturnQualityCheck,
+  processReturnRefund,
   bookReturnReversePickup,
   assignReturnPickup,
   createForwardShipment,
@@ -3199,6 +3202,94 @@ const returnHasVisibleDetails = (ret, item) => {
   );
 };
 
+/**
+ * Warehouse side of a return, after approval: received → quality check → raise refund.
+ * The refund is only a REQUEST here; a second person approves it on the Refunds page.
+ */
+function ReturnWarehouseActions({ latestReturn, item, onReturnStep, compact = false }) {
+  const [busy, setBusy] = useState(null);
+  if (!latestReturn?._id || !onReturnStep) return null;
+  const st = String(latestReturn.status || "");
+  const qcPassed = latestReturn.qualityCheck?.passed === true;
+  const refundStatus = String(latestReturn.refund?.status || "").toUpperCase();
+  const canReceive = ["returnApproved", "pickupScheduled", "pickedUp", "inTransit"].includes(st);
+  const canQc = !qcPassed && ["receivedAtWarehouse", "qualityCheck"].includes(st);
+  const canRefund =
+    qcPassed && st !== "returnRejected" && !["REQUESTED", "PROCESSING", "COMPLETED"].includes(refundStatus);
+  if (!canReceive && !canQc && !canRefund) {
+    if (refundStatus === "REQUESTED") {
+      return (
+        <p className={compact ? "text-[9px] text-violet-800" : "text-[11px] text-violet-800"}>
+          Refund requested — waiting for a second person on the Refunds page.
+        </p>
+      );
+    }
+    return null;
+  }
+  const run = async (step, extra) => {
+    setBusy(step);
+    try {
+      await onReturnStep(step, latestReturn, item, extra);
+    } finally {
+      setBusy(null);
+    }
+  };
+  const btn = compact
+    ? "mt-0.5 inline-flex items-center rounded border px-2 py-0.5 text-[9px] font-semibold disabled:opacity-60"
+    : "inline-flex items-center rounded-lg border px-3 py-1.5 text-[11px] font-semibold disabled:opacity-60";
+  const stop = (fn) => (e) => {
+    e.stopPropagation();
+    fn();
+  };
+  return (
+    <div className={compact ? "flex flex-wrap gap-1" : "flex flex-wrap gap-2 border-t border-stone-100 pt-2.5"}>
+      {canReceive ? (
+        <button
+          type="button"
+          disabled={!!busy}
+          onClick={stop(() => run("received"))}
+          className={`${btn} border-stone-300 bg-stone-50 text-stone-900 hover:bg-stone-100`}
+        >
+          {busy === "received" ? "Saving…" : "Received at warehouse"}
+        </button>
+      ) : null}
+      {canQc ? (
+        <>
+          <button
+            type="button"
+            disabled={!!busy}
+            onClick={stop(() => run("qcPass"))}
+            className={`${btn} border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100`}
+          >
+            {busy === "qcPass" ? "Saving…" : "Quality check passed"}
+          </button>
+          <button
+            type="button"
+            disabled={!!busy}
+            onClick={stop(() => {
+              const reason = window.prompt("Why did the item fail quality check? (the return will be rejected)");
+              if (reason && reason.trim()) run("qcFail", { rejectionReason: reason.trim() });
+            })}
+            className={`${btn} border-rose-300 bg-rose-50 text-rose-900 hover:bg-rose-100`}
+          >
+            {busy === "qcFail" ? "Saving…" : "Quality check failed"}
+          </button>
+        </>
+      ) : null}
+      {canRefund ? (
+        <button
+          type="button"
+          disabled={!!busy}
+          onClick={stop(() => run("refund"))}
+          className={`${btn} border-violet-300 bg-violet-50 text-violet-900 hover:bg-violet-100`}
+        >
+          {busy === "refund" ? "Raising…" : "Process refund"}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
 function ReturnDetailsPanel({
   item,
   embedded = false,
@@ -3209,6 +3300,7 @@ function ReturnDetailsPanel({
   bookPickupLoading = false,
   onAssignPickup,
   assignPickupLoading = false,
+  onReturnStep,
 }) {
   const latestReturn = getLatestReturn(item);
   const returnRequestedAt = getReturnRequestTimeForItem(item);
@@ -3389,6 +3481,7 @@ function ReturnDetailsPanel({
             {assignPickupLoading ? "Assigning…" : "Assign pickup"}
           </button>
         ) : null}
+        <ReturnWarehouseActions latestReturn={latestReturn} item={item} onReturnStep={onReturnStep} compact />
       </div>
     );
   }
@@ -3545,6 +3638,7 @@ function ReturnDetailsPanel({
             ) : null}
           </div>
         ) : null}
+        <ReturnWarehouseActions latestReturn={latestReturn} item={item} onReturnStep={onReturnStep} />
       </div>
     </div>
   );
@@ -5544,6 +5638,36 @@ const Orders = ({
       showBackendErrorsAsToasts(err, "Failed to approve return.");
     } finally {
       setReturnApproveLoading(false);
+    }
+  };
+
+  /** Warehouse steps on a return: received / QC pass / QC fail / raise refund request. */
+  const handleReturnWarehouseStep = async (step, returnDoc, item, extra = {}) => {
+    const returnId = returnDoc?._id ? String(returnDoc._id) : getLatestReturnId(item);
+    if (!returnId) {
+      toast.error("Return request ID not found.");
+      return;
+    }
+    const orderId = item?.orderId || selectedOrder?.orderId;
+    try {
+      if (step === "received") {
+        await markReturnReceivedAtWarehouse(returnId);
+        toast.success("Marked as received at warehouse.");
+      } else if (step === "qcPass") {
+        await submitReturnQualityCheck(returnId, { passed: true });
+        toast.success("Quality check passed. Next: Process refund.");
+      } else if (step === "qcFail") {
+        await submitReturnQualityCheck(returnId, { passed: false, rejectionReason: extra.rejectionReason || "" });
+        toast.success("Quality check failed — return rejected.");
+      } else if (step === "refund") {
+        const res = await processReturnRefund(returnId);
+        const payload = res?.data ?? res;
+        toast.success(payload?.message || "Refund request raised — a second person approves it on the Refunds page.");
+      }
+      if (orderId) await fetchSingleOrder(orderId);
+    } catch (err) {
+      console.error("Return warehouse step failed:", step, err);
+      showBackendErrorsAsToasts(err, "Could not update the return.");
     }
   };
 
@@ -11461,6 +11585,7 @@ const Orders = ({
                           item={focusedItem}
                           onZoomImage={setZoomImageUrl}
                           onApproveReturn={handleApproveReturn}
+                          onReturnStep={handleReturnWarehouseStep}
                           approveReturnLoading={returnApproveLoading}
                           onBookReversePickup={handleBookReturnReversePickup}
                           bookPickupLoading={returnBookPickupLoading}
@@ -11820,6 +11945,7 @@ const Orders = ({
                             item={focusedItem}
                             onZoomImage={setZoomImageUrl}
                             onApproveReturn={handleApproveReturn}
+                            onReturnStep={handleReturnWarehouseStep}
                             approveReturnLoading={returnApproveLoading}
                             onBookReversePickup={handleBookReturnReversePickup}
                             bookPickupLoading={returnBookPickupLoading}
@@ -12438,6 +12564,7 @@ const Orders = ({
                                 item={item}
                                 onZoomImage={setZoomImageUrl}
                                 onApproveReturn={handleApproveReturn}
+                                onReturnStep={handleReturnWarehouseStep}
                                 approveReturnLoading={returnApproveLoading}
                                 onBookReversePickup={handleBookReturnReversePickup}
                                 bookPickupLoading={returnBookPickupLoading}
@@ -12910,6 +13037,7 @@ const Orders = ({
                             item={modalItem}
                             onZoomImage={setZoomImageUrl}
                             onApproveReturn={handleApproveReturn}
+                            onReturnStep={handleReturnWarehouseStep}
                             approveReturnLoading={returnApproveLoading}
                             onBookReversePickup={handleBookReturnReversePickup}
                             bookPickupLoading={returnBookPickupLoading}

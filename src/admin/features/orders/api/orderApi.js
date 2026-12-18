@@ -184,6 +184,9 @@ const orderEndpoints = {
   APPROVE_EXCHANGE: (exchangeId) => `/exchangeUser/approve/${exchangeId}`,
   APPROVE_EXCHANGE_ALT: (exchangeId) => `/exchangeUser/${exchangeId}/approve`,
   APPROVE_RETURN: (returnId) => `/return-user/admin/${returnId}/approve`,
+  RETURN_RECEIVED_AT_WAREHOUSE: (returnId) => `/return-user/admin/${returnId}/received-at-warehouse`,
+  RETURN_QUALITY_CHECK: (returnId) => `/return-user/admin/${returnId}/quality-check`,
+  RETURN_PROCESS_REFUND: (returnId) => `/return-user/admin/${returnId}/process-refund`,
   BOOK_RETURN_PICKUP: (returnId) => `/return-user/admin/${returnId}/book-pickup`,
   ASSIGN_RETURN_PICKUP: (returnId) => `/return-user/admin/${returnId}/assign-pickup`,
 
@@ -557,6 +560,17 @@ export const assignExchangePickup = (exchangeId, body = {}) => {
 export const approveReturn = (returnId, body = {}) => {
   return apiConnector("PATCH", orderEndpoints.APPROVE_RETURN(returnId), body);
 };
+
+export const markReturnReceivedAtWarehouse = (returnId) =>
+  apiConnector("PATCH", orderEndpoints.RETURN_RECEIVED_AT_WAREHOUSE(returnId), {});
+
+/** passed=false rejects the return (needs a reason). */
+export const submitReturnQualityCheck = (returnId, { passed, rejectionReason = "" }) =>
+  apiConnector("PATCH", orderEndpoints.RETURN_QUALITY_CHECK(returnId), { passed, rejectionReason });
+
+/** Raises a refund REQUEST; a different person approves it on the Refunds page. */
+export const processReturnRefund = (returnId) =>
+  apiConnector("POST", orderEndpoints.RETURN_PROCESS_REFUND(returnId), {});
 
 export const bookReturnReversePickup = (returnId) => {
   return apiConnector("PATCH", orderEndpoints.BOOK_RETURN_PICKUP(returnId), {});
