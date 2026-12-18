@@ -77,6 +77,8 @@ import OrderAgentList from "../admin/components/orderAgent/OrderAgentList";
 import OrderAgentForm from "../admin/components/orderAgent/OrderAgentForm";
 import SupportTicketList from "../admin/components/support/tickets/SupportTicketList";
 import SupportTicketDetail from "../admin/components/support/tickets/SupportTicketDetail";
+import SupportSettingsPage from "../admin/components/support/settings/SupportSettingsPage";
+import SupportMetricsPage from "../admin/components/support/metrics/SupportMetricsPage";
 import AuditLogsPage from "../admin/components/audit/AuditLogsPage";
 import DataArchivePage from "../admin/components/dataArchive/DataArchivePage";
 import InventoryCodesPage from "../admin/components/inventory/InventoryCodesPage";
@@ -296,6 +298,8 @@ export const adminPanelChildRoutes = [
   <Route key="prof" path="profile" element={<Profile />} />,
   <Route key="contact" path="contact-us" element={<ContactUs />} />,
   <Route key="sup-tix" path="support-tickets" element={<SupportTicketList />} />,
+  <Route key="sup-tix-settings" path="support-tickets/settings" element={<SupportSettingsPage />} />,
+  <Route key="sup-tix-metrics" path="support-tickets/metrics" element={<SupportMetricsPage />} />,
   <Route key="sup-tix-d" path="support-tickets/:id" element={<SupportTicketDetail />} />,
   <Route key="sup-ag" path="support-agents" element={<SupportAgentList />} />,
   <Route key="sup-ag-cr" path="support-agents/create" element={<SupportAgentForm />} />,

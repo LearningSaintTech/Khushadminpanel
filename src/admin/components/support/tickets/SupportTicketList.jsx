@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
-import { Loader2, Search, UserPlus, Zap } from "lucide-react";
+import { AlertTriangle, Loader2, Search, UserPlus, Wifi, Zap } from "lucide-react";
 import { useAdminPanelBasePath } from "../../../../context/AdminPanelBasePathContext";
 import { getSupportAgents } from "../../../apis/SupportAgentapi";
 import {
@@ -11,6 +11,9 @@ import {
   getSupportTickets,
 } from "../../../apis/SupportTicketapi";
 import {
+  CHANNELS,
+  ChannelBadge,
+  CsatStars,
   PriorityBadge,
   TICKET_PRIORITIES,
   TICKET_STATUSES,
@@ -20,9 +23,11 @@ import {
   formatDt,
   inputClass,
   tableShell,
+  customerLabel,
   refId,
   unwrapData,
 } from "../supportShared";
+import { useSupportSocket } from "../desk/useSupportSocket";
 
 const LIMIT = 20;
 
@@ -41,6 +46,9 @@ export default function SupportTicketList() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [priorityFilter, setPriorityFilter] = useState("");
+  const [channelFilter, setChannelFilter] = useState("");
+  const [unassignedOnly, setUnassignedOnly] = useState(false);
+  const [breachedOnly, setBreachedOnly] = useState(false);
   const [agents, setAgents] = useState([]);
   const [assignModal, setAssignModal] = useState(null);
   const [selectedAgentId, setSelectedAgentId] = useState("");
@@ -53,7 +61,7 @@ export default function SupportTicketList() {
 
   useEffect(() => {
     setPage(1);
-  }, [tab, debouncedSearch, statusFilter, priorityFilter]);
+  }, [tab, debouncedSearch, statusFilter, priorityFilter, channelFilter, unassignedOnly, breachedOnly]);
 
   useEffect(() => {
     (async () => {
@@ -79,13 +87,16 @@ export default function SupportTicketList() {
               search: debouncedSearch || undefined,
               status: statusFilter || undefined,
               priority: priorityFilter || undefined,
+              channel: channelFilter || undefined,
+              unassigned: unassignedOnly,
+              breached: breachedOnly,
             });
       const data = unwrapData(res);
       setTickets(data?.tickets || data?.items || []);
       const pag = data?.pagination || {};
       setTotalPages(pag.totalPages || 1);
     } catch (err) {
-      toast.error(err?.message || err?.response?.data?.message || "Failed to load tickets");
+      toast.error(err?.message || "Failed to load tickets");
       setTickets([]);
     } finally {
       setLoading(false);
@@ -94,7 +105,32 @@ export default function SupportTicketList() {
 
   useEffect(() => {
     fetchTickets();
-  }, [tab, page, debouncedSearch, statusFilter, priorityFilter]);
+  }, [tab, page, debouncedSearch, statusFilter, priorityFilter, channelFilter, unassignedOnly, breachedOnly]);
+
+  // Live: refresh the visible page (debounced) when any ticket changes.
+  const refreshTimer = useRef(null);
+  const fetchRef = useRef(fetchTickets);
+  fetchRef.current = fetchTickets;
+  const scheduleRefresh = () => {
+    clearTimeout(refreshTimer.current);
+    refreshTimer.current = setTimeout(() => fetchRef.current(), 1200);
+  };
+  useEffect(() => () => clearTimeout(refreshTimer.current), []);
+  const { connected } = useSupportSocket({
+    handlers: {
+      "ticket:new": scheduleRefresh,
+      "ticket:updated": scheduleRefresh,
+      "ticket:status": scheduleRefresh,
+      "queue:changed": scheduleRefresh,
+      "ticket:sla_breach": (p) => {
+        toast.error(`Reply overdue on ${p?.ticketNumber || "a ticket"} — priority ${p?.priority || "raised"}`, {
+          id: `sla-${p?.ticketId}`,
+          duration: 8000,
+        });
+        scheduleRefresh();
+      },
+    },
+  });
 
   const openAssign = (ticket) => {
     const status = String(ticket?.status || "").toUpperCase();
@@ -124,7 +160,7 @@ export default function SupportTicketList() {
       setAssignModal(null);
       fetchTickets();
     } catch (err) {
-      toast.error(err?.response?.data?.message || "Assign failed");
+      toast.error(err?.message || "Assign failed");
     } finally {
       setAssigning(false);
     }
@@ -148,7 +184,7 @@ export default function SupportTicketList() {
         fetchTickets();
       }
     } catch (err) {
-      toast.error(err?.response?.data?.message || "Assign next failed");
+      toast.error(err?.message || "Assign next failed");
     } finally {
       setAssigning(false);
     }
@@ -166,7 +202,14 @@ export default function SupportTicketList() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-lg font-semibold text-stone-900">Support Tickets</h1>
-          <p className="text-[11px] text-stone-500">Customer chat support queue</p>
+          <p className="flex items-center gap-1.5 text-[11px] text-stone-500">
+            Customer chat support queue
+            {connected ? (
+              <span className="inline-flex items-center gap-1 text-emerald-600">
+                <Wifi size={11} /> live
+              </span>
+            ) : null}
+          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <select
@@ -237,6 +280,22 @@ export default function SupportTicketList() {
               </option>
             ))}
           </select>
+          <select className={inputClass} value={channelFilter} onChange={(e) => setChannelFilter(e.target.value)}>
+            <option value="">All channels</option>
+            {CHANNELS.map((c) => (
+              <option key={c} value={c}>
+                {c.replace(/_/g, " ").toLowerCase()}
+              </option>
+            ))}
+          </select>
+          <label className="flex items-center gap-1 text-[11px] text-stone-600">
+            <input type="checkbox" checked={unassignedOnly} onChange={(e) => setUnassignedOnly(e.target.checked)} />
+            Unassigned
+          </label>
+          <label className="flex items-center gap-1 text-[11px] text-stone-600">
+            <input type="checkbox" checked={breachedOnly} onChange={(e) => setBreachedOnly(e.target.checked)} />
+            Reply overdue
+          </label>
         </div>
       )}
 
@@ -247,6 +306,7 @@ export default function SupportTicketList() {
               <th className="px-3 py-2">Ticket</th>
               <th className="px-3 py-2">Subject</th>
               <th className="px-3 py-2">Customer</th>
+              <th className="px-3 py-2">Channel</th>
               <th className="px-3 py-2">Status</th>
               <th className="px-3 py-2">Priority</th>
               <th className="px-3 py-2">Agent</th>
@@ -257,13 +317,13 @@ export default function SupportTicketList() {
           <tbody className="divide-y divide-border">
             {loading ? (
               <tr>
-                <td colSpan={8} className="px-3 py-8 text-center">
+                <td colSpan={9} className="px-3 py-8 text-center">
                   <Loader2 className="mx-auto animate-spin text-stone-400" size={20} />
                 </td>
               </tr>
             ) : tickets.length === 0 ? (
               <tr>
-                <td colSpan={8} className="px-3 py-8 text-center text-stone-500">
+                <td colSpan={9} className="px-3 py-8 text-center text-stone-500">
                   No tickets found
                 </td>
               </tr>
@@ -277,20 +337,44 @@ export default function SupportTicketList() {
                   <td className="px-3 py-2 font-mono text-[10px] text-stone-600">
                     {ticket.ticketNumber || ticket._id?.slice(-6)}
                   </td>
-                  <td className="max-w-[200px] truncate px-3 py-2 font-medium text-stone-900">
-                    {ticket.subject || "—"}
+                  <td className="max-w-[220px] px-3 py-2">
+                    <div className="flex items-center gap-1 truncate font-medium text-stone-900">
+                      {ticket.slaBreachedAt ? (
+                        <AlertTriangle size={12} className="shrink-0 text-red-600" title="Reply deadline missed" />
+                      ) : null}
+                      <span className="truncate">{ticket.subject || "—"}</span>
+                      {ticket.unreadAgentCount > 0 ? (
+                        <span className="shrink-0 rounded-full bg-brand-600 px-1.5 text-[9px] text-white">
+                          {ticket.unreadAgentCount}
+                        </span>
+                      ) : null}
+                    </div>
+                    {ticket.lastMessage ? (
+                      <div className="truncate text-[10px] text-stone-400">{ticket.lastMessage}</div>
+                    ) : null}
                   </td>
                   <td className="px-3 py-2 text-stone-600">
-                    {ticket.customerId?.name || ticket.customerId?.phoneNumber || "—"}
+                    {(() => {
+                      const w = customerLabel(ticket);
+                      return w.name || w.phone || (ticket.customerId ? "—" : "Guest");
+                    })()}
+                  </td>
+                  <td className="px-3 py-2">
+                    <ChannelBadge channel={ticket.channel} />
                   </td>
                   <td className="px-3 py-2">
                     <TicketStatusBadge status={ticket.status} />
+                    {ticket.csat?.rating ? (
+                      <div className="mt-0.5">
+                        <CsatStars rating={ticket.csat.rating} />
+                      </div>
+                    ) : null}
                   </td>
                   <td className="px-3 py-2">
                     <PriorityBadge priority={ticket.priority} />
                   </td>
                   <td className="px-3 py-2 text-stone-600">{agentLabel(ticket)}</td>
-                  <td className="px-3 py-2 text-stone-500">{formatDt(ticket.updatedAt)}</td>
+                  <td className="px-3 py-2 text-stone-500">{formatDt(ticket.lastMessageAt || ticket.updatedAt)}</td>
                   <td className="px-3 py-2 text-right" onClick={(e) => e.stopPropagation()}>
                     {!["RESOLVED", "CLOSED"].includes(String(ticket.status || "").toUpperCase()) && (
                       <button

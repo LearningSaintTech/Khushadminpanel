@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import { Plus, Search, Pencil, Trash2, Loader2 } from "lucide-react";
 import { useAdminPanelBasePath } from "../../../../context/AdminPanelBasePathContext";
+import { getSupportPresence } from "../../../apis/SupportTicketapi";
+import { useSupportSocket } from "../desk/useSupportSocket";
 import {
   deleteSupportAgent,
   getSupportAgents,
@@ -34,6 +36,26 @@ export default function SupportAgentList() {
   const [statusFilter, setStatusFilter] = useState("");
   const [autoAssignmentFilter, setAutoAssignmentFilter] = useState("");
   const [togglingAgentId, setTogglingAgentId] = useState("");
+  // agentId → { online, away } from the live presence list + socket updates.
+  const [presence, setPresence] = useState({});
+
+  useEffect(() => {
+    getSupportPresence()
+      .then((res) => {
+        const rows = unwrapData(res)?.agents || [];
+        setPresence(Object.fromEntries(rows.map((p) => [String(p.agentId), { online: true, away: Boolean(p.away) }])));
+      })
+      .catch(() => {});
+  }, []);
+
+  useSupportSocket({
+    handlers: {
+      "agent:presence": (p) => {
+        if (!p?.agentId) return;
+        setPresence((cur) => ({ ...cur, [String(p.agentId)]: { online: Boolean(p.online), away: Boolean(p.away) } }));
+      },
+    },
+  });
 
   useEffect(() => {
     const t = setTimeout(() => setDebouncedSearch(search.trim()), 400);
@@ -59,7 +81,7 @@ export default function SupportAgentList() {
       const pag = data?.pagination || {};
       setTotalPages(pag.totalPages || 1);
     } catch (err) {
-      toast.error(err?.response?.data?.message || "Failed to load support agents");
+      toast.error(err?.message || "Failed to load support agents");
       setAgents([]);
     } finally {
       setLoading(false);
@@ -77,7 +99,7 @@ export default function SupportAgentList() {
       toast.success("Agent deleted");
       fetchAgents();
     } catch (err) {
-      toast.error(err?.response?.data?.message || "Delete failed");
+      toast.error(err?.message || "Delete failed");
     }
   };
 
@@ -92,7 +114,7 @@ export default function SupportAgentList() {
       );
       fetchAgents();
     } catch (err) {
-      toast.error(err?.response?.data?.message || "Failed to update auto assignment");
+      toast.error(err?.message || "Failed to update auto assignment");
     } finally {
       setTogglingAgentId("");
     }
@@ -145,6 +167,7 @@ export default function SupportAgentList() {
               <th className="px-3 py-2">Phone</th>
               <th className="px-3 py-2">Badge</th>
               <th className="px-3 py-2">Status</th>
+              <th className="px-3 py-2">Now</th>
               <th className="px-3 py-2">Auto Assign</th>
               <th className="px-3 py-2">Tickets</th>
               <th className="px-3 py-2">Created</th>
@@ -154,13 +177,13 @@ export default function SupportAgentList() {
           <tbody className="divide-y divide-border">
             {loading ? (
               <tr>
-                <td colSpan={8} className="px-3 py-8 text-center text-stone-500">
+                <td colSpan={9} className="px-3 py-8 text-center text-stone-500">
                   <Loader2 className="mx-auto animate-spin" size={20} />
                 </td>
               </tr>
             ) : agents.length === 0 ? (
               <tr>
-                <td colSpan={8} className="px-3 py-8 text-center text-stone-500">
+                <td colSpan={9} className="px-3 py-8 text-center text-stone-500">
                   No agents found
                 </td>
               </tr>
@@ -180,6 +203,18 @@ export default function SupportAgentList() {
                     >
                       {agent.status}
                     </span>
+                  </td>
+                  <td className="px-3 py-2">
+                    {(() => {
+                      const p = presence[String(agent._id)];
+                      const label = p?.online ? (p.away ? "Away" : "Online") : "Offline";
+                      const cls = p?.online
+                        ? p.away
+                          ? "bg-amber-50 text-amber-800"
+                          : "bg-emerald-50 text-emerald-700"
+                        : "bg-stone-100 text-stone-500";
+                      return <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${cls}`}>{label}</span>;
+                    })()}
                   </td>
                   <td className="px-3 py-2">
                     <button
@@ -213,7 +248,10 @@ export default function SupportAgentList() {
                       {agent.autoAssignmentEnabled ? "Enabled" : "Disabled"}
                     </span>
                   </td>
-                  <td className="px-3 py-2">{agent.assignedTicketsCount ?? 0}</td>
+                  <td className="px-3 py-2">
+                    {agent.assignedTicketsCount ?? 0}
+                    <span className="text-stone-400"> / {agent.maxOpenTickets ? agent.maxOpenTickets : "default"}</span>
+                  </td>
                   <td className="px-3 py-2 text-stone-500">{formatDt(agent.createdAt)}</td>
                   <td className="px-3 py-2">
                     <div className="flex justify-end gap-1">

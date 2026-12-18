@@ -10,6 +10,10 @@ export const getSupportTickets = (params = {}) => {
   if (params.priority) q.set("priority", params.priority);
   if (params.agentId) q.set("agentId", params.agentId);
   if (params.search) q.set("search", params.search);
+  if (params.channel) q.set("channel", params.channel);
+  if (params.unassigned) q.set("unassigned", "true");
+  if (params.breached) q.set("breached", "true");
+  if (params.customerId) q.set("customerId", params.customerId);
   const qs = q.toString();
   return apiConnector("GET", qs ? `${BASE}?${qs}` : BASE);
 };
@@ -32,7 +36,34 @@ export const getSupportTicketHistory = (id, limit = 200) => {
 };
 
 export const sendSupportTicketMessage = (id, message) =>
-  apiConnector("POST", `${BASE}/${id}/messages`, { message });
+  apiConnector("POST", `${BASE}/${id}/messages`, typeof message === "string" ? { message } : message);
+
+/** Newest page of messages; pass `before` (a message id) to load older ones. Staff see notes. */
+export const getSupportTicketMessagesPage = (id, { before, limit = 40 } = {}) => {
+  const q = new URLSearchParams({ limit: String(limit) });
+  if (before) q.set("before", String(before));
+  return apiConnector("GET", `${BASE}/${id}/messages?${q.toString()}`);
+};
+
+export const getSupportCustomerHistory = (id) => apiConnector("GET", `${BASE}/${id}/customer-history`);
+
+export const getSupportQuickReplies = () => apiConnector("GET", `${BASE}/quick-replies`);
+
+export const getSupportSettings = () => apiConnector("GET", `${BASE}/settings`);
+
+export const saveSupportSettings = (body) => apiConnector("PUT", `${BASE}/settings`, body);
+
+export const getSupportMetrics = ({ from, to } = {}) => {
+  const q = new URLSearchParams();
+  if (from) q.set("from", from);
+  if (to) q.set("to", to);
+  const qs = q.toString();
+  return apiConnector("GET", qs ? `${BASE}/metrics?${qs}` : `${BASE}/metrics`);
+};
+
+export const getSupportPresence = () => apiConnector("GET", `${BASE}/presence`);
+
+export const routeSupportQueue = () => apiConnector("POST", `${BASE}/route-queue`);
 
 export const assignSupportTicket = (id, agentId) =>
   apiConnector("PATCH", `${BASE}/${id}/assign`, { agentId });

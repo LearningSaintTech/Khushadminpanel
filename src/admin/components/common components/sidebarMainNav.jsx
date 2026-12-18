@@ -34,6 +34,8 @@ import {
   ShoppingBag,
   ScrollText,
   Library,
+  BarChart3,
+  Settings2,
 } from "lucide-react";
 import { GrDeliver } from "react-icons/gr";
 
@@ -398,11 +400,41 @@ export default function SidebarMainNav({
         to={ap("support-tickets")}
         className={linkClass(
           isActive(ap("support-tickets")) ||
-            location.pathname.startsWith(`${ap("support-tickets")}/`),
+            (location.pathname.startsWith(`${ap("support-tickets")}/`) &&
+              !location.pathname.startsWith(ap("support-tickets/settings")) &&
+              !location.pathname.startsWith(ap("support-tickets/metrics"))),
         )}
       >
         <Headphones size={ICON} className={iconClass} />
         <span className="truncate">Support Tickets</span>
+      </Link>,
+    );
+
+    push(
+      "Support Metrics",
+      ["support", "metrics", "dashboard", "sla", "csat"],
+      canUse(["support-tickets"]),
+      <Link
+        key="support-metrics"
+        to={ap("support-tickets/metrics")}
+        className={linkClass(isActive(ap("support-tickets/metrics")))}
+      >
+        <BarChart3 size={ICON} className={iconClass} />
+        <span className="truncate">Support Metrics</span>
+      </Link>,
+    );
+
+    push(
+      "Support Settings",
+      ["support", "settings", "ai", "refund limits", "quick replies"],
+      canUse(["support-tickets"]),
+      <Link
+        key="support-settings"
+        to={ap("support-tickets/settings")}
+        className={linkClass(isActive(ap("support-tickets/settings")))}
+      >
+        <Settings2 size={ICON} className={iconClass} />
+        <span className="truncate">Support Settings</span>
       </Link>,
     );
 

@@ -244,8 +244,9 @@ axiosInstance.interceptors.response.use(
         String(originalConfig?.url || "").includes("/subadmin/"))
     ) {
       const role = normalizeRole(appStore.getState()?.global?.role);
-      if (role === "SUBADMIN") {
-        const msg = String(base.message || "");
+      const msg = String(base.message || "");
+      // Refund maker-checker refusals carry their own message; the page shows it.
+      if (role === "SUBADMIN" && !/approv|raised this refund|refund/i.test(msg)) {
         toast.error(
           /view-only/i.test(msg)
             ? "View-only access: you cannot change data in this module"

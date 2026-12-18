@@ -39,6 +39,27 @@ export const getMyTicketHistory = (id, limit = 200) => {
 };
 
 export const sendMyTicketMessage = (id, message) =>
-  apiConnector("POST", `${TICKETS}/${id}/messages`, { message });
+  apiConnector("POST", `${TICKETS}/${id}/messages`, typeof message === "string" ? { message } : message);
+
+/** Newest page of messages; `before` = message id to load older ones. Includes internal notes. */
+export const getMyTicketMessagesPage = (id, { before, limit = 40 } = {}) => {
+  const q = new URLSearchParams({ limit: String(limit) });
+  if (before) q.set("before", String(before));
+  return apiConnector("GET", `${TICKETS}/${id}/messages?${q.toString()}`);
+};
+
+export const getMySupportSummary = () => apiConnector("GET", `${TICKETS}/me/summary`);
+
+export const getAgentQuickReplies = () => apiConnector("GET", `${TICKETS}/quick-replies`);
+
+/** status: IN_PROGRESS | WAITING_CUSTOMER | RESOLVED */
+export const setMyTicketStatus = (id, status) =>
+  apiConnector("PATCH", `${TICKETS}/${id}/status`, { status });
+
+export const getMyTicketCustomerHistory = (id) => apiConnector("GET", `${TICKETS}/${id}/customer-history`);
+
+/** action: return | exchange | refund-request | sync-tracking */
+export const runMyTicketOrderAction = (id, action, body = {}) =>
+  apiConnector("POST", `${TICKETS}/${id}/actions/${action}`, body);
 
 export const resolveMyTicket = (id) => apiConnector("PATCH", `${TICKETS}/${id}/resolve`);

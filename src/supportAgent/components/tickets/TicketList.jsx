@@ -1,25 +1,33 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
-import { Loader2 } from "lucide-react";
+import { AlertTriangle, Loader2 } from "lucide-react";
 import { getMySupportTickets } from "../../apis/supportAgentApi";
 import {
+  ChannelBadge,
+  CsatStars,
   PriorityBadge,
   TicketStatusBadge,
   btnSecondary,
+  customerLabel,
   formatDt,
   tableShell,
   unwrapData,
 } from "../../../admin/components/support/supportShared";
+import { useSupportSocket } from "../../../admin/components/support/desk/useSupportSocket";
 
-const LIMIT = 20;
+const PAGE_SIZE = 100; // backend max per page
+const MAX_PAGES = 10;
+
 const TABS = [
-  { key: "active", label: "Active", statuses: ["ASSIGNED", "IN_PROGRESS"] },
-  { key: "open", label: "Assigned", status: "ASSIGNED" },
-  { key: "progress", label: "In progress", status: "IN_PROGRESS" },
+  { key: "active", label: "Active", status: "ASSIGNED,IN_PROGRESS,WAITING_CUSTOMER", all: true },
+  { key: "new", label: "New", status: "ASSIGNED", all: true },
+  { key: "waiting", label: "Waiting on customer", status: "WAITING_CUSTOMER", all: true },
   { key: "resolved", label: "Resolved", status: "RESOLVED" },
   { key: "all", label: "All", status: "" },
 ];
+
+const PRIORITY_RANK = { HIGH: 0, MEDIUM: 1, LOW: 2 };
 
 export default function TicketList() {
   const navigate = useNavigate();
@@ -31,43 +39,43 @@ export default function TicketList() {
 
   const currentTab = TABS.find((t) => t.key === tab) || TABS[0];
 
-  const fetchTickets = async () => {
-    setLoading(true);
-    try {
-      if (currentTab.statuses) {
-        const results = await Promise.all(
-          currentTab.statuses.map((status) =>
-            getMySupportTickets({ page, limit: LIMIT, status }),
-          ),
-        );
-        const merged = results.flatMap((res) => {
-          const data = unwrapData(res);
-          return data?.tickets || [];
-        });
-        merged.sort(
-          (a, b) =>
-            new Date(b.lastMessageAt || b.updatedAt || 0) -
-            new Date(a.lastMessageAt || a.updatedAt || 0),
-        );
-        setTickets(merged);
-        setTotalPages(1);
-      } else {
-        const res = await getMySupportTickets({
-          page,
-          limit: LIMIT,
-          status: currentTab.status || undefined,
-        });
-        const data = unwrapData(res);
-        setTickets(data?.tickets || []);
-        setTotalPages(data?.pagination?.totalPages || 1);
+  const fetchTickets = useCallback(
+    async ({ quiet = false } = {}) => {
+      if (!quiet) setLoading(true);
+      try {
+        if (currentTab.all) {
+          // Live tabs: every chat, no page cap (pages of 100 until done).
+          let all = [];
+          for (let p = 1; p <= MAX_PAGES; p += 1) {
+            const data = unwrapData(await getMySupportTickets({ page: p, limit: PAGE_SIZE, status: currentTab.status }));
+            all = all.concat(data?.tickets || []);
+            if (p >= (data?.pagination?.totalPages || 1)) break;
+          }
+          // Unread first, then high priority, then oldest waiting customer message.
+          all.sort(
+            (a, b) =>
+              (b.unreadAgentCount > 0) - (a.unreadAgentCount > 0) ||
+              (PRIORITY_RANK[a.priority] ?? 1) - (PRIORITY_RANK[b.priority] ?? 1) ||
+              new Date(b.lastMessageAt || b.updatedAt || 0) - new Date(a.lastMessageAt || a.updatedAt || 0)
+          );
+          setTickets(all);
+          setTotalPages(1);
+        } else {
+          const data = unwrapData(
+            await getMySupportTickets({ page, limit: 20, status: currentTab.status || undefined })
+          );
+          setTickets(data?.tickets || []);
+          setTotalPages(data?.pagination?.totalPages || 1);
+        }
+      } catch (err) {
+        if (!quiet) toast.error(err?.message || "Failed to load tickets");
+        if (!quiet) setTickets([]);
+      } finally {
+        if (!quiet) setLoading(false);
       }
-    } catch (err) {
-      toast.error(err?.message || "Failed to load tickets");
-      setTickets([]);
-    } finally {
-      setLoading(false);
-    }
-  };
+    },
+    [currentTab, page]
+  );
 
   useEffect(() => {
     setPage(1);
@@ -75,13 +83,34 @@ export default function TicketList() {
 
   useEffect(() => {
     fetchTickets();
-  }, [tab, page]);
+  }, [fetchTickets]);
+
+  const timer = useRef(null);
+  const fetchRef = useRef(fetchTickets);
+  fetchRef.current = fetchTickets;
+  const soon = () => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => fetchRef.current({ quiet: true }), 700);
+  };
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  useSupportSocket({
+    handlers: {
+      "ticket:assigned": soon,
+      "ticket:updated": soon,
+      "ticket:status": soon,
+      "ticket:message": soon,
+      "tickets:released": soon,
+      "ticket:sla_breach": soon,
+      connect: soon,
+    },
+  });
 
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-lg font-semibold text-stone-900">My tickets</h1>
-        <p className="text-[11px] text-stone-500">Tickets assigned to you by admin</p>
+        <h1 className="text-lg font-semibold text-stone-900">My chats</h1>
+        <p className="text-[11px] text-stone-500">Chats given to you. Updates live — no need to refresh.</p>
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -91,9 +120,7 @@ export default function TicketList() {
             type="button"
             onClick={() => setTab(t.key)}
             className={`rounded-full px-3 py-1 text-[11px] font-medium transition ${
-              tab === t.key
-                ? "bg-brand-600 text-white"
-                : "bg-white text-stone-600 ring-1 ring-border hover:bg-canvas-muted"
+              tab === t.key ? "bg-brand-600 text-white" : "bg-white text-stone-600 ring-1 ring-border hover:bg-canvas-muted"
             }`}
           >
             {t.label}
@@ -106,8 +133,9 @@ export default function TicketList() {
           <thead className="sticky top-0 z-10 bg-canvas-muted text-[10px] font-semibold uppercase tracking-wide text-stone-500">
             <tr>
               <th className="px-3 py-2">Ticket</th>
-              <th className="px-3 py-2">Subject</th>
+              <th className="px-3 py-2">Subject / last message</th>
               <th className="px-3 py-2">Customer</th>
+              <th className="px-3 py-2">Channel</th>
               <th className="px-3 py-2">Status</th>
               <th className="px-3 py-2">Priority</th>
               <th className="px-3 py-2">Last activity</th>
@@ -116,68 +144,71 @@ export default function TicketList() {
           <tbody className="divide-y divide-border">
             {loading ? (
               <tr>
-                <td colSpan={6} className="px-3 py-10 text-center">
+                <td colSpan={7} className="px-3 py-10 text-center">
                   <Loader2 className="mx-auto animate-spin text-stone-400" size={22} />
                 </td>
               </tr>
             ) : tickets.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-3 py-10 text-center text-stone-500">
-                  No tickets in this view
+                <td colSpan={7} className="px-3 py-10 text-center text-stone-500">
+                  No chats in this view
                 </td>
               </tr>
             ) : (
-              tickets.map((ticket) => (
-                <tr
-                  key={ticket._id}
-                  className="cursor-pointer hover:bg-canvas-muted/60"
-                  onClick={() => navigate(`/support-agent/tickets/${ticket._id}`)}
-                >
-                  <td className="px-3 py-2 font-mono text-[10px] text-stone-600">
-                    {ticket.ticketNumber || ticket._id?.slice(-6)}
-                  </td>
-                  <td className="max-w-[220px] truncate px-3 py-2 font-medium text-stone-900">
-                    {ticket.subject || "—"}
-                  </td>
-                  <td className="px-3 py-2 text-stone-600">
-                    {ticket.customerId?.name || ticket.customerId?.phoneNumber || "—"}
-                  </td>
-                  <td className="px-3 py-2">
-                    <TicketStatusBadge status={ticket.status} />
-                  </td>
-                  <td className="px-3 py-2">
-                    <PriorityBadge priority={ticket.priority} />
-                  </td>
-                  <td className="px-3 py-2 text-stone-500">
-                    {formatDt(ticket.lastMessageAt || ticket.updatedAt)}
-                  </td>
-                </tr>
-              ))
+              tickets.map((ticket) => {
+                const who = customerLabel(ticket);
+                const unread = ticket.unreadAgentCount > 0;
+                return (
+                  <tr
+                    key={ticket._id}
+                    className={`cursor-pointer hover:bg-canvas-muted/60 ${unread ? "bg-brand-50/40" : ""}`}
+                    onClick={() => navigate(`/support-agent/tickets/${ticket._id}`)}
+                  >
+                    <td className="px-3 py-2 font-mono text-[10px] text-stone-600">{ticket.ticketNumber || ticket._id?.slice(-6)}</td>
+                    <td className="max-w-[260px] px-3 py-2">
+                      <div className="flex items-center gap-1 font-medium text-stone-900">
+                        {ticket.slaBreachedAt ? <AlertTriangle size={12} className="shrink-0 text-red-600" /> : null}
+                        <span className="truncate">{ticket.subject || "—"}</span>
+                        {unread ? (
+                          <span className="shrink-0 rounded-full bg-brand-600 px-1.5 text-[9px] text-white">{ticket.unreadAgentCount}</span>
+                        ) : null}
+                      </div>
+                      {ticket.lastMessage ? <div className="truncate text-[10px] text-stone-400">{ticket.lastMessage}</div> : null}
+                    </td>
+                    <td className="px-3 py-2 text-stone-600">{who.name || who.phone || "—"}</td>
+                    <td className="px-3 py-2">
+                      <ChannelBadge channel={ticket.channel} />
+                    </td>
+                    <td className="px-3 py-2">
+                      <TicketStatusBadge status={ticket.status} />
+                      {ticket.csat?.rating ? (
+                        <div className="mt-0.5">
+                          <CsatStars rating={ticket.csat.rating} />
+                        </div>
+                      ) : null}
+                    </td>
+                    <td className="px-3 py-2">
+                      <PriorityBadge priority={ticket.priority} />
+                    </td>
+                    <td className="px-3 py-2 text-stone-500">{formatDt(ticket.lastMessageAt || ticket.updatedAt)}</td>
+                  </tr>
+                );
+              })
             )}
           </tbody>
         </table>
       </div>
 
-      {!currentTab.statuses && (
+      {!currentTab.all && (
         <div className="flex items-center justify-between text-[11px] text-stone-500">
           <span>
             Page {page} of {totalPages}
           </span>
           <div className="flex gap-2">
-            <button
-              type="button"
-              className={btnSecondary}
-              disabled={page <= 1}
-              onClick={() => setPage((p) => p - 1)}
-            >
+            <button type="button" className={btnSecondary} disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
               Previous
             </button>
-            <button
-              type="button"
-              className={btnSecondary}
-              disabled={page >= totalPages}
-              onClick={() => setPage((p) => p + 1)}
-            >
+            <button type="button" className={btnSecondary} disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
               Next
             </button>
           </div>

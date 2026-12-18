@@ -38,6 +38,24 @@ function getErr(err, fallback) {
   );
 }
 
+/**
+ * Maker-checker errors from the backend: 403 = you raised it / over your limit / role can't approve,
+ * 409 = someone else is already paying it. Shown as a sticky toast so the reason is readable.
+ */
+function refundActionError(err, fallback) {
+  const msg = getErr(err, fallback);
+  const status = Number(err?.status || err?.response?.status || 0);
+  if (status === 403) {
+    toast.error(`Not allowed: ${msg}`, { duration: 8000, id: "refund-403" });
+  } else if (status === 409) {
+    toast.error(`Already handled: ${msg}`, { duration: 6000, id: "refund-409" });
+  } else {
+    toast.error(msg);
+  }
+}
+
+const shortId = (id) => (id ? `…${String(id).slice(-6)}` : "");
+
 function StatusBadge({ status }) {
   const s = String(status || "").toUpperCase();
   const map = {
@@ -168,7 +186,7 @@ export default function RefundsPage() {
       }
       await fetchList(pagination.page || 1);
     } catch (err) {
-      toast.error(getErr(err, "Approve failed"));
+      refundActionError(err, "Approve failed");
       await fetchList(pagination.page || 1);
     } finally {
       setActionId(null);
@@ -182,7 +200,7 @@ export default function RefundsPage() {
       toast.success("Refund processed");
       await fetchList(pagination.page || 1);
     } catch (err) {
-      toast.error(getErr(err, "Process failed"));
+      refundActionError(err, "Process failed");
       await fetchList(pagination.page || 1);
     } finally {
       setActionId(null);
@@ -316,6 +334,7 @@ export default function RefundsPage() {
                 <th className="px-2 py-1.5">Channel</th>
                 <th className="px-2 py-1.5">Status</th>
                 <th className="px-2 py-1.5">Reason</th>
+                <th className="px-2 py-1.5">Requested / approved</th>
                 <th className="px-2 py-1.5">Refs</th>
                 <th className="px-2 py-1.5">Actions</th>
               </tr>
@@ -368,6 +387,26 @@ export default function RefundsPage() {
                     </td>
                     <td className="max-w-[200px] px-2 py-1.5 text-stone-600">
                       <span className="line-clamp-3">{row.reason}</span>
+                    </td>
+                    <td className="px-2 py-1.5 text-[10px] text-stone-600">
+                      <div title={row.requestedBy ? String(row.requestedBy) : ""}>
+                        <span className="text-stone-400">By </span>
+                        {row.requestedByRole || "—"} {shortId(row.requestedBy)}
+                      </div>
+                      {row.approvedBy ? (
+                        <div className="mt-0.5" title={String(row.approvedBy)}>
+                          <span className="text-stone-400">OK </span>
+                          {shortId(row.approvedBy)}
+                          {row.approvedAt ? (
+                            <span className="text-stone-400"> · {formatWhen(row.approvedAt)}</span>
+                          ) : null}
+                        </div>
+                      ) : st === "REQUESTED" ? (
+                        <div className="mt-0.5 text-amber-700">Needs a second person</div>
+                      ) : null}
+                      {row.returnId ? (
+                        <div className="mt-0.5 text-stone-400">Return {shortId(row.returnId)}</div>
+                      ) : null}
                     </td>
                     <td className="px-2 py-1.5 font-mono text-[10px] text-stone-500">
                       {row.razorpayRefundId ? <div>rz: {row.razorpayRefundId}</div> : null}

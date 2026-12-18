@@ -7,11 +7,12 @@ const fieldClass =
   "w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm text-stone-800 outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100";
 const labelClass = "block text-xs font-medium text-stone-600 mb-1";
 
-function suggestAmount(order, itemId) {
-  if (itemId) {
-    const item = (order?.items || []).find(
-      (it) => String(it._id) === String(itemId) || String(it.itemId) === String(itemId)
-    );
+/** One order can hold the same product in two sizes, so a line is picked by product + SKU. */
+const lineKey = (it) => `${String(it.itemId || it._id)}|${it.sku || it.variant?.sku || ""}`;
+
+function suggestAmount(order, key) {
+  if (key) {
+    const item = (order?.items || []).find((it) => lineKey(it) === key);
     if (item) {
       const n = Number(item.finalPayable ?? item.subtotalAfterDiscount ?? 0);
       if (Number.isFinite(n) && n > 0) return String(n);
@@ -43,9 +44,9 @@ export default function RefundAction({ order, onDone }) {
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const onItemChange = (id) => {
-    setItemId(id);
-    setAmount(suggestAmount(order, id));
+  const onItemChange = (key) => {
+    setItemId(key);
+    setAmount(suggestAmount(order, key));
   };
 
   const submit = async (e) => {
@@ -62,7 +63,8 @@ export default function RefundAction({ order, onDone }) {
     setSaving(true);
     try {
       await supportIssueRefund(order.orderId, {
-        itemId: itemId || null,
+        itemId: itemId ? itemId.split("|")[0] : null,
+        sku: itemId ? itemId.split("|")[1] || null : null,
         amount: amt,
         destination,
         reason: reason.trim(),
@@ -99,10 +101,12 @@ export default function RefundAction({ order, onDone }) {
         >
           <option value="">Whole order / custom amount</option>
           {items.map((it) => {
-            const id = String(it._id || it.itemId);
+            const id = lineKey(it);
+            const size = it.variant?.size || it.size;
             return (
               <option key={id} value={id}>
-                {(it.name || it.sku || id).toString().slice(0, 48)} · ₹
+                {(it.name || it.sku || id).toString().slice(0, 40)}
+                {size ? ` (${size})` : ""} · ₹
                 {Number(it.finalPayable || 0).toLocaleString("en-IN")} ·{" "}
                 {it.status}
               </option>

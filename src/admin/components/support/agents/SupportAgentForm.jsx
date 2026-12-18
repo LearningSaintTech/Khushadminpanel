@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import { ArrowLeft, Loader2 } from "lucide-react";
@@ -16,6 +16,7 @@ const emptyForm = {
   ticketNumber: "",
   status: "OPEN",
   autoAssignmentEnabled: false,
+  maxOpenTickets: 0,
 };
 
 export default function SupportAgentForm() {
@@ -23,8 +24,11 @@ export default function SupportAgentForm() {
   const isEdit = Boolean(id);
   const navigate = useNavigate();
   const basePath = useAdminPanelBasePath();
-  const ap = (suffix) =>
-    `${basePath}/${String(suffix || "").replace(/^\/+/, "")}`.replace(/\/+/g, "/");
+  // Stable, so the load effect below does not re-run (and refetch) on every render.
+  const ap = useCallback(
+    (suffix) => `${basePath}/${String(suffix || "").replace(/^\/+/, "")}`.replace(/\/+/g, "/"),
+    [basePath]
+  );
 
   const [form, setForm] = useState(emptyForm);
   const [loading, setLoading] = useState(isEdit);
@@ -42,9 +46,10 @@ export default function SupportAgentForm() {
           ticketNumber: agent.ticketNumber || "",
           status: agent.status || "OPEN",
           autoAssignmentEnabled: Boolean(agent.autoAssignmentEnabled),
+          maxOpenTickets: Number(agent.maxOpenTickets) || 0,
         });
       } catch (err) {
-        toast.error(err?.response?.data?.message || "Failed to load agent");
+        toast.error(err?.message || "Failed to load agent");
         navigate(ap("support-agents"));
       } finally {
         setLoading(false);
@@ -60,6 +65,11 @@ export default function SupportAgentForm() {
       toast.error("Name, phone, and staff badge are required");
       return;
     }
+    const maxOpen = Number(form.maxOpenTickets);
+    if (!Number.isInteger(maxOpen) || maxOpen < 0 || maxOpen > 100) {
+      toast.error("Max open chats must be a whole number from 0 to 100");
+      return;
+    }
     setSaving(true);
     try {
       const payload = {
@@ -68,6 +78,7 @@ export default function SupportAgentForm() {
         ticketNumber: form.ticketNumber.trim() || undefined,
         status: form.status,
         autoAssignmentEnabled: Boolean(form.autoAssignmentEnabled),
+        maxOpenTickets: maxOpen,
       };
       if (isEdit) {
         await updateSupportAgent(id, payload);
@@ -78,7 +89,7 @@ export default function SupportAgentForm() {
       }
       navigate(ap("support-agents"));
     } catch (err) {
-      toast.error(err?.response?.data?.message || "Save failed");
+      toast.error(err?.message || "Save failed");
     } finally {
       setSaving(false);
     }
@@ -138,6 +149,26 @@ export default function SupportAgentForm() {
             <option value="OPEN">OPEN — can receive tickets</option>
             <option value="CLOSED">CLOSED — not assignable</option>
           </select>
+          {isEdit && form.status === "CLOSED" ? (
+            <span className="block text-[10px] text-amber-700">
+              Closing the account moves this agent's open chats to other agents.
+            </span>
+          ) : null}
+        </label>
+        <label className="block space-y-1">
+          <span className="text-[11px] font-medium text-stone-700">Max open chats</span>
+          <input
+            type="number"
+            min={0}
+            max={100}
+            step={1}
+            className={`${inputClass} w-full`}
+            value={form.maxOpenTickets}
+            onChange={(e) => setForm((f) => ({ ...f, maxOpenTickets: e.target.value === "" ? "" : Number(e.target.value) }))}
+          />
+          <span className="block text-[10px] text-stone-500">
+            0 = use the default from Support settings. New chats stop going to this agent at the limit.
+          </span>
         </label>
         <label className="flex items-center justify-between gap-3 rounded-xl border border-border bg-stone-50 px-3 py-3">
           <span className="space-y-0.5">
