@@ -58,6 +58,10 @@ export const setMyTicketStatus = (id, status) =>
 
 export const getMyTicketCustomerHistory = (id) => apiConnector("GET", `${TICKETS}/${id}/customer-history`);
 
+/** Read-only: another chat of the customer you are helping. */
+export const getMyTicketCustomerChat = (id, otherId) =>
+  apiConnector("GET", `${TICKETS}/${id}/customer-history/${otherId}/messages`);
+
 /** action: return | exchange | refund-request | sync-tracking */
 export const runMyTicketOrderAction = (id, action, body = {}) =>
   apiConnector("POST", `${TICKETS}/${id}/actions/${action}`, body);

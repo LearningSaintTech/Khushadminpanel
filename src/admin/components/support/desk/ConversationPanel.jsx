@@ -23,6 +23,7 @@ function mergeMessages(prev, incoming) {
  *  - sendMessage(id, { message, internal, waitForCustomer }) → API response
  *  - fetchQuickReplies() → API response with { quickReplies: [{ title, text }] }
  *  - onTicketEvent(event, payload) — status / updates for the parent to refresh its header
+ *  - onOtherActivity(payload) — something happened in another chat (new, or its last message/status)
  *  - placeholder
  */
 export default function ConversationPanel({
@@ -33,6 +34,7 @@ export default function ConversationPanel({
   sendMessage,
   fetchQuickReplies,
   onTicketEvent,
+  onOtherActivity,
   placeholder = "Reply to customer…",
 }) {
   const [messages, setMessages] = useState([]);
@@ -128,7 +130,9 @@ export default function ConversationPanel({
       },
       "ticket:updated": (p) => {
         if (String(p?.ticketId) === String(ticketId)) onTicketEvent?.("ticket:updated", p);
+        else onOtherActivity?.(p);
       },
+      "ticket:new": (p) => onOtherActivity?.(p),
       // After a reconnect, catch up on anything missed.
       connect: () => {
         if (messages.length) loadLatest();

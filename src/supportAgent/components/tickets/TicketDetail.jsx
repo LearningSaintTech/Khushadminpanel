@@ -5,6 +5,7 @@ import { ArrowLeft, CheckCircle2, Loader2, PackageX, RefreshCw, Repeat, Truck, W
 import {
   getAgentQuickReplies,
   getMySupportTicket,
+  getMyTicketCustomerChat,
   getMyTicketCustomerHistory,
   getMyTicketHistory,
   getMyTicketMessagesPage,
@@ -21,6 +22,7 @@ import {
   customerLabel,
   formatDt,
   inputClass,
+  refId,
   unwrapData,
 } from "../../../admin/components/support/supportShared";
 import { SupportMediaBlock } from "../../../admin/components/support/SupportChatMessage";
@@ -195,6 +197,8 @@ export default function TicketDetail() {
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
   const [action, setAction] = useState(null);
+  const [otherActivity, setOtherActivity] = useState(null);
+  const fetchOtherChat = useCallback((otherId) => getMyTicketCustomerChat(id, otherId), [id]);
   const [statusBusy, setStatusBusy] = useState(false);
 
   const loadTicket = useCallback(
@@ -375,7 +379,15 @@ export default function TicketDetail() {
             </div>
           ) : null}
 
-          <CustomerHistoryCard key={id} ticketId={id} fetchHistory={getMyTicketCustomerHistory} />
+          <CustomerHistoryCard
+            key={id}
+            ticketId={id}
+            customerId={refId(ticket.customerId)}
+            fetchHistory={getMyTicketCustomerHistory}
+            fetchChat={fetchOtherChat}
+            onOpen={(tid) => navigate(`/support-agent/tickets/${tid}`)}
+            activity={otherActivity}
+          />
 
           {history.length > 0 && (
             <div className="rounded-xl border border-border bg-white p-4 shadow-sm">
@@ -403,6 +415,7 @@ export default function TicketDetail() {
           sendMessage={sendMyTicketMessage}
           fetchQuickReplies={getAgentQuickReplies}
           onTicketEvent={onTicketEvent}
+          onOtherActivity={setOtherActivity}
         />
       </div>
 

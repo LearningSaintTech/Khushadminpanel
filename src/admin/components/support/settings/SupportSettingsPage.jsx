@@ -134,7 +134,7 @@ export default function SupportSettingsPage() {
               Email and contact-form messages always go to a person ({CHANNELS.filter((c) => !AI_CHANNELS.includes(c)).join(", ").toLowerCase()}).
             </p>
           </Field>
-          <Field label="Max AI turns before handover" hint="Customer messages the AI may answer in one chat (1–30).">
+          <Field label="Max AI turns before handover" hint="Customer messages the AI may answer about one issue (1–30).">
             <NumberInput value={form.aiMaxTurns} min={1} max={30} disabled={dis} onChange={(v) => set("aiMaxTurns", v)} />
           </Field>
         </FormSection>

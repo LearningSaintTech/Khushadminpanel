@@ -87,6 +87,7 @@ export default function SupportTicketDetail() {
     })();
   }, []);
 
+  const [otherActivity, setOtherActivity] = useState(null);
   const onTicketEvent = useCallback(
     (event, payload) => {
       if (event === "ticket:status" && payload?.status) {
@@ -265,7 +266,9 @@ export default function SupportTicketDetail() {
           <CustomerHistoryCard
             key={id}
             ticketId={id}
+            customerId={refId(ticket.customerId)}
             fetchHistory={getSupportCustomerHistory}
+            activity={otherActivity}
             onOpen={(tid) => navigate(ap(`support-tickets/${tid}`))}
           />
 
@@ -294,6 +297,7 @@ export default function SupportTicketDetail() {
           sendMessage={sendSupportTicketMessage}
           fetchQuickReplies={getSupportQuickReplies}
           onTicketEvent={onTicketEvent}
+          onOtherActivity={setOtherActivity}
           placeholder="Reply as admin…"
         />
       </div>

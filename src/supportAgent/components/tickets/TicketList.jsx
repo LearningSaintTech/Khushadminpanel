@@ -164,11 +164,17 @@ export default function TicketList() {
                     className={`cursor-pointer hover:bg-canvas-muted/60 ${unread ? "bg-brand-50/40" : ""}`}
                     onClick={() => navigate(`/support-agent/tickets/${ticket._id}`)}
                   >
-                    <td className="px-3 py-2 font-mono text-[10px] text-stone-600">{ticket.ticketNumber || ticket._id?.slice(-6)}</td>
+                    <td className="px-3 py-2 font-mono text-[10px] text-stone-600">{ticket.ticketNumber || ticket._id?.slice(-6)}
+                      {ticket.orderCode ? <div className="text-stone-400">{ticket.orderCode}</div> : null}</td>
                     <td className="max-w-[260px] px-3 py-2">
                       <div className="flex items-center gap-1 font-medium text-stone-900">
                         {ticket.slaBreachedAt ? <AlertTriangle size={12} className="shrink-0 text-red-600" /> : null}
                         <span className="truncate">{ticket.subject || "—"}</span>
+                        {ticket.customerOpenChats > 1 ? (
+                          <span className="shrink-0 rounded-full bg-amber-100 px-1.5 text-[9px] font-medium text-amber-900">
+                            {ticket.customerOpenChats} open chats
+                          </span>
+                        ) : null}
                         {unread ? (
                           <span className="shrink-0 rounded-full bg-brand-600 px-1.5 text-[9px] text-white">{ticket.unreadAgentCount}</span>
                         ) : null}
