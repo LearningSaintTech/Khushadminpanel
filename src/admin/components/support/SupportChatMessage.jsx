@@ -1,3 +1,4 @@
+import { Bot, Headset, User } from "lucide-react";
 import { formatDt } from "./supportShared";
 import SafeExternalLink from "../../../components/SafeExternalLink.jsx";
 import { getSafeHttpHref } from "../../../utils/safeUrl.util.js";
@@ -91,25 +92,49 @@ export function SupportMediaBlock({ images = [], videos = [], className = "" }) 
   );
 }
 
+/** Who wrote it, at a glance: customer on the left in blue; AI (green) and our team (purple) on the right. */
+const SENDER_STYLE = {
+  CUSTOMER: { name: "Customer", Icon: User, side: "left", bubble: "rounded-tl-sm bg-sky-100 text-sky-950 ring-1 ring-sky-200", label: "text-sky-800", meta: "text-sky-700", icon: "bg-sky-600" },
+  BOT: { name: "AI assistant", Icon: Bot, side: "right", bubble: "rounded-tr-sm bg-emerald-50 text-emerald-950 ring-1 ring-emerald-200", label: "text-emerald-800", meta: "text-emerald-700", icon: "bg-emerald-600" },
+  STAFF: { name: "Support team", Icon: Headset, side: "right", bubble: "rounded-tr-sm bg-brand-600 text-white", label: "text-brand-700", meta: "text-brand-100", icon: "bg-brand-600" },
+};
+
+function OptionChips({ options }) {
+  if (!options.length) return null;
+  return (
+    <div className="mt-1.5 flex flex-wrap gap-1">
+      {options.map((o, i) => (
+        <span
+          key={`${o.value || o.label}-${i}`}
+          title={o.url || o.value}
+          className="rounded-full border border-stone-300 bg-white px-2 py-0.5 text-[10px] text-stone-700"
+        >
+          {o.label}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 const DELIVERY_LABEL = { sent: "Sent", delivered: "Delivered", read: "Read", failed: "Not delivered" };
 
 export function SupportChatMessageBubble({ msg }) {
   const sender = String(msg.senderType || msg.senderRole || "").toUpperCase();
   const isNote = sender === "NOTE" || msg.internal === true;
-  const isBot = sender === "BOT";
-  const isStaff = sender === "AGENT" || sender === "ADMIN" || isBot;
+  const isStaff = sender === "AGENT" || sender === "ADMIN";
   const isSystem = sender === "SYSTEM";
   const text = messageDisplayText(msg);
   const { images, videos } = collectMessageMedia(msg);
   const options = Array.isArray(msg.options) ? msg.options : [];
   const delivery = msg.delivery?.status ? DELIVERY_LABEL[msg.delivery.status] || msg.delivery.status : null;
 
-  if (isSystem && !options.length) {
+  if (isSystem) {
     return (
       <div className="flex justify-center">
-        <div className="max-w-[90%] rounded-full bg-stone-100 px-3 py-1 text-center text-[10px] text-stone-600">
+        <div className={`max-w-[90%] bg-stone-100 px-3 py-1 text-center text-[10px] text-stone-600 ${options.length ? "rounded-xl" : "rounded-full"}`}>
           {text || "System update"}
-          <span className="ml-1 text-stone-400">{formatDt(msg.createdAt)}</span>
+          <span className="ml-1 text-stone-500">{formatDt(msg.createdAt)}</span>
+          {options.length ? <div className="flex justify-center"><OptionChips options={options} /></div> : null}
         </div>
       </div>
     );
@@ -130,43 +155,32 @@ export function SupportChatMessageBubble({ msg }) {
     );
   }
 
-  const bubble = isBot
-    ? "bg-violet-50 text-violet-950 ring-1 ring-violet-200"
-    : isStaff || isSystem
-      ? "bg-brand-600 text-white"
-      : "bg-canvas-muted text-stone-800";
-  const meta = isBot ? "text-violet-400" : isStaff ? "text-brand-100" : "text-stone-400";
+  const { name, Icon, side, bubble, label, meta, icon } = SENDER_STYLE[sender === "BOT" ? "BOT" : isStaff ? "STAFF" : "CUSTOMER"];
+  const right = side === "right";
 
   return (
-    <div className={`flex ${isStaff || isSystem ? "justify-end" : "justify-start"}`}>
-      <div className={`max-w-[85%] rounded-xl px-3 py-2 text-[11px] ${bubble}`}>
-        {isBot ? <p className="mb-0.5 text-[9px] font-semibold uppercase tracking-wide text-violet-500">AI assistant</p> : null}
-        {text ? <p className="whitespace-pre-wrap">{text}</p> : null}
-        <SupportMediaBlock images={images} videos={videos} />
-        {options.length ? (
-          <div className="mt-1.5 flex flex-wrap gap-1">
-            {options.map((o, i) => (
-              <span
-                key={`${o.value || o.label}-${i}`}
-                title={o.url || o.value}
-                className="rounded-full border border-current/30 bg-white/70 px-2 py-0.5 text-[10px] text-violet-800"
-              >
-                {o.label}
-              </span>
-            ))}
-          </div>
-        ) : null}
-        {!text && !images.length && !videos.length && !options.length ? (
-          <p className="whitespace-pre-wrap italic opacity-70">Empty message</p>
-        ) : null}
-        <p className={`mt-1 text-[9px] ${meta}`}>
-          {formatDt(msg.createdAt)} · {isBot ? "AI" : sender || "USER"}
-          {msg.channel && msg.channel !== "WEB" ? ` · ${String(msg.channel).toLowerCase()}` : ""}
-          {delivery ? ` · ${delivery}` : ""}
-        </p>
-        {msg.delivery?.status === "failed" && msg.delivery?.error ? (
-          <p className="mt-0.5 text-[9px] text-red-200">{msg.delivery.error}</p>
-        ) : null}
+    <div className={`flex items-start gap-2 ${right ? "flex-row-reverse" : ""}`}>
+      <span className={`mt-4 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-white ${icon}`} aria-hidden>
+        <Icon size={13} />
+      </span>
+      <div className={`flex max-w-[75%] flex-col ${right ? "items-end" : "items-start"}`}>
+        <p className={`mb-0.5 px-1 text-[10px] font-semibold ${label}`}>{name}</p>
+        <div className={`rounded-xl px-3 py-2 text-[11px] ${bubble}`}>
+          {text ? <p className="whitespace-pre-wrap break-words">{text}</p> : null}
+          <SupportMediaBlock images={images} videos={videos} />
+          <OptionChips options={options} />
+          {!text && !images.length && !videos.length && !options.length ? (
+            <p className="whitespace-pre-wrap italic opacity-70">Empty message</p>
+          ) : null}
+          <p className={`mt-1 text-[9px] ${meta}`}>
+            {formatDt(msg.createdAt)}
+            {msg.channel && msg.channel !== "WEB" ? ` · ${String(msg.channel).toLowerCase()}` : ""}
+            {delivery ? ` · ${delivery}` : ""}
+          </p>
+          {msg.delivery?.status === "failed" && msg.delivery?.error ? (
+            <p className="mt-0.5 text-[9px] text-red-200">{msg.delivery.error}</p>
+          ) : null}
+        </div>
       </div>
     </div>
   );

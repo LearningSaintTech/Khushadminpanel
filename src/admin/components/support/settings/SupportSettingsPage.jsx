@@ -76,7 +76,11 @@ export default function SupportSettingsPage() {
         aiEnabled: form.aiEnabled,
         aiChannels: form.aiChannels,
         aiMaxTurns: form.aiMaxTurns,
+        aiIdleNoticeMinutes: form.aiIdleNoticeMinutes,
+        aiIdleCloseMinutes: form.aiIdleCloseMinutes,
         maxOpenPerAgent: form.maxOpenPerAgent,
+        routingWindowDays: form.routingWindowDays,
+        reopenHoldMinutes: form.reopenHoldMinutes,
         firstReplySlaMinutes: form.firstReplySlaMinutes,
         waitingReminderHours: form.waitingReminderHours,
         waitingAutoResolveHours: form.waitingAutoResolveHours,
@@ -136,6 +140,12 @@ export default function SupportSettingsPage() {
           </Field>
           <Field label="Max AI turns before handover" hint="Customer messages the AI may answer about one issue (1–30).">
             <NumberInput value={form.aiMaxTurns} min={1} max={30} disabled={dis} onChange={(v) => set("aiMaxTurns", v)} />
+          </Field>
+          <Field label="Quiet customer: say it's closing after (min)" hint="Minutes after the AI's answer with no new message. Website and app only. 0 = never close by itself.">
+            <NumberInput value={form.aiIdleNoticeMinutes ?? 3} min={0} max={1440} disabled={dis} onChange={(v) => set("aiIdleNoticeMinutes", v)} />
+          </Field>
+          <Field label="Then resolve after (min)" hint="Minutes after that message. The customer can still write again later.">
+            <NumberInput value={form.aiIdleCloseMinutes ?? 2} min={1} max={1440} disabled={dis} onChange={(v) => set("aiIdleCloseMinutes", v)} />
           </Field>
         </FormSection>
 
