@@ -1,11 +1,23 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useSelector } from "react-redux";
+import { jwtDecode } from "jwt-decode";
 import toast from "react-hot-toast";
 import { Clock, Loader2, MessageSquareText, Send, StickyNote, Wifi, WifiOff } from "lucide-react";
 import { SupportChatMessageBubble } from "../SupportChatMessage";
 import { btnPrimary, btnSecondary, inputClass, unwrapData } from "../supportShared";
 import { useSupportSocket } from "./useSupportSocket";
+import { clearDraft, loadDraft, saveDraft } from "./replyDrafts";
 
 const PAGE = 40;
+
+function staffIdFromToken(token) {
+  try {
+    const d = jwtDecode(token);
+    return String(d.userId || d.id || d.sub || "");
+  } catch {
+    return "";
+  }
+}
 
 /** Merge by _id, oldest first. */
 function mergeMessages(prev, incoming) {
@@ -26,7 +38,12 @@ function mergeMessages(prev, incoming) {
  *  - onOtherActivity(payload) — something happened in another chat (new, or its last message/status)
  *  - placeholder
  */
-export default function ConversationPanel({
+export default function ConversationPanel(props) {
+  // One instance per chat, so typed text never carries over to another customer.
+  return <Conversation key={props.ticketId} {...props} />;
+}
+
+function Conversation({
   ticketId,
   status,
   channel,
@@ -41,14 +58,20 @@ export default function ConversationPanel({
   const [hasOlder, setHasOlder] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadingOlder, setLoadingOlder] = useState(false);
-  const [text, setText] = useState("");
-  const [asNote, setAsNote] = useState(false);
+  const staffId = staffIdFromToken(useSelector((s) => s.global?.token));
+  const [draft] = useState(() => loadDraft(staffId, ticketId));
+  const [text, setText] = useState(draft.text);
+  const [asNote, setAsNote] = useState(draft.asNote);
   const [sending, setSending] = useState(false);
   const [quickReplies, setQuickReplies] = useState([]);
   const [showQuick, setShowQuick] = useState(false);
   const scrollRef = useRef(null);
   const stickToBottom = useRef(true);
   const keepOffset = useRef(null);
+
+  useEffect(() => {
+    saveDraft(staffId, ticketId, { text, asNote });
+  }, [staffId, ticketId, text, asNote]);
 
   const st = String(status || "").toUpperCase();
   const isClosed = st === "CLOSED";
@@ -151,6 +174,8 @@ export default function ConversationPanel({
         waitForCustomer: !asNote && waitForCustomer,
       });
       const saved = unwrapData(res);
+      // Here, not only through setText: the agent may have left this chat while it was sending.
+      clearDraft(staffId, ticketId);
       stickToBottom.current = true;
       if (saved?._id) setMessages((prev) => mergeMessages(prev, [saved]));
       setText("");

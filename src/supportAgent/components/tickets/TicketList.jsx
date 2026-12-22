@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import toast from "react-hot-toast";
 import { AlertTriangle, Loader2 } from "lucide-react";
 import { getMySupportTickets } from "../../apis/supportAgentApi";
 import {
@@ -34,6 +33,7 @@ export default function TicketList() {
   const [tab, setTab] = useState("active");
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState("");
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
 
@@ -67,9 +67,13 @@ export default function TicketList() {
           setTickets(data?.tickets || []);
           setTotalPages(data?.pagination?.totalPages || 1);
         }
+        setLoadError("");
       } catch (err) {
-        if (!quiet) toast.error(err?.message || "Failed to load tickets");
-        if (!quiet) setTickets([]);
+        // A quiet refresh that fails keeps the chats already on screen.
+        if (!quiet) {
+          setTickets([]);
+          setLoadError(err?.message || "Please check your connection.");
+        }
       } finally {
         if (!quiet) setLoading(false);
       }
@@ -146,6 +150,16 @@ export default function TicketList() {
               <tr>
                 <td colSpan={7} className="px-3 py-10 text-center">
                   <Loader2 className="mx-auto animate-spin text-stone-400" size={22} />
+                </td>
+              </tr>
+            ) : loadError ? (
+              <tr>
+                <td colSpan={7} className="px-3 py-10 text-center" role="alert">
+                  <p className="font-medium text-stone-900">Couldn&apos;t load your chats</p>
+                  <p className="mt-1 text-stone-500">They are still assigned to you. {loadError}</p>
+                  <button type="button" className={`${btnSecondary} mt-3`} onClick={() => fetchTickets()}>
+                    Retry
+                  </button>
                 </td>
               </tr>
             ) : tickets.length === 0 ? (

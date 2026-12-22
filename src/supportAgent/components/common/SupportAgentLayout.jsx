@@ -8,6 +8,7 @@ import { logout } from "../../../redux/GlobalSlice";
 import { clearSupportAgentSessionStorage } from "../../../utils/authRole";
 import { getMySupportSummary, supportAgentLogout } from "../../apis/supportAgentApi";
 import { useSupportSocket } from "../../../admin/components/support/desk/useSupportSocket";
+import { clearDraftsOf } from "../../../admin/components/support/desk/replyDrafts";
 import { unwrapData } from "../../../admin/components/support/supportShared";
 
 function myIdFromToken(token) {
@@ -102,6 +103,7 @@ export default function SupportAgentLayout() {
     clearSupportAgentSessionStorage();
     dispatch(logout());
     navigate("/support-agent/login", { replace: true });
+    clearDraftsOf(myId);
   };
 
   const max = summary?.maxOpenPerAgent;
