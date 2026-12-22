@@ -143,6 +143,9 @@ export default function SupportSettingsPage() {
           <Field label="Max open chats per agent" hint="Default for every agent; an agent's own limit overrides it (1–100).">
             <NumberInput value={form.maxOpenPerAgent} min={1} max={100} disabled={dis} onChange={(v) => set("maxOpenPerAgent", v)} />
           </Field>
+          <Field label="Route chats active in the last (days)" hint="Older open chats don't use up an agent's limit, and older waiting chats must be assigned by hand (1–365).">
+            <NumberInput value={form.routingWindowDays ?? 7} min={1} max={365} disabled={dis} onChange={(v) => set("routingWindowDays", v)} />
+          </Field>
           <Field label="Keep a reopened chat for its agent (min)" hint="When a customer writes again on a resolved chat and that agent is offline. After this it goes to someone else. 0 = move at once.">
             <NumberInput value={form.reopenHoldMinutes ?? 15} min={0} max={1440} disabled={dis} onChange={(v) => set("reopenHoldMinutes", v)} />
           </Field>

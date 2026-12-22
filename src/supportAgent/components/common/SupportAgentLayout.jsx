@@ -128,8 +128,8 @@ export default function SupportAgentLayout() {
           {summary ? (
             <div className="flex flex-wrap items-center gap-3 text-[11px] text-stone-600">
               <span>
-                <b className="text-stone-900">{summary.open}</b>
-                {max ? ` / ${max}` : ""} open
+                <b className="text-stone-900">{summary.open}</b> open
+                {max ? ` (${summary.openForLimit ?? summary.open} / ${max} recent)` : ""}
               </span>
               <span>
                 <b className={summary.unread ? "text-brand-700" : "text-stone-900"}>{summary.unread}</b> unread
