@@ -1,13 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import toast from "react-hot-toast";
-import {
-  RefreshCw,
-  Search,
-  Wallet,
-  CreditCard,
-  HandCoins,
-} from "lucide-react";
+import { Banknote, Check, RefreshCw, RotateCw } from "lucide-react";
 import {
   listRefundRequests,
   processRefundRequest,
@@ -15,11 +9,11 @@ import {
   markRefundManualComplete,
 } from "../api/refundApi.js";
 import { useModuleAccess } from "../../../../../shared/context/ModuleAccessContext";
-import { LoadingBlock, EmptyBlock, PaginationBar } from "../../notifications/notificationsShared";
-import { tableScrollShell, fieldClass } from "../../../../../shared/lib/classNames";
-import { btnPrimary, btnOutline } from "../../../../../shared/ui/styles";
-import { FilterChips } from "../../../../../shared/ui/FilterChips";
-import { ListActions } from "../../../../../shared/ui/ListActions";
+import { formatDateTime as formatWhen } from "../../../../../shared/lib/formatDate";
+import { tableScrollShell, thClass } from "../../../../../shared/lib/classNames";
+import { BarButton, ListBar, ListError, PageBar, TableMessage } from "../../../../../shared/ui/ListBar";
+import { Alert, Badge, Button, Field, Input, Modal } from "../../../../../shared/ui/ui";
+import { btnOutline, btnPrimary, tableHeadClass } from "../../../../../shared/ui/styles";
 import { ListWithPanel, RecordPanel } from "../../../../../shared/ui/RecordPanel";
 import { rowPanelProps } from "../../../../../shared/ui/rowPanel";
 import { useAdminPath } from "../../../../../shared/ui/useAdminPath";
@@ -50,145 +44,90 @@ function refundActionError(err, fallback) {
 
 const shortId = (id) => (id ? `…${String(id).slice(-6)}` : "");
 
+const STATUS = {
+  REQUESTED: ["To approve", "warning"],
+  PROCESSING: ["Processing", "info"],
+  NEEDS_MANUAL: ["Pay by hand", "warning"],
+  FAILED: ["Failed", "danger"],
+  COMPLETED: ["Done", "success"],
+  CANCELLED: ["Cancelled", "neutral"],
+};
+const STATUSES = [{ id: "", label: "All" }, ...Object.entries(STATUS).map(([id, [label]]) => ({ id, label }))];
+const PLACES = { RAZORPAY: "Razorpay", WALLET: "Wallet", OTHER: "Other" };
+const DESTINATIONS = [{ id: "", label: "All" }, ...Object.entries(PLACES).map(([id, label]) => ({ id, label }))];
+const upper = (value) => String(value || "").toUpperCase();
+const placeOf = (row) => upper(row.resolvedDestination || row.destination);
+const rupees = (value) => `₹${Number(value || 0).toLocaleString("en-IN")}`;
+
 function StatusBadge({ status }) {
-  const s = String(status || "").toUpperCase();
-  const map = {
-    REQUESTED: "bg-sky-50 text-sky-800 border-sky-200",
-    PROCESSING: "bg-amber-50 text-amber-800 border-amber-200",
-    COMPLETED: "bg-success-bg text-success border-success/30",
-    FAILED: "bg-danger-bg text-danger border-danger/30",
-    NEEDS_MANUAL: "bg-violet-50 text-violet-800 border-violet-200",
-    CANCELLED: "bg-canvas-muted text-stone-600 border-border",
-  };
-  return (
-    <span
-      className={`inline-flex rounded-md border px-1.5 py-0.5 text-[12px] font-semibold uppercase ${
-        map[s] || "bg-canvas-muted text-stone-700 border-border"
-      }`}
-    >
-      {s || "—"}
-    </span>
-  );
+  const [label, tone] = STATUS[upper(status)] || [status || "—", "neutral"];
+  return <Badge tone={tone}>{label}</Badge>;
 }
-
-function DestIcon({ dest }) {
-  const d = String(dest || "").toUpperCase();
-  if (d === "RAZORPAY") return <CreditCard size={12} className="text-brand-600" />;
-  if (d === "WALLET") return <Wallet size={12} className="text-success" />;
-  if (d === "OTHER") return <HandCoins size={12} className="text-violet-600" />;
-  return null;
-}
-
-function formatWhen(iso) {
-  if (!iso) return "—";
-  try {
-    return new Date(iso).toLocaleString("en-IN", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  } catch {
-    return String(iso);
-  }
-}
-
-const REFUND_CHIPS = [
-  { key: "", label: "All" },
-  { key: "REQUESTED", label: "To approve" },
-  { key: "PROCESSING", label: "Processing" },
-  { key: "NEEDS_MANUAL", label: "Needs manual payout" },
-  { key: "FAILED", label: "Failed" },
-  { key: "COMPLETED", label: "Done" },
-];
 
 export default function RefundsPage() {
   const { canMutate } = useModuleAccess();
   const canAct = canMutate(["refunds"]);
   const ap = useAdminPath();
 
+  const [searchParams] = useSearchParams();
   const [items, setItems] = useState([]);
-  const [pagination, setPagination] = useState({
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [query, setQuery] = useState({
     page: 1,
     limit: 20,
-    total: 0,
-    totalPages: 1,
+    status: searchParams.get("status") || "",
+    destination: "",
+    orderId: searchParams.get("orderId") || "",
   });
-  const [loading, setLoading] = useState(true);
-  const [searchParams] = useSearchParams();
-  const [status, setStatus] = useState(searchParams.get("status") || "");
-  const [destination, setDestination] = useState("");
-  const [orderId, setOrderId] = useState(searchParams.get("orderId") || "");
+  const change = (values) => setQuery((prev) => ({ ...prev, page: 1, ...values }));
   const [actionId, setActionId] = useState(null);
+  /** The question on screen: { kind: "approve" | "manual", row, notes }. */
+  const [asking, setAsking] = useState(null);
   /** Refund shown beside the list. */
   const [panelId, setPanelId] = useState(searchParams.get("id"));
 
-  const fetchList = useCallback(
-    async (page = 1) => {
-      setLoading(true);
-      try {
-        const res = await listRefundRequests({
-          page,
-          limit: pagination.limit || 20,
-          status,
-          destination,
-          orderId: orderId.trim(),
-        });
-        const data = res?.data?.data ?? res?.data ?? {};
-        setItems(Array.isArray(data.items) ? data.items : []);
-        setPagination(
-          data.pagination || {
-            page,
-            limit: 20,
-            total: 0,
-            totalPages: 1,
-          }
-        );
-      } catch (err) {
-        toast.error(getErr(err, "Failed to load refunds"));
-        setItems([]);
-      } finally {
-        setLoading(false);
-      }
-    },
-    [status, destination, orderId, pagination.limit]
-  );
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await listRefundRequests(query);
+      const data = res?.data?.data ?? res?.data ?? {};
+      const list = Array.isArray(data.items) ? data.items : [];
+      setItems(list);
+      setTotal(data.pagination?.total ?? list.length);
+      setError("");
+    } catch (err) {
+      setError(getErr(err, "Failed to load refunds"));
+      setItems([]);
+      setTotal(0);
+    } finally {
+      setLoading(false);
+    }
+  }, [query]);
 
   useEffect(() => {
-    fetchList(1);
-  }, [status, destination]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const onSearch = (e) => {
-    e.preventDefault();
-    fetchList(1);
-  };
+    load();
+  }, [load]);
 
   const approve = async (id) => {
-    if (
-      !window.confirm(
-        "Approve this refund? Razorpay/wallet will process now; other source will wait for Mark done."
-      )
-    ) {
-      return;
-    }
     setActionId(id);
     try {
       const res = await approveRefundRequest(id);
       const data = res?.data?.data ?? res?.data ?? {};
       if (data.processed) {
-        toast.success(`Approved — refunded via ${data.channel || "channel"}`);
+        toast.success(data.channel === "WALLET" ? "Approved. The money is in the customer's wallet." : "Approved. The money is on its way.");
       } else if (data.needsManual) {
-        toast.success("Approved — complete other-source payout, then Mark done");
+        toast.success("Approved. Now pay it by hand, then press Mark paid");
       } else if (data.error) {
-        toast.error(`Approved but payout failed: ${data.error}`);
+        toast.error(`Approved, but the payout failed: ${data.error}`);
       } else {
         toast.success(res?.data?.message || "Approved");
       }
-      await fetchList(pagination.page || 1);
+      await load();
     } catch (err) {
       refundActionError(err, "Approve failed");
-      await fetchList(pagination.page || 1);
+      await load();
     } finally {
       setActionId(null);
     }
@@ -199,40 +138,43 @@ export default function RefundsPage() {
     try {
       await processRefundRequest(id, { force: false });
       toast.success("Refund processed");
-      await fetchList(pagination.page || 1);
+      await load();
     } catch (err) {
       refundActionError(err, "Process failed");
-      await fetchList(pagination.page || 1);
+      await load();
     } finally {
       setActionId(null);
     }
   };
 
-  const markManual = async (id) => {
-    const notes = window.prompt(
-      "Optional note for other-source refund (bank transfer, UPI, etc.)"
-    );
-    if (notes === null) return;
+  const markManual = async (id, notes) => {
     setActionId(id);
     try {
       await markRefundManualComplete(id, { notes });
-      toast.success("Marked completed (other source)");
-      await fetchList(pagination.page || 1);
+      toast.success("Marked as paid");
+      await load();
     } catch (err) {
-      toast.error(getErr(err, "Update failed"));
+      refundActionError(err, "Update failed");
     } finally {
       setActionId(null);
     }
+  };
+
+  const answer = () => {
+    const { kind, row, notes } = asking;
+    setAsking(null);
+    if (kind === "approve") approve(row._id);
+    else markManual(row._id, notes);
   };
 
   const panelRow = items.find((row) => row._id === panelId);
   const renderPanel = () => {
     if (!panelRow) return null;
     const row = panelRow;
-    const st = String(row.status || "").toUpperCase();
+    const st = upper(row.status);
     return (
       <RecordPanel
-        title={`₹${Number(row.amount || 0).toLocaleString("en-IN")} refund`}
+        title={`${rupees(row.amount)} refund`}
         subtitle={row.orderId}
         onClose={() => setPanelId(null)}
         footer={
@@ -245,7 +187,7 @@ export default function RefundsPage() {
             title: "Refund",
             rows: [
               ["Status", <StatusBadge key="status" status={row.status} />],
-              ["Goes to", row.resolvedDestination || row.destination],
+              ["Goes to", PLACES[placeOf(row)] || placeOf(row)],
               ["Paid by", row.paymentMode],
               ["Source", row.source],
               ["Created", formatWhen(row.createdAt)],
@@ -277,186 +219,128 @@ export default function RefundsPage() {
 
   return (
     <div className="text-stone-900">
-      <h1 className="sr-only">Refunds</h1>
-
-      {!canAct ? (
-        <div className="mb-2 rounded-xl border border-warning/30 bg-warning/10 px-3 py-2 text-[12px] text-stone-800">
-          View-only Refunds — Approve / Mark done are disabled.
-        </div>
-      ) : null}
-
-      <form
-        onSubmit={onSearch}
-        className="list-bar flex flex-wrap items-center gap-2"
+      <ListBar
+        title="Refunds"
+        search={{ value: query.orderId, placeholder: "Search order ID", onSearch: (orderId) => change({ orderId }) }}
+        fields={[
+          { key: "status", label: "Status", type: "select", value: query.status, options: STATUSES },
+          { key: "destination", label: "Goes to", type: "select", value: query.destination, options: DESTINATIONS },
+        ]}
+        onApply={change}
       >
-        <input
-          className={`${fieldClass} !w-52`}
-          value={orderId}
-          onChange={(e) => setOrderId(e.target.value)}
-          placeholder="Order ID"
-          aria-label="Order ID"
-        />
-        <FilterChips options={REFUND_CHIPS} value={status} onChange={setStatus} label="Status" />
-        <div className="ml-auto">
-          <select
-            aria-label="Destination"
-            className={fieldClass}
-            value={destination}
-            onChange={(e) => setDestination(e.target.value)}
-          >
-            <option value="">All destinations</option>
-            <option value="RAZORPAY">Razorpay</option>
-            <option value="WALLET">Wallet</option>
-            <option value="OTHER">Other source</option>
-          </select>
-        </div>
-        <button type="submit" className={btnPrimary}>
-          <Search size={12} />
-          Search
-        </button>
-        <ListActions>
-          <button
-            type="button"
-            className={btnOutline}
-            onClick={() => fetchList(pagination.page || 1)}
-            disabled={loading}
-          >
-            <RefreshCw size={12} className={loading ? "animate-spin" : ""} />
-            Refresh
-          </button>
-        </ListActions>
-      </form>
+        <BarButton icon={RefreshCw} onClick={load} disabled={loading} aria-label="Refresh" title="Refresh" />
+      </ListBar>
+      <ListError>{error}</ListError>
+      {canAct ? null : <Alert tone="warning">You can look at refunds but not approve them.</Alert>}
 
-      {loading ? (
-        <LoadingBlock />
-      ) : items.length === 0 ? (
-        <EmptyBlock message="No refund requests yet. Send one from Support Room → Refund." />
-      ) : (
-        <ListWithPanel panel={renderPanel()}>
+      <ListWithPanel panel={renderPanel()}>
         <div className={tableScrollShell}>
-          <table className="w-full text-left text-[12px]">
-            <thead className="sticky top-0 z-10 border-b border-border bg-canvas-muted text-[12px] font-semibold uppercase tracking-wide text-stone-500">
+          <table className="w-full min-w-[860px] text-left text-[12px]">
+            <thead className={tableHeadClass}>
               <tr>
-                <th className="px-2 py-1.5">Created</th>
-                <th className="px-2 py-1.5">Order</th>
-                <th className="px-2 py-1.5">Amount</th>
-                <th className="px-2 py-1.5">Channel</th>
-                <th className="px-2 py-1.5">Status</th>
-                <th className="px-2 py-1.5">Reason</th>
-                <th className="px-2 py-1.5">Actions</th>
+                {["Created", "Order", "Amount", "Goes to", "Status", "Reason"].map((name) => <th key={name} className={thClass}>{name}</th>)}
+                <th className={`${thClass} text-right`}>Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
-              {items.map((row) => {
-                const dest = row.resolvedDestination || row.destination || "—";
-                const st = String(row.status || "").toUpperCase();
-                const busy = actionId === String(row._id);
-                const canApprove = st === "REQUESTED" || st === "FAILED";
-                const canRetry =
-                  st === "FAILED" &&
-                  ["RAZORPAY", "WALLET"].includes(String(dest).toUpperCase());
-                const canManual =
-                  String(dest).toUpperCase() === "OTHER" && st === "NEEDS_MANUAL";
-                return (
-                  <tr
-                    key={row._id}
-                    {...rowPanelProps({
-                      open: panelId === row._id,
-                      onToggle: () => setPanelId((id) => (id === row._id ? null : row._id)),
-                      label: `Show refund for order ${row.orderId || ""}`,
-                    })}
-                  >
-                    <td className="whitespace-nowrap px-2 py-1.5 text-[12px] text-stone-600">
-                      {formatWhen(row.createdAt)}
-                    </td>
-                    <td className="px-2 py-1.5">
-                      <Link
-                        to={ap(
-                          `orders?orderId=${encodeURIComponent(row.orderId || "")}`
-                        )}
-                        className="font-mono text-[12px] text-brand-700 hover:underline"
-                      >
-                        {row.orderId}
-                      </Link>
-                      <div className="mt-0.5 text-[12px] text-stone-400">
-                        {row.source || "—"} · pay {row.paymentMode || "—"}
-                      </div>
-                    </td>
-                    <td className="px-2 py-1.5 font-medium text-stone-900">
-                      ₹{Number(row.amount || 0).toLocaleString("en-IN")}
-                    </td>
-                    <td className="px-2 py-1.5">
-                      <span className="inline-flex items-center gap-1 text-[12px] font-medium text-stone-700">
-                        <DestIcon dest={dest} />
-                        {dest}
-                      </span>
-                    </td>
-                    <td className="px-2 py-1.5">
-                      <StatusBadge status={row.status} />
-                      {st === "REQUESTED" ? (
-                        <p className="mt-0.5 text-[12px] text-amber-700">Needs a second person</p>
-                      ) : null}
-                      {row.failureReason ? (
-                        <p className="mt-1 max-w-[160px] text-[12px] text-danger">
-                          {row.failureReason}
-                        </p>
-                      ) : null}
-                    </td>
-                    <td className="max-w-[200px] px-2 py-1.5 text-stone-600">
-                      <span className="line-clamp-3">{row.reason}</span>
-                    </td>
-                    <td className="px-2 py-1.5">
-                      <div className="flex flex-col gap-1">
-                        {canApprove ? (
-                          <button
-                            type="button"
-                            className={btnPrimary}
-                            disabled={busy || !canAct}
-                            onClick={() => approve(row._id)}
-                          >
-                            {busy ? "…" : st === "FAILED" ? "Re-approve" : "Approve"}
-                          </button>
-                        ) : null}
-                        {canRetry ? (
-                          <button
-                            type="button"
-                            className={btnOutline}
-                            disabled={busy || !canAct}
-                            onClick={() => retryProcess(row._id)}
-                          >
-                            {busy ? "…" : "Retry"}
-                          </button>
-                        ) : null}
-                        {canManual ? (
-                          <button
-                            type="button"
-                            className={btnOutline}
-                            disabled={busy || !canAct}
-                            onClick={() => markManual(row._id)}
-                          >
-                            Mark done
-                          </button>
-                        ) : null}
-                        {!canApprove && !canRetry && !canManual ? (
-                          <span className="text-[12px] text-stone-400">—</span>
-                        ) : null}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
+            <tbody className={`divide-y divide-border/60 ${loading ? "opacity-60" : ""}`}>
+              {!items.length ? (
+                <TableMessage columns={7} loading={loading}>
+                  {query.orderId || query.status || query.destination ? "No refund matches." : "No refunds yet. Ask for one in the Support room."}
+                </TableMessage>
+              ) : (
+                items.map((row) => {
+                  const st = upper(row.status);
+                  const busy = actionId === row._id;
+                  const canApprove = st === "REQUESTED" || st === "FAILED";
+                  const canRetry = st === "FAILED" && ["RAZORPAY", "WALLET"].includes(placeOf(row));
+                  const canManual = placeOf(row) === "OTHER" && st === "NEEDS_MANUAL";
+                  return (
+                    <tr
+                      key={row._id}
+                      {...rowPanelProps({
+                        open: panelId === row._id,
+                        onToggle: () => setPanelId((id) => (id === row._id ? null : row._id)),
+                        label: `Show refund for order ${row.orderId || ""}`,
+                      })}
+                    >
+                      <td className="whitespace-nowrap text-stone-600">{formatWhen(row.createdAt)}</td>
+                      <td>
+                        <Link
+                          to={ap(`orders?orderId=${encodeURIComponent(row.orderId || "")}`)}
+                          className="font-medium whitespace-nowrap text-brand-700 hover:underline"
+                          onClick={(event) => event.stopPropagation()}
+                        >
+                          {row.orderId}
+                        </Link>
+                        <p className="text-[12px] text-stone-500">{[row.source, row.paymentMode].filter(Boolean).join(", ") || "—"}</p>
+                      </td>
+                      <td className="font-medium whitespace-nowrap tabular-nums text-stone-900">{rupees(row.amount)}</td>
+                      <td className="text-stone-700">{PLACES[placeOf(row)] || placeOf(row) || "—"}</td>
+                      <td>
+                        <StatusBadge status={row.status} />
+                        {st === "REQUESTED" ? <p className="mt-0.5 text-[12px] text-warning">Needs a second person</p> : null}
+                        {row.failureReason ? <p className="mt-0.5 max-w-[200px] text-[12px] text-danger">{row.failureReason}</p> : null}
+                      </td>
+                      <td className="max-w-[240px] text-stone-600"><span className="line-clamp-2">{row.reason || "—"}</span></td>
+                      <td onClick={(event) => event.stopPropagation()}>
+                        <div className="flex items-center justify-end gap-1.5">
+                          {canRetry ? (
+                            <button type="button" className={btnOutline} disabled={busy || !canAct} onClick={() => retryProcess(row._id)}>
+                              <RotateCw size={13} aria-hidden /> Try again
+                            </button>
+                          ) : null}
+                          {canApprove ? (
+                            <button type="button" className={btnPrimary} disabled={busy || !canAct} onClick={() => setAsking({ kind: "approve", row })}>
+                              <Check size={13} aria-hidden /> {st === "FAILED" ? "Approve again" : "Approve"}
+                            </button>
+                          ) : null}
+                          {canManual ? (
+                            <button type="button" className={btnPrimary} disabled={busy || !canAct} onClick={() => setAsking({ kind: "manual", row, notes: "" })}>
+                              <Banknote size={13} aria-hidden /> Mark paid
+                            </button>
+                          ) : null}
+                          {!canApprove && !canRetry && !canManual ? <span className="text-stone-400">—</span> : null}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>
-        </ListWithPanel>
-      )}
+      </ListWithPanel>
+      <PageBar page={query.page} limit={query.limit} total={total} loading={loading} noun="refunds" onPage={(page) => change({ page })} onLimit={(limit) => change({ limit })} />
 
-      <PaginationBar
-        page={pagination.page}
-        totalPages={pagination.totalPages}
-        disabled={loading}
-        onPage={(p) => fetchList(p)}
-      />
+      {asking ? (
+        <Modal
+          title={asking.kind === "approve" ? `Approve ${rupees(asking.row.amount)}?` : `Mark ${rupees(asking.row.amount)} as paid?`}
+          description={`Order ${asking.row.orderId || ""}`}
+          onClose={() => setAsking(null)}
+          footer={
+            <>
+              <Button variant="secondary" onClick={() => setAsking(null)}>Cancel</Button>
+              <Button onClick={answer}>{asking.kind === "approve" ? "Approve" : "Mark paid"}</Button>
+            </>
+          }
+        >
+          {asking.kind === "approve" ? (
+            <p className="text-[13px] text-ink-soft">
+              {placeOf(asking.row) === "OTHER"
+                ? "No money moves now. After this, pay the customer by hand and press Mark paid."
+                : placeOf(asking.row) === "WALLET"
+                  ? "The money goes to the customer's wallet right away."
+                  : placeOf(asking.row) === "RAZORPAY"
+                    ? "The money goes back through Razorpay right away."
+                    : "The money is sent right away."}
+            </p>
+          ) : (
+            <Field label="Note (optional)" htmlFor="refund-note">
+              <Input id="refund-note" value={asking.notes} placeholder="Bank transfer, UPI reference…" onChange={(event) => setAsking({ ...asking, notes: event.target.value })} />
+            </Field>
+          )}
+        </Modal>
+      ) : null}
     </div>
   );
 }

@@ -160,7 +160,7 @@ export default function BindOfferFormSection({
                     type="button"
                     disabled={disabled}
                     onClick={() => applyBogoPreset(preset)}
-                    className="rounded-lg border border-violet-200 bg-violet-50 px-2.5 py-1 text-[12px] font-medium text-violet-800 transition hover:bg-violet-100 disabled:opacity-50"
+                    className="rounded-lg border border-brand-200 bg-brand-50 px-2.5 py-1 text-[12px] font-medium text-brand-800 transition hover:bg-brand-100 disabled:opacity-50"
                   >
                     {preset.label}
                   </button>
@@ -227,16 +227,16 @@ export default function BindOfferFormSection({
               </div>
 
               {bogoPreview ? (
-                <div className="mt-3 rounded-lg border border-violet-200/80 bg-violet-50/80 px-3 py-2 text-[12px] text-violet-900">
+                <div className="mt-3 rounded-lg border border-brand-200/80 bg-brand-50/80 px-3 py-2 text-[12px] text-brand-900">
                   <p className="font-semibold">{bogoPreview}</p>
-                  <p className="mt-1 text-[12px] text-violet-800/90">
+                  <p className="mt-1 text-[12px] text-brand-800/90">
                     {describeBogoDeal(
                       bindOfferForm.bogoPaidQuantity,
                       bindOfferForm.bogoFreeQuantity,
                       bindOfferForm.bogoFreeAppliesTo,
                     )}
                   </p>
-                  <p className="mt-1 text-[12px] text-violet-700/80">
+                  <p className="mt-1 text-[12px] text-brand-700/80">
                     Sent to API as buyQuantity {bogoApi.buyQuantity}, freeQuantity{" "}
                     {bogoApi.freeQuantity}.
                   </p>

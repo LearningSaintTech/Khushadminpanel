@@ -3,7 +3,6 @@ import { ChevronLeft, ChevronRight, Download, Loader2, RefreshCw } from "lucide-
 import toast from "react-hot-toast";
 import { dataArchiveApi } from "./dataArchiveApi";
 import { prettyJson, simpleFields } from "../../../../shared/ui/readableRecord";
-import { FilterChips } from "../../../../shared/ui/FilterChips";
 import { PanelRow, PanelSection, SidePanel } from "../../../../shared/ui/SidePanel";
 import { rowPanelProps } from "../../../../shared/ui/rowPanel";
 import { Badge, Button, EmptyState, ErrorState, Input, Select } from "../../../../shared/ui/ui";
@@ -557,18 +556,19 @@ export default function DataArchivePage() {
             </label>
           ) : null}
           <ModeBadge settings={overview.settings} />
-          <FilterChips
-            label="Archive view"
-            options={[
-              { key: "browse", label: "Browse by day" },
-              { key: "search", label: "Search dates" },
-            ]}
+          <Select
+            className="w-40"
+            aria-label="Archive view"
             value={mode}
-            onChange={(next) => {
+            onChange={(event) => {
+              const next = event.target.value;
               closePanel();
               setMode(next);
             }}
-          />
+          >
+            <option value="browse">Browse by day</option>
+            <option value="search">Search dates</option>
+          </Select>
           <button
             type="button"
             onClick={() => {

@@ -1,13 +1,13 @@
 import React, { useEffect, useState, useRef, useCallback } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
-import { Columns3, Edit, Eye, Loader2, Upload, Warehouse } from "lucide-react";
+import { Ban, Columns3, Edit, Eye, Loader2, ShoppingBag, Upload, Warehouse } from "lucide-react";
 import ComingSoonListCell from "./ComingSoonListCell.jsx";
 import { designedByMeta, logDesignedByFromItems } from "./designedByMeta.js";
-import { searchItems, getItemsBySubcategory, updateItem, getSingleItem, bulkUploadItems } from "./itemApi";
+import { searchItems, getItemsBySubcategory, updateItem, getSingleItem, bulkUploadItems, setStopSelling } from "./itemApi";
 import {
   getWarehouses,
-  getWarehouseStock,
+  getStockSummary,
   updateWarehouseStock,
   addWarehouseStockFromItem,
 } from "../warehouses/warehousesApi";
@@ -60,10 +60,27 @@ function isWarehouseFromItemRouteUnavailable(err) {
   return false;
 }
 
-function normalizeWarehouseRows(res) {
-  const payload = res?.data ?? {};
-  const list = payload.data ?? payload.stock ?? payload.items ?? [];
-  return Array.isArray(list) ? list : [];
+async function loadWarehouses() {
+  const payload = (await getWarehouses(1, 100, ""))?.data ?? {};
+  return (payload.data ?? payload.warehouses ?? []).map((wh, idx) => ({
+    id: String(wh._id || wh.id || `tmp-${idx}`),
+    name: wh.name || "—",
+    code: wh.code || "",
+    city: wh.address?.city || "",
+  }));
+}
+
+/** Every warehouse with how much of the product it holds, most first. `rows` is the product's part of the stock summary. */
+function presenceOf(rows, warehouses) {
+  const byId = new Map((rows || []).map((row) => [String(row.warehouseId), row]));
+  return warehouses
+    .map((wh) => ({ ...wh, skuLines: byId.get(wh.id)?.skuLines ?? 0, totalQty: byId.get(wh.id)?.totalQty ?? 0 }))
+    .sort((a, b) => b.totalQty - a.totalQty || a.name.localeCompare(b.name));
+}
+
+function summaryOf(presence) {
+  const names = presence.filter((p) => p.totalQty > 0 || p.skuLines > 0).map((p) => p.name);
+  return { hasAny: names.length > 0, names, summary: names.length ? names.join(", ") : "Not in any warehouse" };
 }
 
 const btnPrimary =
@@ -314,48 +331,9 @@ const ShowItems = () => {
   }, [warehouseListOpts]);
 
   const fetchWarehousePresenceForItem = useCallback(async (item, opts) => {
-    const itemIdStr = String(item._id || item.productId || "");
-    const nameQ = (item.name || "").trim();
-    if (!nameQ || !opts?.length) return [];
-    const rows = await Promise.all(
-      opts.map(async (wh) => {
-        try {
-          const stockRes = await getWarehouseStock(wh.id, 1, 200, {
-            itemSearch: nameQ,
-          });
-          const list = normalizeWarehouseRows(stockRes);
-          const mine = list.filter((r) => {
-            if (r.itemId && String(r.itemId) === itemIdStr) return true;
-            return String(r.productName || "").trim() === nameQ;
-          });
-          const totalQty = mine.reduce(
-            (s, r) => s + (Number(r.quantity) || 0),
-            0,
-          );
-          return {
-            id: wh.id,
-            name: wh.name,
-            code: wh.code,
-            city: wh.city,
-            skuLines: mine.length,
-            totalQty,
-          };
-        } catch {
-          return {
-            id: wh.id,
-            name: wh.name,
-            code: wh.code,
-            city: wh.city,
-            skuLines: 0,
-            totalQty: 0,
-            fetchError: true,
-          };
-        }
-      }),
-    );
-    return [...rows].sort(
-      (a, b) => b.totalQty - a.totalQty || a.name.localeCompare(b.name),
-    );
+    const id = itemRowKey(item);
+    if (!id || !opts?.length) return [];
+    return presenceOf((await getStockSummary([id]))?.data?.[id], opts);
   }, []);
 
   const updateWarehouseSummaryForItem = useCallback(
@@ -363,20 +341,7 @@ const ShowItems = () => {
       const k = itemRowKey(item);
       if (!k || !opts?.length) return;
       const presence = await fetchWarehousePresenceForItem(item, opts);
-      const withStock = presence.filter(
-        (p) => p.totalQty > 0 || p.skuLines > 0,
-      );
-      setWarehouseSummaries((prev) => ({
-        ...prev,
-        [k]: {
-          hasAny: withStock.length > 0,
-          names: withStock.map((w) => w.name),
-          summary:
-            withStock.length === 0
-              ? "Not in any warehouse"
-              : withStock.map((w) => w.name).join(", "),
-        },
-      }));
+      setWarehouseSummaries((prev) => ({ ...prev, [k]: summaryOf(presence) }));
     },
     [fetchWarehousePresenceForItem],
   );
@@ -391,38 +356,12 @@ const ShowItems = () => {
     (async () => {
       setWarehouseColLoading(true);
       try {
-        const res = await getWarehouses(1, 100, "");
-        const payload = res?.data ?? {};
-        const raw = payload.data ?? payload.warehouses ?? [];
-        const opts = (raw || []).map((wh, idx) => {
-          const addr = wh.address || {};
-          return {
-            id: String(wh._id || wh.id || `tmp-${idx}`),
-            name: wh.name || "—",
-            code: wh.code || "",
-            city: addr.city || "",
-          };
-        });
-        const nextMap = {};
-        for (const item of items) {
-          if (cancelled) return;
-          const k = itemRowKey(item);
-          if (!k) continue;
-          const presence = await fetchWarehousePresenceForItem(item, opts);
-          if (cancelled) return;
-          const withStock = presence.filter(
-            (p) => p.totalQty > 0 || p.skuLines > 0,
-          );
-          nextMap[k] = {
-            hasAny: withStock.length > 0,
-            names: withStock.map((w) => w.name),
-            summary:
-              withStock.length === 0
-                ? "Not in any warehouse"
-                : withStock.map((w) => w.name).join(", "),
-          };
-        }
-        if (!cancelled) setWarehouseSummaries(nextMap);
+        const ids = items.map(itemRowKey).filter(Boolean);
+        const [warehouses, stock] = await Promise.all([loadWarehouses(), getStockSummary(ids)]);
+        if (cancelled) return;
+        setWarehouseSummaries(
+          Object.fromEntries(ids.map((id) => [id, summaryOf(presenceOf(stock?.data?.[id], warehouses))])),
+        );
       } catch (e) {
         console.error("[ShowItems] warehouse summaries", e);
         if (!cancelled) setWarehouseSummaries({});
@@ -433,7 +372,7 @@ const ShowItems = () => {
     return () => {
       cancelled = true;
     };
-  }, [items, loading, fetchWarehousePresenceForItem]);
+  }, [items, loading]);
 
   const openWarehouseStockModal = useCallback(
     async (item) => {
@@ -445,18 +384,7 @@ const ShowItems = () => {
       setWarehouseListLoading(true);
       setWhPresenceLoading(true);
       try {
-        const res = await getWarehouses(1, 100, "");
-        const payload = res?.data ?? {};
-        const raw = payload.data ?? payload.warehouses ?? [];
-        const opts = (raw || []).map((wh, idx) => {
-          const addr = wh.address || {};
-          return {
-            id: String(wh._id || wh.id || `tmp-${idx}`),
-            name: wh.name || "—",
-            code: wh.code || "",
-            city: addr.city || "",
-          };
-        });
+        const opts = await loadWarehouses();
         setWarehouseListOpts(opts);
         setPickWarehouseId(opts[0]?.id || "");
 
@@ -726,6 +654,23 @@ const ShowItems = () => {
     }
   };
 
+  const [sellingItem, setSellingItem] = useState(null);
+  const [savingSelling, setSavingSelling] = useState(false);
+  const changeSelling = async () => {
+    const stopSelling = !sellingItem.stopSelling;
+    setSavingSelling(true);
+    try {
+      await setStopSelling(sellingItem._id, stopSelling);
+      setItems((prev) => prev.map((row) => (row._id === sellingItem._id ? { ...row, stopSelling } : row)));
+      toast.success(stopSelling ? "Selling stopped" : "Back on sale");
+      setSellingItem(null);
+    } catch (error) {
+      toast.error(error?.message || "Could not change this item");
+    } finally {
+      setSavingSelling(false);
+    }
+  };
+
   const tableMinWidth = Math.max(420, activeColumns.length * 80 + 72);
 
   const renderItemCell = (key, item, index) => {
@@ -843,7 +788,7 @@ const ShowItems = () => {
                 <>
                   {warehouseSummaries[itemRowKey(item)]?.hasAny ? (
                     <span
-                      className="text-[12px] font-medium text-emerald-700 line-clamp-2 leading-snug"
+                      className="text-[12px] font-medium text-stone-800 line-clamp-2 leading-snug"
                       title={warehouseSummaries[itemRowKey(item)]?.summary || ""}
                     >
                       {warehouseSummaries[itemRowKey(item)]?.summary}
@@ -874,7 +819,7 @@ const ShowItems = () => {
                   type="button"
                   onClick={() => saveInlinePrice(rowId)}
                   disabled={savingPrice}
-                  className="rounded px-1.5 py-0.5 text-[12px] font-medium text-emerald-700 hover:bg-emerald-50 disabled:opacity-40"
+                  className="rounded px-1.5 py-0.5 text-[12px] font-medium text-stone-800 hover:bg-stone-100 disabled:opacity-40"
                 >
                   Save
                 </button>
@@ -918,7 +863,7 @@ const ShowItems = () => {
                   type="button"
                   onClick={() => saveInlineDiscount(rowId)}
                   disabled={savingPrice}
-                  className="rounded px-1.5 py-0.5 text-[12px] font-medium text-emerald-700 hover:bg-emerald-50 disabled:opacity-40"
+                  className="rounded px-1.5 py-0.5 text-[12px] font-medium text-stone-800 hover:bg-stone-100 disabled:opacity-40"
                 >
                   Save
                 </button>
@@ -934,7 +879,7 @@ const ShowItems = () => {
             ) : (
               <div className="flex items-center justify-end gap-0.5">
                 {item.discountedPrice ? (
-                  <span className="font-medium text-emerald-700 tabular-nums">
+                  <span className="font-medium text-stone-800 tabular-nums">
                     ₹{item.discountedPrice}
                   </span>
                 ) : (
@@ -995,7 +940,12 @@ const ShowItems = () => {
       case "status":
         return (
           <td className={tdClass}>
-            <OnOff on={item.isActive} />
+            <span className="inline-flex flex-wrap gap-1">
+              <OnOff on={item.isActive} />
+              {item.stopSelling ? (
+                <span className="inline-flex rounded-full bg-warning-bg px-2 py-0.5 text-[12px] font-semibold whitespace-nowrap text-warning">Not selling</span>
+              ) : null}
+            </span>
           </td>
         );
       default:
@@ -1027,6 +977,7 @@ const ShowItems = () => {
             <button type="button" className={btnOutline} onClick={() => openDetails(item)}>Full details</button>
             <button type="button" className={btnOutline} onClick={() => openWarehouseStockModal(item)}>Warehouse stock</button>
             <button type="button" className={btnOutline} onClick={() => setPricingHistoryItem(item)}>Price history</button>
+            <button type="button" className={btnOutline} onClick={() => setSellingItem(item)}>{item.stopSelling ? "Sell again" : "Stop selling"}</button>
           </>
         }
         sections={[
@@ -1041,6 +992,7 @@ const ShowItems = () => {
             title: "Item",
             rows: [
               ["Status", item.isActive ? "Active" : "Inactive"],
+              ["Selling", item.stopSelling ? "Stopped, shows as sold out" : "Yes"],
               ["Warehouse", stock],
               ["Size chart", itemHasSizeChartContent(item) ? "Yes" : "No"],
               ["Designed by", designer.name || designer.id],
@@ -1154,6 +1106,11 @@ const ShowItems = () => {
                         <RowActions>
                           <IconAction icon={Warehouse} label="Warehouse stock" onClick={() => openWarehouseStockModal(item)} />
                           <IconAction icon={Eye} label="Full details" onClick={() => openDetails(item)} />
+                          <IconAction
+                            icon={item.stopSelling ? ShoppingBag : Ban}
+                            label={item.stopSelling ? "Sell again" : "Stop selling"}
+                            onClick={() => setSellingItem(item)}
+                          />
                           <EditAction label="Edit item" onClick={() => openEdit(item)} />
                         </RowActions>
                       </td>
@@ -1186,6 +1143,26 @@ const ShowItems = () => {
             onClose={() => setChoosingPlace(false)}
             onChoose={createIn}
           />
+        ) : null}
+
+        {sellingItem ? (
+          <Modal
+            title={sellingItem.stopSelling ? "Sell this item again?" : "Stop selling this item?"}
+            description={[sellingItem.name, sellingItem.productId].filter(Boolean).join(", ")}
+            onClose={() => setSellingItem(null)}
+            footer={
+              <>
+                <Button variant="secondary" onClick={() => setSellingItem(null)} disabled={savingSelling}>Cancel</Button>
+                <Button onClick={changeSelling} disabled={savingSelling}>{sellingItem.stopSelling ? "Sell again" : "Stop selling"}</Button>
+              </>
+            }
+          >
+            <p className="text-[13px] text-ink-soft">
+              {sellingItem.stopSelling
+                ? "Shoppers can buy it again, as far as there is stock."
+                : "It stays in the shop but shows as sold out, also when stock comes back from a cancelled order. The stock numbers do not change."}
+            </p>
+          </Modal>
         ) : null}
 
         {warehouseUiItem ? (
@@ -1242,7 +1219,7 @@ const ShowItems = () => {
                   ) : (
                     whPresence.map((row) => (
                       <tr key={row.id} className={row.totalQty > 0 ? "font-medium text-ink" : "text-muted"}>
-                        <td className="px-3 py-2">{row.name}{row.fetchError ? " (could not load)" : ""}</td>
+                        <td className="px-3 py-2">{row.name}</td>
                         <td className="px-3 py-2">{row.city || "—"}</td>
                         <td className="px-3 py-2 text-right tabular-nums">{row.skuLines}</td>
                         <td className="px-3 py-2 text-right tabular-nums">{row.totalQty}</td>

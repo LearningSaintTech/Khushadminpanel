@@ -3,7 +3,7 @@ import { apiConnector } from "../../../../shared/api/apiConnector";
 const REVIEW_API = {
   GET_ALL_REVIEWS: (itemId) => `/reviews/getAll/${itemId}`,
   GET_SINGLE_REVIEW: (reviewId) => `/reviews/getSingle/${reviewId}`,
-  ADMIN_STATS: (itemId) => `/reviews/admin/stats/${itemId}`,
+  ADMIN_STATS: "/reviews/admin/stats",
   ADMIN_CREATE: "/reviews/admin/create",
   UPDATE: (reviewId) => `/reviews/update/${reviewId}`,
   DELETE: (reviewId) => `/reviews/delete/${reviewId}`,
@@ -29,12 +29,9 @@ export const getReviews = (itemId, page = 1, limit = 50) => {
 //   return apiConnector("GET", url);
 // };
 
-/** Admin: aggregate stats for an item (avg, count, star distribution). */
-export const getReviewStats = (itemId) => {
-  if (!itemId) throw new Error("itemId is required");
-  const id = typeof itemId === "object" ? itemId.toString() : String(itemId);
-  return apiConnector("GET", REVIEW_API.ADMIN_STATS(id));
-};
+/** Admin: rating summary (average, count, stars) of many products: { itemId: summary }. */
+export const getReviewStats = (itemIds) =>
+  apiConnector("GET", REVIEW_API.ADMIN_STATS, null, {}, { itemIds: itemIds.join(",") });
 
 /** Update review (multipart). Admin can edit any review. */
 export const updateReview = (reviewId, { rating, description, files = [] }) => {

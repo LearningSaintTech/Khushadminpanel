@@ -69,7 +69,7 @@ export function SearchableInventoryCodeSelect({
       </label>
       <div className="space-y-1">
         <input
-          className="w-full rounded-xl border-2 border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
+          className="w-full rounded-xl border-2 border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-200"
           placeholder={loading ? "Loading options..." : "Search options..."}
           value={search}
           onChange={(e) => {
@@ -85,7 +85,7 @@ export function SearchableInventoryCodeSelect({
         <button
           type="button"
           onClick={() => setOpen((s) => !s)}
-          className="w-full rounded-xl border-2 border-gray-300 bg-white px-3 py-2 text-left text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 disabled:cursor-not-allowed disabled:bg-gray-50"
+          className="w-full rounded-xl border-2 border-gray-300 bg-white px-3 py-2 text-left text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-200 disabled:cursor-not-allowed disabled:bg-gray-50"
           disabled={loading}
         >
           {buttonDisplay != null && String(buttonDisplay).trim() !== ""
@@ -118,7 +118,7 @@ export function SearchableInventoryCodeSelect({
                     setSearch("");
                     setOpen(false);
                   }}
-                  className="w-full border-b border-gray-100 px-3 py-2 text-left text-sm hover:bg-indigo-50"
+                  className="w-full border-b border-gray-100 px-3 py-2 text-left text-sm hover:bg-brand-50"
                 >
                   {opt.label} ({opt.value})
                 </button>

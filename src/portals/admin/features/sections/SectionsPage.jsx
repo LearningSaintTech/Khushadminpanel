@@ -679,8 +679,8 @@ const Section = () => {
                           <span
                             className={`inline-flex rounded px-1.5 py-0.5 text-[12px] font-medium ${
                               section.type === "CATEGORY"
-                                ? "bg-violet-50 text-violet-700 ring-1 ring-violet-200/60"
-                                : "bg-sky-50 text-sky-700 ring-1 ring-sky-200/60"
+                                ? "bg-brand-50 text-brand-700 ring-1 ring-brand-200/60"
+                                : "bg-brand-50 text-brand-700 ring-1 ring-brand-200/60"
                             }`}
                           >
                             {section.type || "—"}
@@ -700,7 +700,7 @@ const Section = () => {
                               formatSectionDiscount(section) === "None"
                                 ? "bg-canvas-muted text-stone-600"
                                 : section.bindOffer?.offerType
-                                  ? "bg-violet-50 text-violet-800 ring-1 ring-violet-200/60"
+                                  ? "bg-brand-50 text-brand-800 ring-1 ring-brand-200/60"
                                   : "bg-amber-50 text-amber-800 ring-1 ring-amber-200/60"
                             }`}
                           >
@@ -731,7 +731,7 @@ const Section = () => {
                               </span>
                             )}
                             {section.isWeb && (
-                              <span className="rounded-md bg-blue-50 px-2 py-0.5 text-[12px] font-bold uppercase tracking-wide text-blue-700">
+                              <span className="rounded-md bg-brand-50 px-2 py-0.5 text-[12px] font-bold uppercase tracking-wide text-brand-700">
                                 Web
                               </span>
                             )}

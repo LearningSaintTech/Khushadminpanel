@@ -356,7 +356,7 @@ function SubmitPreviewModal({ open, mode, overview, loading, onClose, onConfirm 
           <div
             className={`rounded-lg border px-3 py-2 ${
               overview.bindOfferWillBeSent
-                ? "border-violet-200 bg-violet-50 text-violet-900"
+                ? "border-brand-200 bg-brand-50 text-brand-900"
                 : "border-emerald-200 bg-emerald-50 text-emerald-900"
             }`}
           >

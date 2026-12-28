@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 import { Avatar, Select } from "../../../shared/ui/ui";
 import { driverToggleOnline, driverGetProfile } from "../driverApi";
 import { useNotification } from "../../../shared/context/NotificationContext";
+import { anyErrorText } from "../../../shared/api/errorText";
 
 function NotificationBadge({ count }) {
   if (!count || count <= 0) return null;
@@ -41,7 +42,7 @@ export default function DriverHeader() {
       await driverToggleOnline(next);
       setOnline(next);
     } catch (err) {
-      toast.error(typeof err === "string" ? err : "Could not change this. Please try again.");
+      toast.error(anyErrorText(err, "Could not change this. Please try again."));
     } finally {
       setSaving(false);
     }

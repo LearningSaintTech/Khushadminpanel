@@ -141,6 +141,9 @@ export const deleteWarehousePincode = (warehouseId, pincodeId) => {
 
 // ✅ Get Warehouse Stock (pagination + server-side filters)
 // opts: { itemSearch?: string, skuSearch?: string } — filters by catalog product name and/or SKU
+export const getStockSummary = (itemIds) =>
+  apiConnector("GET", `/warehouse/stock-summary?itemIds=${itemIds.map(encodeURIComponent).join(",")}`);
+
 export const getWarehouseStock = (
   warehouseId,
   page = 1,

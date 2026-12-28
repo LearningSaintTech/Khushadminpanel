@@ -1,34 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
-import {
-  AlertTriangle,
-  CheckCircle,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  Columns3,
-  FileDown,
-  Mail,
-  RefreshCw,
-  Search,
-} from "lucide-react";
+import { ExternalLink, Mail, RefreshCw } from "lucide-react";
 import {
   getStaleOrders,
   downloadStaleOrdersPdf,
   downloadStaleOrdersExcel,
   runStaleOrderAlertEmail,
 } from "../api/orderApi.js";
-import {
-  STALE_ORDER_TABLE_COLUMNS,
-  defaultStaleVisibleColumnKeys,
-  loadStaleVisibleColumnsFromStorage,
-  persistStaleVisibleColumns,
-  staleInputClass,
-  staleBtnOutline,
-  staleBtnWarning,
-} from "../utils/staleOrdersShared.jsx";
-import { tableScrollShell } from "../../../../../shared/lib/classNames";
+import { STALE_COLUMNS_STORAGE_KEY, STALE_ORDER_TABLE_COLUMNS } from "../utils/staleOrdersShared.jsx";
+import { useColumnChoice } from "../../../../../shared/lib/columnPickerUtils";
+import { tableScrollShell, thClass } from "../../../../../shared/lib/classNames";
+import { ColumnPicker } from "../../../../../shared/ui/ColumnPicker";
+import { BarButton, IconAction, ListBar, ListError, PageBar, RowActions, TableMessage } from "../../../../../shared/ui/ListBar";
+import { tableHeadClass } from "../../../../../shared/ui/styles";
+import { Select } from "../../../../../shared/ui/ui";
 import { useAdminPath } from "../../../../../shared/ui/useAdminPath";
 
 const getBackendErrorMessages = (err, fallback) => {
@@ -46,184 +32,89 @@ const getBackendErrorMessages = (err, fallback) => {
   return messages;
 };
 
-const STALE_PAGE_SIZE = 20;
+const HOURS = [24, 48, 72].map((h) => ({ id: String(h), label: `${h} hours` }));
+const SEARCH_IN = ["orderId", "sku", "customerName", "phone", "city", "deliveryType"];
+const FILES = {
+  pdf: { name: "PDF", ending: "pdf", get: downloadStaleOrdersPdf },
+  excel: { name: "Excel", ending: "xlsx", get: downloadStaleOrdersExcel },
+};
 
+/** Confirmed order lines nobody has started on for longer than the chosen time. */
 export default function StaleOrdersPage() {
   const navigate = useNavigate();
   const ap = useAdminPath();
+  const [rows, setRows] = useState([]);
+  const [matched, setMatched] = useState({ total: 0, cut: false });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState("");
+  const [hours, setHours] = useState(24);
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
+  const choice = useColumnChoice(STALE_COLUMNS_STORAGE_KEY, STALE_ORDER_TABLE_COLUMNS);
 
-  const [staleOrders, setStaleOrders] = useState([]);
-  const [staleMeta, setStaleMeta] = useState({
-    totalMatched: 0,
-    truncated: false,
-    olderThanHours: 24,
-  });
-  const [staleLoading, setStaleLoading] = useState(true);
-  const [stalePdfLoading, setStalePdfLoading] = useState(false);
-  const [staleExcelLoading, setStaleExcelLoading] = useState(false);
-  const [staleEmailLoading, setStaleEmailLoading] = useState(false);
-  const [staleHours, setStaleHours] = useState(24);
-  const [staleSearch, setStaleSearch] = useState("");
-  const [staleVisibleColumns, setStaleVisibleColumns] = useState(
-    loadStaleVisibleColumnsFromStorage,
-  );
-  const [staleColumnsOpen, setStaleColumnsOpen] = useState(false);
-  const [stalePage, setStalePage] = useState(1);
-
-  const staleActiveColumns = useMemo(
-    () => STALE_ORDER_TABLE_COLUMNS.filter((col) => staleVisibleColumns.includes(col.key)),
-    [staleVisibleColumns],
-  );
-
-  const fetchStaleOrdersList = useCallback(async (hours = staleHours) => {
+  const load = useCallback(async () => {
+    setLoading(true);
     try {
-      setStaleLoading(true);
       const res = await getStaleOrders(hours);
       const payload = res?.data?.data ?? res?.data ?? res;
-      setStaleOrders(Array.isArray(payload?.rows) ? payload.rows : []);
-      setStaleMeta({
-        totalMatched: payload?.totalMatched ?? payload?.rows?.length ?? 0,
-        truncated: !!payload?.truncated,
-        olderThanHours: payload?.olderThanHours ?? hours,
-      });
+      const list = Array.isArray(payload?.rows) ? payload.rows : [];
+      setRows(list);
+      setMatched({ total: payload?.totalMatched ?? list.length, cut: Boolean(payload?.truncated) });
+      setError("");
     } catch (err) {
-      toast.error(getBackendErrorMessages(err, "Failed to load stale orders")[0]);
-      setStaleOrders([]);
+      setError(getBackendErrorMessages(err, "Failed to load stale orders")[0]);
+      setRows([]);
     } finally {
-      setStaleLoading(false);
+      setLoading(false);
     }
-  }, [staleHours]);
+  }, [hours]);
 
   useEffect(() => {
-    fetchStaleOrdersList(staleHours);
-  }, [fetchStaleOrdersList, staleHours]);
+    load();
+  }, [load]);
 
-  useEffect(() => {
-    setStalePage(1);
-  }, [staleSearch, staleHours]);
+  const shown = useMemo(() => {
+    const words = search.toLowerCase();
+    if (!words) return rows;
+    return rows.filter((row) => SEARCH_IN.some((field) => String(row[field] || "").toLowerCase().includes(words)));
+  }, [rows, search]);
 
-  const filteredStaleOrders = staleSearch.trim()
-    ? staleOrders.filter((row) => {
-        const q = staleSearch.trim().toLowerCase();
-        return (
-          String(row.orderId || "").toLowerCase().includes(q) ||
-          String(row.sku || "").toLowerCase().includes(q) ||
-          String(row.customerName || "").toLowerCase().includes(q) ||
-          String(row.phone || "").toLowerCase().includes(q) ||
-          String(row.city || "").toLowerCase().includes(q) ||
-          String(row.deliveryType || "").toLowerCase().includes(q)
-        );
-      })
-    : staleOrders;
-
-  const staleTotalPages = Math.max(
-    1,
-    Math.ceil(filteredStaleOrders.length / STALE_PAGE_SIZE) || 1,
-  );
-
-  const paginatedStaleRows = useMemo(() => {
-    const start = (stalePage - 1) * STALE_PAGE_SIZE;
-    return filteredStaleOrders.slice(start, start + STALE_PAGE_SIZE);
-  }, [filteredStaleOrders, stalePage]);
-
-  const toggleStaleColumn = (key) => {
-    const def = STALE_ORDER_TABLE_COLUMNS.find((c) => c.key === key);
-    if (def?.alwaysVisible) return;
-    setStaleVisibleColumns((prev) => {
-      const has = prev.includes(key);
-      const without = has ? prev.filter((k) => k !== key) : [...prev, key];
-      const always = STALE_ORDER_TABLE_COLUMNS.filter((c) => c.alwaysVisible).map(
-        (c) => c.key,
-      );
-      const next = [...new Set([...always, ...without])];
-      if (next.length <= always.length && has) return prev;
-      persistStaleVisibleColumns(next);
-      return next;
-    });
-  };
-
-  const resetStaleColumns = () => {
-    const next = defaultStaleVisibleColumnKeys();
-    setStaleVisibleColumns(next);
-    persistStaleVisibleColumns(next);
-  };
-
-  const selectAllStaleColumns = () => {
-    const next = STALE_ORDER_TABLE_COLUMNS.map((c) => c.key);
-    setStaleVisibleColumns(next);
-    persistStaleVisibleColumns(next);
-  };
-
-  const handleDownloadStalePdf = async () => {
+  const download = async (kind) => {
+    const file = FILES[kind];
+    const failed = `Could not make the ${file.name} file`;
+    setBusy(kind);
     try {
-      setStalePdfLoading(true);
-      const blob = await downloadStaleOrdersPdf(staleHours);
-      if (blob && typeof blob.type === "string" && blob.type.includes("json")) {
-        const text = await blob.text();
-        let msg = "Could not generate stale orders PDF";
+      const blob = await file.get(hours);
+      if (!(blob instanceof Blob)) throw new Error(failed);
+      if (blob.type.includes("json")) {
+        let message = failed;
         try {
-          const j = JSON.parse(text);
-          if (j?.message) msg = j.message;
+          message = JSON.parse(await blob.text())?.message || failed;
         } catch {
-          /* ignore */
+          /* keep the general message */
         }
-        throw new Error(msg);
-      }
-      if (!(blob instanceof Blob)) {
-        toast.error("Could not generate stale orders PDF");
-        return;
+        throw new Error(message);
       }
       const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `stale-orders-${staleHours}h.pdf`;
-      a.click();
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `stale-orders-${hours}h.${file.ending}`;
+      link.click();
       URL.revokeObjectURL(url);
-      toast.success("Stale orders PDF downloaded");
+      toast.success(`${file.name} downloaded`);
     } catch (err) {
-      toast.error(getBackendErrorMessages(err, "Could not download stale orders PDF")[0]);
+      toast.error(getBackendErrorMessages(err, failed)[0]);
     } finally {
-      setStalePdfLoading(false);
+      setBusy("");
     }
   };
 
-  const handleDownloadStaleExcel = async () => {
+  const sendEmail = async () => {
     try {
-      setStaleExcelLoading(true);
-      const blob = await downloadStaleOrdersExcel(staleHours);
-      if (blob && typeof blob.type === "string" && blob.type.includes("json")) {
-        const text = await blob.text();
-        let msg = "Could not generate stale orders Excel";
-        try {
-          const j = JSON.parse(text);
-          if (j?.message) msg = j.message;
-        } catch {
-          /* ignore */
-        }
-        throw new Error(msg);
-      }
-      if (!(blob instanceof Blob)) {
-        toast.error("Could not generate stale orders Excel");
-        return;
-      }
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `stale-orders-${staleHours}h.xlsx`;
-      a.click();
-      URL.revokeObjectURL(url);
-      toast.success("Stale orders Excel downloaded");
-    } catch (err) {
-      toast.error(getBackendErrorMessages(err, "Could not download stale orders Excel")[0]);
-    } finally {
-      setStaleExcelLoading(false);
-    }
-  };
-
-  const handleSendStaleAlertEmail = async () => {
-    try {
-      setStaleEmailLoading(true);
-      const res = await runStaleOrderAlertEmail(staleHours);
+      setBusy("email");
+      const res = await runStaleOrderAlertEmail(hours);
       const data = res?.data?.data ?? res?.data ?? res;
       if (data?.emailSent) {
         const count = data?.recipientCount ?? data?.recipients?.length ?? 0;
@@ -234,7 +125,7 @@ export default function StaleOrdersPage() {
             : `Stale order alert email sent to ${count || "all"} recipient(s)`,
         );
       } else if (data?.skippedReason === "no_stale_orders") {
-        toast.success("No stale orders — email not sent");
+        toast.success("No stale orders, so no email was sent");
       } else if (data?.skippedReason === "no_recipients") {
         toast.error("Set STALE_ORDER_ALERT_EMAIL_TO on the server (comma-separated emails)");
       } else {
@@ -243,303 +134,95 @@ export default function StaleOrdersPage() {
     } catch (err) {
       toast.error(getBackendErrorMessages(err, "Could not send stale order alert email")[0]);
     } finally {
-      setStaleEmailLoading(false);
+      setBusy("");
     }
-  };
-
-  const openOrder = (orderId) => {
-    if (!orderId) return;
-    navigate(`${ap("orders")}?open=${encodeURIComponent(orderId)}`);
   };
 
   return (
     <div className="text-stone-900">
-      <div className="mb-2 rounded-xl border border-warning/30 bg-warning/10 px-3 py-2 text-[12px] text-stone-800">
-        <p className="flex items-center gap-1.5 font-medium">
-          <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-warning" />
-          What counts as stale?
-        </p>
-        <p className="mt-0.5 text-stone-600">
-          Order lines still in <strong>CONFIRMED</strong> without moving to PROCESSING or shipped
-          within the threshold. Use PDF/Excel export or email for ops reports; open a row to fix it in
-          order details.
-        </p>
-      </div>
-
-      <div className="list-bar flex flex-wrap items-end gap-2">
-        <h1 className="mr-auto min-w-0 text-base font-bold tracking-tight sm:text-lg">
-          Stale orders
-        </h1>
-        <div>
-          <label className="mb-1 block text-[12px] font-semibold uppercase tracking-wide text-stone-500">
-            Threshold
-          </label>
-          <select
-            value={staleHours}
-            onChange={(e) => setStaleHours(parseInt(e.target.value, 10) || 24)}
-            className={`${staleInputClass} w-auto min-w-[5rem]`}
-          >
-            <option value={24}>24h</option>
-            <option value={48}>48h</option>
-            <option value={72}>72h</option>
-          </select>
-        </div>
-        <div className="relative min-w-[140px] flex-1 max-w-xs">
-          <label className="mb-1 block text-[12px] font-semibold uppercase tracking-wide text-stone-500">
-            Search
-          </label>
-          <Search className="pointer-events-none absolute left-2.5 top-[1.65rem] h-3.5 w-3.5 text-stone-400" />
-          <input
-            type="search"
-            value={staleSearch}
-            onChange={(e) => setStaleSearch(e.target.value)}
-            placeholder="Order ID, SKU, customer…"
-            className={`${staleInputClass} pl-8`}
-          />
-        </div>
-        <div className="relative flex flex-wrap items-end gap-1.5">
-          <button
-            type="button"
-            onClick={() => setStaleColumnsOpen((o) => !o)}
-            className={staleBtnOutline}
-            aria-expanded={staleColumnsOpen}
-          >
-            <Columns3 className="h-3.5 w-3.5" />
-            Columns
-            <span className="rounded-full bg-warning/15 px-1 py-0.5 text-[12px] font-semibold text-warning">
-              {staleActiveColumns.length}
-            </span>
-            <ChevronDown
-              className={`h-3 w-3 transition-transform ${staleColumnsOpen ? "rotate-180" : ""}`}
-            />
-          </button>
-          {staleColumnsOpen && (
-            <div className="absolute right-0 top-full z-30 mt-1 w-[min(100vw-2rem,20rem)] rounded-xl border border-border bg-white p-2.5 shadow-lg">
-              <p className="mb-1.5 text-[12px] font-semibold text-stone-700">Visible columns</p>
-              <div className="max-h-44 space-y-1 overflow-y-auto">
-                {STALE_ORDER_TABLE_COLUMNS.map((col) => {
-                  const checked = staleVisibleColumns.includes(col.key);
-                  const locked = !!col.alwaysVisible;
-                  return (
-                    <label
+      <ListBar
+        title={`Stale orders, confirmed for more than ${hours} hours`}
+        search={{
+          value: search,
+          placeholder: "Search order, SKU, customer or phone",
+          live: true,
+          onSearch: (text) => {
+            setSearch(text);
+            setPage(1);
+          },
+        }}
+        fields={[{ key: "hours", label: "Waiting longer than", type: "select", value: String(hours), none: "24", options: HOURS, wide: true }]}
+        onApply={(values) => {
+          setHours(Number(values.hours) || 24);
+          setPage(1);
+        }}
+      >
+        <ColumnPicker choice={choice} />
+        <Select className="w-32" value="" disabled={Boolean(busy) || loading} onChange={(event) => download(event.target.value)} aria-label="Download">
+          <option value="" hidden>{FILES[busy] ? "Preparing…" : "Download"}</option>
+          <option value="pdf">PDF</option>
+          <option value="excel">Excel</option>
+        </Select>
+        <BarButton icon={Mail} onClick={sendEmail} disabled={Boolean(busy) || loading} title="Email this list as a PDF to the people set up for it">
+          {busy === "email" ? "Sending…" : "Email report"}
+        </BarButton>
+        <BarButton icon={RefreshCw} onClick={load} disabled={loading} aria-label="Refresh" title="Refresh" />
+      </ListBar>
+      <ListError>{error}</ListError>
+      {matched.cut ? (
+        <p className="text-[12px] text-stone-600">Showing the first {rows.length} of {matched.total}. The download has all of them.</p>
+      ) : null}
+      <div className={tableScrollShell}>
+        <table className="w-full min-w-[880px] text-left text-[12px]">
+          <thead className={tableHeadClass}>
+            <tr>
+              {choice.active.map((col) => <th key={col.key} className={`${thClass} whitespace-nowrap ${col.headerClass || ""}`}>{col.label}</th>)}
+              <th className={`${thClass} w-20 text-right`}>Actions</th>
+            </tr>
+          </thead>
+          <tbody className={`divide-y divide-border/60 ${loading ? "opacity-60" : ""}`}>
+            {!shown.length ? (
+              <TableMessage columns={choice.active.length + 1} loading={loading}>{search ? "No order matches." : "No stale orders."}</TableMessage>
+            ) : (
+              shown.slice((page - 1) * limit, page * limit).map((row, index) => (
+                <tr key={`${row.orderId}-${row.sku}-${index}`}>
+                  {choice.active.map((col) => (
+                    <td
                       key={col.key}
-                      className={`flex items-center gap-2 rounded px-1.5 py-1 text-[12px] ${
-                        locked
-                          ? "cursor-not-allowed opacity-60"
-                          : "cursor-pointer hover:bg-brand-50/40"
-                      }`}
+                      className={col.cellClass || ""}
+                      title={col.key === "sku" || col.key === "customerName" ? String(col.render(row) ?? "") : undefined}
                     >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        disabled={locked}
-                        onChange={() => toggleStaleColumn(col.key)}
-                        className="rounded border-border accent-brand-600"
-                      />
-                      {col.label}
-                    </label>
-                  );
-                })}
-              </div>
-              <div className="mt-2 flex gap-2 border-t border-border pt-2">
-                <button
-                  type="button"
-                  onClick={selectAllStaleColumns}
-                  className="text-[12px] font-medium text-brand-600 hover:text-brand-800"
-                >
-                  Show all
-                </button>
-                <button
-                  type="button"
-                  onClick={resetStaleColumns}
-                  className="text-[12px] font-medium text-stone-600 hover:text-stone-800"
-                >
-                  Reset default
-                </button>
-              </div>
-            </div>
-          )}
-          <button
-            type="button"
-            disabled={staleLoading}
-            onClick={() => fetchStaleOrdersList(staleHours)}
-            className={staleBtnOutline}
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${staleLoading ? "animate-spin" : ""}`} />
-            Refresh
-          </button>
-          <button
-            type="button"
-            disabled={stalePdfLoading || staleExcelLoading || staleLoading}
-            onClick={handleDownloadStalePdf}
-            className={staleBtnOutline}
-          >
-            {stalePdfLoading ? (
-              <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <FileDown className="h-3.5 w-3.5" />
-            )}
-            PDF
-          </button>
-          <button
-            type="button"
-            disabled={stalePdfLoading || staleExcelLoading || staleLoading}
-            onClick={handleDownloadStaleExcel}
-            className={staleBtnOutline}
-          >
-            {staleExcelLoading ? (
-              <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <FileDown className="h-3.5 w-3.5" />
-            )}
-            Excel
-          </button>
-          <button
-            type="button"
-            disabled={staleEmailLoading || staleLoading}
-            onClick={handleSendStaleAlertEmail}
-            className={staleBtnWarning}
-            title="Sends PDF to all STALE_ORDER_ALERT_EMAIL_TO addresses (comma-separated on server)"
-          >
-            {staleEmailLoading ? (
-              <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Mail className="h-3.5 w-3.5" />
-            )}
-            Email report
-          </button>
-        </div>
-      </div>
-
-      <p className="mb-2 text-[12px] text-stone-500">
-        {staleLoading ? (
-          "Loading…"
-        ) : (
-          <>
-            <span className="font-medium text-stone-800">{staleMeta.totalMatched}</span> line(s)
-            matched
-            {staleMeta.truncated ? " · list capped — use PDF/Excel for full export" : ""}
-            {staleSearch.trim() ? ` · ${filteredStaleOrders.length} after search` : ""}
-            {!staleLoading && filteredStaleOrders.length > 0
-              ? ` · page ${stalePage}/${staleTotalPages}`
-              : ""}
-          </>
-        )}
-      </p>
-
-      {staleLoading ? (
-        <div className="list-empty flex flex-col items-center justify-center gap-2 py-16 text-stone-500">
-          <RefreshCw className="h-6 w-6 animate-spin text-brand-600" />
-          <p className="text-[12px]">Loading stale orders…</p>
-        </div>
-      ) : filteredStaleOrders.length === 0 ? (
-        <div className="list-empty flex flex-col items-center justify-center py-16 text-stone-500">
-          <CheckCircle className="mb-2 h-8 w-8 text-success" />
-          <p className="text-sm font-medium text-stone-700">No stale orders</p>
-          <p className="mt-1 text-[12px]">
-            {staleSearch.trim()
-              ? "No matches for your search"
-              : `All clear for ${staleHours}+ hour threshold`}
-          </p>
-        </div>
-      ) : (
-        <>
-          <div className={tableScrollShell}>
-            <table className="w-full min-w-[880px] border-collapse text-left text-[12px]">
-              <thead className="sticky top-0 z-10 border-b border-border bg-canvas-muted">
-                <tr>
-                  <th className="w-8 px-2 py-1.5 text-[12px] font-semibold uppercase tracking-wide text-stone-500">
-                    #
-                  </th>
-                  {staleActiveColumns.map((col) => (
-                    <th
-                      key={col.key}
-                      className={`whitespace-nowrap px-2 py-1.5 text-[12px] font-semibold uppercase tracking-wide text-stone-500 ${col.headerClass || ""}`}
-                    >
-                      {col.label}
-                    </th>
+                      {col.render(row)}
+                    </td>
                   ))}
-                  <th className="px-2 py-1.5 text-right text-[12px] font-semibold uppercase tracking-wide text-stone-500">
-                    Action
-                  </th>
+                  <td>
+                    <RowActions>
+                      <IconAction
+                        icon={ExternalLink}
+                        label="Open order"
+                        disabled={!row.orderId}
+                        onClick={() => navigate(`${ap("orders")}?open=${encodeURIComponent(row.orderId)}`)}
+                      />
+                    </RowActions>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {paginatedStaleRows.map((row, idx) => (
-                  <tr
-                    key={`${row.orderId}-${row.sku}-${idx}`}
-                    className="border-t border-border/80 transition-colors hover:bg-brand-50/30"
-                  >
-                    <td className="px-2 py-1.5 text-[12px] text-stone-400">
-                      {(stalePage - 1) * STALE_PAGE_SIZE + idx + 1}
-                    </td>
-                    {staleActiveColumns.map((col) => (
-                      <td
-                        key={col.key}
-                        className={`px-2 py-1 text-[12px] ${col.cellClass || ""}`}
-                        title={
-                          col.key === "sku" || col.key === "customerName"
-                            ? String(col.render(row) ?? "")
-                            : undefined
-                        }
-                      >
-                        {col.render(row)}
-                      </td>
-                    ))}
-                    <td className="whitespace-nowrap px-2 py-1 text-right">
-                      <button
-                        type="button"
-                        onClick={() => openOrder(row.orderId)}
-                        className="rounded px-1 py-0.5 text-[12px] font-semibold text-brand-600 hover:bg-brand-50"
-                      >
-                        Open
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="list-foot flex flex-wrap items-center justify-between gap-2 text-[12px] text-stone-600">
-            <span>
-              Showing{" "}
-              <span className="font-medium text-stone-800">
-                {filteredStaleOrders.length === 0
-                  ? 0
-                  : (stalePage - 1) * STALE_PAGE_SIZE + 1}
-              </span>
-              –
-              <span className="font-medium text-stone-800">
-                {Math.min(stalePage * STALE_PAGE_SIZE, filteredStaleOrders.length)}
-              </span>{" "}
-              of <span className="font-medium text-stone-800">{filteredStaleOrders.length}</span>
-            </span>
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                disabled={stalePage <= 1}
-                onClick={() => setStalePage((p) => Math.max(1, p - 1))}
-                className={staleBtnOutline}
-              >
-                <ChevronLeft className="h-3 w-3" />
-                Prev
-              </button>
-              <span className="rounded-lg bg-canvas-muted px-2 py-1 tabular-nums">
-                {stalePage} / {staleTotalPages}
-              </span>
-              <button
-                type="button"
-                disabled={stalePage >= staleTotalPages}
-                onClick={() => setStalePage((p) => p + 1)}
-                className={staleBtnOutline}
-              >
-                Next
-                <ChevronRight className="h-3 w-3" />
-              </button>
-            </div>
-          </div>
-        </>
-      )}
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+      <PageBar
+        page={page}
+        limit={limit}
+        total={shown.length}
+        loading={loading}
+        noun="order lines"
+        onPage={setPage}
+        onLimit={(n) => {
+          setLimit(n);
+          setPage(1);
+        }}
+      />
     </div>
   );
 }

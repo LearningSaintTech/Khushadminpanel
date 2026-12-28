@@ -35,6 +35,9 @@ export const getEarningsCommissions = (params = {}) => {
   });
 };
 
+/** How many payouts and commissions stand in each status. */
+export const getEarningsCounts = () => apiConnector("GET", `${BASE}/counts`);
+
 export const getEarningsPayouts = (params = {}) =>
   loggedEarningsCall("list payouts", "GET", `${BASE}/payouts`, () =>
     apiConnector("GET", `${BASE}/payouts`, null, {}, params),

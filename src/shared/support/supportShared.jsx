@@ -72,19 +72,11 @@ export const STAFF_SETTABLE_STATUSES = TICKET_STATUSES.filter((s) => s !== "BOT"
 
 export const CHANNELS = ["WEB", "APP", "WHATSAPP", "EMAIL", "CONTACT_FORM"];
 
-const CHANNEL_STYLES = {
-  WEB: "bg-stone-100 text-stone-700",
-  APP: "bg-blue-50 text-blue-700",
-  WHATSAPP: "bg-emerald-50 text-emerald-700",
-  EMAIL: "bg-amber-50 text-amber-800",
-  CONTACT_FORM: "bg-pink-50 text-pink-700",
-};
-
 export function ChannelBadge({ channel }) {
   const c = String(channel || "WEB").toUpperCase();
   return (
-    <span className={`inline-flex rounded-full px-2 py-0.5 text-[12px] font-semibold ${CHANNEL_STYLES[c] || CHANNEL_STYLES.WEB}`}>
-      {c === "CONTACT_FORM" ? "Contact form" : c.charAt(0) + c.slice(1).toLowerCase()}
+    <span className="inline-flex rounded-full bg-stone-100 px-2 py-0.5 text-[12px] font-semibold whitespace-nowrap text-stone-700">
+      {c === "CONTACT_FORM" ? "Contact form" : c === "WHATSAPP" ? "WhatsApp" : c.charAt(0) + c.slice(1).toLowerCase()}
     </span>
   );
 }

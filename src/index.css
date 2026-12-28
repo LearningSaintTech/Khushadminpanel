@@ -6,8 +6,8 @@
 }
 
 
-/* MealJi console design on Khush's black and white, with one accent colour per area
-   (see [data-section] below). */
+/* MealJi console design in Khush's black and grey, the same on every page. Colour is kept for
+   meaning: success, warning, danger and info. */
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
@@ -125,6 +125,10 @@
     font-size: 13px;
     line-height: 1.5;
   }
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--color-brand-600);
+  }
   :focus-visible {
     outline: 2px solid var(--color-brand-500);
     outline-offset: 2px;
@@ -154,151 +158,7 @@
     scrollbar-color: var(--color-line-strong) transparent;
   }
 }
-/* Each area of the console has its own colour. Black (brand-600) stays the main button colour
-   everywhere; the lighter and darker steps carry the area's colour into headings, links and tabs.
-   Policies and Staff keep the neutral greys. */
-[data-section="overview"] {
-  --color-brand-50: #eff6ff;
-  --color-brand-100: #dbeafe;
-  --color-brand-200: #bfdbfe;
-  --color-brand-300: #93c5fd;
-  --color-brand-400: #60a5fa;
-  --color-brand-500: #3b82f6;
-  --color-brand-700: #1d4ed8;
-  --color-brand-800: #1e40af;
-}
-[data-section="orders"] {
-  --color-brand-50: #fff7ed;
-  --color-brand-100: #ffedd5;
-  --color-brand-200: #fed7aa;
-  --color-brand-300: #fdba74;
-  --color-brand-400: #fb923c;
-  --color-brand-500: #f97316;
-  --color-brand-700: #c2410c;
-  --color-brand-800: #9a3412;
-}
-[data-section="returns"] {
-  --color-brand-50: #fff1f2;
-  --color-brand-100: #ffe4e6;
-  --color-brand-200: #fecdd3;
-  --color-brand-300: #fda4af;
-  --color-brand-400: #fb7185;
-  --color-brand-500: #f43f5e;
-  --color-brand-700: #be123c;
-  --color-brand-800: #9f1239;
-}
-[data-section="support"] {
-  --color-brand-50: #eef2ff;
-  --color-brand-100: #e0e7ff;
-  --color-brand-200: #c7d2fe;
-  --color-brand-300: #a5b4fc;
-  --color-brand-400: #818cf8;
-  --color-brand-500: #6366f1;
-  --color-brand-700: #4338ca;
-  --color-brand-800: #3730a3;
-}
-[data-section="products"] {
-  --color-brand-50: #f0fdfa;
-  --color-brand-100: #ccfbf1;
-  --color-brand-200: #99f6e4;
-  --color-brand-300: #5eead4;
-  --color-brand-400: #2dd4bf;
-  --color-brand-500: #14b8a6;
-  --color-brand-700: #0f766e;
-  --color-brand-800: #115e59;
-}
-[data-section="customers"] {
-  --color-brand-50: #ecfeff;
-  --color-brand-100: #cffafe;
-  --color-brand-200: #a5f3fc;
-  --color-brand-300: #67e8f9;
-  --color-brand-400: #22d3ee;
-  --color-brand-500: #06b6d4;
-  --color-brand-700: #0e7490;
-  --color-brand-800: #155e75;
-}
-[data-section="stock"] {
-  --color-brand-50: #f7fee7;
-  --color-brand-100: #ecfccb;
-  --color-brand-200: #d9f99d;
-  --color-brand-300: #bef264;
-  --color-brand-400: #a3e635;
-  --color-brand-500: #84cc16;
-  --color-brand-700: #4d7c0f;
-  --color-brand-800: #3f6212;
-}
-[data-section="designers"] {
-  --color-brand-50: #fdf4ff;
-  --color-brand-100: #fae8ff;
-  --color-brand-200: #f5d0fe;
-  --color-brand-300: #f0abfc;
-  --color-brand-400: #e879f9;
-  --color-brand-500: #d946ef;
-  --color-brand-700: #a21caf;
-  --color-brand-800: #86198f;
-}
-[data-section="marketing"] {
-  --color-brand-50: #f5f3ff;
-  --color-brand-100: #ede9fe;
-  --color-brand-200: #ddd6fe;
-  --color-brand-300: #c4b5fd;
-  --color-brand-400: #a78bfa;
-  --color-brand-500: #8b5cf6;
-  --color-brand-700: #6d28d9;
-  --color-brand-800: #5b21b6;
-}
-[data-section="messages"] {
-  --color-brand-50: #f0f9ff;
-  --color-brand-100: #e0f2fe;
-  --color-brand-200: #bae6fd;
-  --color-brand-300: #7dd3fc;
-  --color-brand-400: #38bdf8;
-  --color-brand-500: #0ea5e9;
-  --color-brand-700: #0369a1;
-  --color-brand-800: #075985;
-}
-[data-section="money"] {
-  --color-brand-50: #fffbeb;
-  --color-brand-100: #fef3c7;
-  --color-brand-200: #fde68a;
-  --color-brand-300: #fcd34d;
-  --color-brand-400: #fbbf24;
-  --color-brand-500: #f59e0b;
-  --color-brand-700: #b45309;
-  --color-brand-800: #92400e;
-}
-[data-section="earnings"] {
-  --color-brand-50: #ecfdf5;
-  --color-brand-100: #d1fae5;
-  --color-brand-200: #a7f3d0;
-  --color-brand-300: #6ee7b7;
-  --color-brand-400: #34d399;
-  --color-brand-500: #10b981;
-  --color-brand-700: #047857;
-  --color-brand-800: #065f46;
-}
-[data-section="community"] {
-  --color-brand-50: #fdf2f8;
-  --color-brand-100: #fce7f3;
-  --color-brand-200: #fbcfe8;
-  --color-brand-300: #f9a8d4;
-  --color-brand-400: #f472b6;
-  --color-brand-500: #ec4899;
-  --color-brand-700: #be185d;
-  --color-brand-800: #9d174d;
-}
-[data-section="policies"],
-[data-section="staff"] {
-  --color-brand-50: #f3f3f3;
-  --color-brand-100: #e8e8e8;
-  --color-brand-200: #d4d4d4;
-  --color-brand-300: #a8a8a8;
-  --color-brand-400: #737373;
-  --color-brand-500: #404040;
-  --color-brand-700: #2b2b2b;
-  --color-brand-800: #1f1f1f;
-}
-/* Links and icons marked brand-600 follow the area's colour; only solid buttons stay black. */
+/* Links and icons are a step softer than the solid black buttons. */
 [data-section] .text-brand-600 {
   color: var(--color-brand-700);
 }

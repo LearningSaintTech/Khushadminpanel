@@ -8,7 +8,6 @@ const COUPON_API = {
   GET_SINGLE: "/coupons/getSingle",        // /coupon/getSingle/:id
   // DELETE: "/coupons/delete",               // if exists
     TOGGLE_STATUS: "/coupons/toggleActiveStatus",
-     ANALYTICS: "/coupons/analytics", 
 };
 
 // ✅ Create Coupon
@@ -56,14 +55,6 @@ export const toggleCouponStatus = (id) => {
   return apiConnector("PATCH", `${COUPON_API.TOGGLE_STATUS}/${id}`);
 };
 
-// ✅ Get Coupon Analytics (global or single coupon if couponId passed)
-export const getCouponAnalytics = (couponId) => {
-  let url = COUPON_API.ANALYTICS;
-  if (couponId) {
-    url += `?couponId=${encodeURIComponent(couponId)}`;
-  }
-  return apiConnector("GET", url);
-};
 // ✅ Delete Coupon (if API exists)
 // export const deleteCoupon = (id) => {
 //   return apiConnector("DELETE", `/coupon/delete/${id}`);

@@ -170,22 +170,11 @@ export function Badge({ tone = "neutral", dot = false, className = "", children 
   );
 }
 
-const avatarTones = [
-  "bg-brand-100 text-brand-800",
-  "bg-info-50 text-info-700",
-  "bg-success-50 text-success-700",
-  "bg-warning-50 text-warning-700",
-  "bg-[#f3e8ff] text-[#7e22ce]",
-  "bg-[#fce7f3] text-[#be185d]",
-];
-
 export function Avatar({ name = "", size = 32, className = "" }) {
   const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() || "").join("") || "?";
-  let hash = 0;
-  for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
   return (
     <span
-      className={cx("inline-grid shrink-0 place-items-center rounded-full font-semibold", avatarTones[hash % avatarTones.length], className)}
+      className={cx("inline-grid shrink-0 place-items-center rounded-full font-semibold bg-brand-100 text-brand-800", className)}
       style={{ width: size, height: size, fontSize: Math.max(10, Math.round(size * 0.38)) }}
       aria-hidden="true"
     >

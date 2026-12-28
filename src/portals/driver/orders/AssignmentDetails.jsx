@@ -19,6 +19,7 @@ import {
 import { getGoogleMapsEmbedKey } from "../../../shared/api/apiConfig.js";
 import { getSafeMapsHref, getSafeTelHref } from "../../../shared/lib/safeUrl.js";
 import { isExchangeAssignment, isExchangePickup } from "./assignmentHelpers";
+import { anyErrorText } from "../../../shared/api/errorText";
 
 /** How often to look whether the customer has paid while the QR code is shown. */
 const PAYMENT_CHECK_MS = 4000;
@@ -81,7 +82,7 @@ export default function AssignmentDetails() {
         }
       } catch (err) {
         if (!cancelled) {
-          setError(typeof err === "string" ? err : "Failed to load");
+          setError(anyErrorText(err, "Failed to load"));
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -142,7 +143,7 @@ export default function AssignmentDetails() {
         return;
       }
     } catch (err) {
-      setError(typeof err === "string" ? err : "Action failed");
+      setError(anyErrorText(err, "Action failed"));
     } finally {
       setActionLoading(false);
     }
@@ -519,7 +520,7 @@ export default function AssignmentDetails() {
                       setQrImageBase64(data.imageBase64 || null);
                       setShowQr(true);
                     } catch (err) {
-                      setError(typeof err === "string" ? err : "Failed to load QR");
+                      setError(anyErrorText(err, "Failed to load QR"));
                     } finally {
                       setActionLoading(false);
                     }

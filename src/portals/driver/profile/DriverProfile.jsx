@@ -7,6 +7,7 @@ import { Avatar, ErrorState } from "../../../shared/ui/ui";
 import { DriverPage, bigButton, bigButtonLight } from "../layout/DriverPage";
 import { driverGetProfile, driverLogout } from "../driverApi";
 import { logout } from "../../../shared/store/globalSlice";
+import { anyErrorText } from "../../../shared/api/errorText";
 
 export default function ProfileScreen() {
   const navigate = useNavigate();
@@ -26,7 +27,7 @@ export default function ProfileScreen() {
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(typeof err === "string" ? err : "Failed to load profile");
+          setError(anyErrorText(err, "Failed to load profile"));
         }
       })
       .finally(() => {

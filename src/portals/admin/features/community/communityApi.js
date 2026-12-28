@@ -132,6 +132,10 @@ export const deleteAdminCommunityComment = (id, body = {}) =>
 export const listAdminCommunityUsers = (params = {}) =>
   apiConnector("GET", `${ADMIN}/users`, null, {}, params);
 
+/** Name cards for up to 50 people: { userId: card }. */
+export const getAdminCommunityUserCards = (ids) =>
+  apiConnector("GET", `${ADMIN}/users/cards`, null, {}, { ids: ids.join(",") });
+
 export const getAdminCommunityUser = (userId) =>
   apiConnector("GET", `${ADMIN}/users/${userId}`);
 

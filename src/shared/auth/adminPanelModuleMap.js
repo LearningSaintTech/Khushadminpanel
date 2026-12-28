@@ -68,7 +68,6 @@ const ROUTE_MODULE_RULES = [
   { pattern: /^orders(?:\/|$)/, modules: ["order"] },
   { pattern: /^exchange-orders(?:\/|$)/, modules: ["order", "exchangeUser"] },
   { pattern: /^return-orders(?:\/|$)/, modules: ["order"] },
-  { pattern: /^status(?:\/|$)/, modules: ["policies"] },
   { pattern: /^influencer(?:\/|$)/, modules: ["influencer", "coupons"] },
   { pattern: /^driver(?:\/|$)/, modules: ["delivery-agent"] },
   { pattern: /^designer(?:\/|$)/, modules: ["designer"] },

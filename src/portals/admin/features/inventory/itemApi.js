@@ -53,6 +53,10 @@ export const searchItems = async (query = {}) => {
   }
 };
 
+/** Sold out for shoppers until switched back; the stock itself is not touched. PATCH /items/stop-selling/:itemId */
+export const setStopSelling = (itemId, stopSelling) =>
+  apiConnector('PATCH', `/items/stop-selling/${itemId}`, { stopSelling });
+
 /**
  * Get items belonging to a specific subcategory with pagination and search
  * Endpoint: GET /items/get/subcategory/:subcategoryId

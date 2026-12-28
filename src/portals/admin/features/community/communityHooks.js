@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import { useAdminPanelBasePath } from "../../../../shared/context/AdminPanelBasePathContext";
-import { getAdminCommunityUser } from "./communityApi";
+import { getAdminCommunityUserCards } from "./communityApi";
 import { apiMessage, unwrapCommunityData } from "./communityShared";
 
 /** Builds a link inside the panel the person is in (admin, subadmin, …). */
@@ -113,24 +113,12 @@ export function usePeople(ids) {
     const missing = key ? key.split(",").filter((id) => !asked.current.has(id)) : [];
     if (!missing.length) return;
     missing.forEach((id) => asked.current.add(id));
-    (async () => {
-      let refused = false;
-      for (let i = 0; i < missing.length; i += 4) {
-        const found = await Promise.all(
-          missing.slice(i, i + 4).map(async (id) => {
-            if (refused) return [id, null];
-            try {
-              return [id, unwrapCommunityData(await getAdminCommunityUser(id))?.user || null];
-            } catch (err) {
-              // Someone without Community access sees ids, and is not asked again for every row.
-              if (err?.status === 403) refused = true;
-              return [id, null];
-            }
-          }),
-        );
-        setPeople((prev) => ({ ...prev, ...Object.fromEntries(found) }));
-      }
-    })();
+    for (let i = 0; i < missing.length; i += 50) {
+      const part = missing.slice(i, i + 50);
+      // When it fails (no Community access, for example) the rows show the ids.
+      getAdminCommunityUserCards(part).then(unwrapCommunityData, () => ({})).then((cards) =>
+        setPeople((prev) => ({ ...prev, ...Object.fromEntries(part.map((id) => [id, cards?.[id] || null])) })));
+    }
   }, [key]);
 
   return people;

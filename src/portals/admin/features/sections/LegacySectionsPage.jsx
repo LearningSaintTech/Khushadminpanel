@@ -253,7 +253,7 @@ const Section = () => {
                         </div>
                       </td>
                       <td className="hidden lg:table-cell px-3 py-3">
-                        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">
+                        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-brand-100 text-brand-800">
                           {section.type || "—"}
                         </span>
                       </td>
@@ -266,7 +266,7 @@ const Section = () => {
                         ) : "—"}
                       </td>
                       <td className="hidden md:table-cell px-3 py-3 text-center">
-                        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-purple-100 text-purple-800">
+                        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-brand-100 text-brand-800">
                           {section.products?.length || 0}
                         </span>
                       </td>
@@ -306,7 +306,7 @@ const Section = () => {
                               e.stopPropagation();
                               openDetailModal(section);
                             }}
-                            className="p-2 text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                            className="p-2 text-gray-600 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition-colors"
                             title="View details"
                           >
                             <Eye size={18} />
@@ -354,11 +354,11 @@ const Section = () => {
                         {section.title || "—"}
                       </h3>
                       <div className="flex flex-wrap gap-2 mt-2">
-                        <span className="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">
+                        <span className="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold bg-brand-100 text-brand-800">
                           {section.type || "—"}
                         </span>
                         {section.products?.length > 0 && (
-                          <span className="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold bg-purple-100 text-purple-800">
+                          <span className="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold bg-brand-100 text-brand-800">
                             {section.products.length} products
                           </span>
                         )}
@@ -407,7 +407,7 @@ const Section = () => {
                   <div className="flex justify-end gap-3 pt-3 border-t border-gray-100">
                     <button
                       onClick={() => openDetailModal(section)}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-gray-700 hover:text-indigo-700 hover:bg-indigo-50 rounded-lg border border-gray-300"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-gray-700 hover:text-brand-700 hover:bg-brand-50 rounded-lg border border-gray-300"
                     >
                       <Eye size={16} />
                       View

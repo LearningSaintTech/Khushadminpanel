@@ -6,6 +6,7 @@ import { setToken, setRole } from "../../../shared/store/globalSlice";
 import { OtpScreen } from "../../../shared/auth/otp/OtpScreen";
 import { useOtpInput } from "../../../shared/auth/otp/useOtpInput";
 import { SignInAgain } from "../../../shared/auth/AuthCard";
+import { anyErrorText } from "../../../shared/api/errorText";
 
 export default function Otp() {
   const navigate = useNavigate();
@@ -63,7 +64,7 @@ export default function Otp() {
       code.clearCode();
       code.restartTimer();
     } catch (err) {
-      setError(typeof err === "string" ? err : "Failed to resend OTP");
+      setError(anyErrorText(err, "Failed to resend OTP"));
     }
   };
 

@@ -13,6 +13,7 @@ const defaultConfig = {
   minimumOrderAmount: 1,
   minimumWalletRecharge: 2,
   referralRewardAmount: 150,
+  referredRewardAmount: 0,
   referralExpiryDays: 45,
   conditions: [
     {
@@ -36,6 +37,7 @@ function normalizeConfig(data) {
     minimumOrderAmount: data.minimumOrderAmount ?? defaultConfig.minimumOrderAmount,
     minimumWalletRecharge: data.minimumWalletRecharge ?? defaultConfig.minimumWalletRecharge,
     referralRewardAmount: data.referralRewardAmount ?? defaultConfig.referralRewardAmount,
+    referredRewardAmount: data.referredRewardAmount ?? defaultConfig.referredRewardAmount,
     referralExpiryDays: data.referralExpiryDays ?? defaultConfig.referralExpiryDays,
     conditions: Array.isArray(data.conditions) && data.conditions.length > 0
       ? data.conditions
@@ -115,6 +117,7 @@ export default function ReferralConfig() {
         minimumOrderAmount: Number(config.minimumOrderAmount),
         minimumWalletRecharge: Number(config.minimumWalletRecharge),
         referralRewardAmount: Number(config.referralRewardAmount),
+        referredRewardAmount: Number(config.referredRewardAmount),
         referralExpiryDays: Number(config.referralExpiryDays),
         conditions: (config.conditions || []).map((item) => ({
           key: item.key,
@@ -192,12 +195,22 @@ export default function ReferralConfig() {
 
         <FormSection title="Reward rules" hint="Amounts and expiry for refer & earn.">
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            <Field label="Reward amount (₹)">
+            <Field label="Reward for the person who invites (₹)">
               <input
                 type="number"
                 name="referralRewardAmount"
                 min={0}
                 value={config.referralRewardAmount}
+                onChange={handleChange}
+                className={fieldClass}
+              />
+            </Field>
+            <Field label="Reward for the invited friend (₹, 0 = none)">
+              <input
+                type="number"
+                name="referredRewardAmount"
+                min={0}
+                value={config.referredRewardAmount}
                 onChange={handleChange}
                 className={fieldClass}
               />

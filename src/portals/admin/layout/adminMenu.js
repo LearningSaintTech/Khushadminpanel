@@ -10,7 +10,7 @@ import {
  * a module shows when at least one of its tabs does.
  * `name` is the page's full name where the tab label alone is unclear (search, favourites).
  * `also` lists other addresses that belong to the tab, so it stays highlighted there.
- * `section` picks the colour (see [data-section] in index.css).
+ * `section` names the area; every area looks the same (black and grey, see index.css).
  */
 const ADMIN_MENU = [
   {
@@ -31,7 +31,7 @@ const ADMIN_MENU = [
         icon: Activity,
         section: "overview",
         tabs: [
-          { to: "analytics/overview", label: "Overview", name: "Analytics overview", also: ["coupon-analytics"], keywords: "sales numbers report revenue" },
+          { to: "analytics/overview", label: "Overview", name: "Analytics overview", keywords: "sales numbers report revenue" },
           { to: "analytics/percentages", label: "Percentages", name: "All percentages", keywords: "rate percent return conversion usual" },
           { to: "analytics/funnel", label: "Sales funnel", keywords: "conversion cart checkout drop" },
           { to: "analytics/traffic", label: "Traffic", keywords: "visits visitors source search bounce" },

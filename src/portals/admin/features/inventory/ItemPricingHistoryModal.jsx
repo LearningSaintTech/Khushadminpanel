@@ -220,7 +220,7 @@ function PricingAuditPanel({ audit, auditError, auditLoading }) {
                 <span className="tabular-nums">{money(designer.discountPrice)}</span>
               </div>
               {designer.catalogUpdateStatus === "pending" ? (
-                <div className="text-[12px] font-medium text-violet-700">
+                <div className="text-[12px] font-medium text-brand-700">
                   Pending catalog sync
                 </div>
               ) : null}
@@ -440,7 +440,7 @@ export default function ItemPricingHistoryModal({
                         <td className="py-2.5 pr-3 text-[12px] text-stone-700 align-top max-w-[160px]">
                           <span className="font-medium">{formatSource(row)}</span>
                           {isDesigner ? (
-                            <span className="mt-0.5 block text-[12px] text-violet-700">
+                            <span className="mt-0.5 block text-[12px] text-brand-700">
                               Designer inventory
                             </span>
                           ) : null}

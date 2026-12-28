@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { getInfluencers } from "./influencersApi";
-import { getInfluencerCoupons } from "./influencerCouponsApi";
+import { getInfluencerCouponCounts } from "./influencerCouponsApi";
 import { alertDanger, pageToolbar, tableScrollShell, inputClass } from "../../../../shared/lib/classNames";
 import { Search, ChevronRight, Loader2, Ticket } from "lucide-react";
 import { PagerButtons } from "../../../../shared/ui/PagerButtons";
@@ -60,36 +60,10 @@ const InfluencerCouponList = () => {
 
   useEffect(() => {
     let cancelled = false;
-    const run = async () => {
-      const ids = influencers.map((i) => i?._id).filter(Boolean);
-      if (ids.length === 0) {
-        setCouponCounts({});
-        return;
-      }
-      try {
-        const results = await Promise.all(
-          ids.map(async (influencerId) => {
-            try {
-              const res = await getInfluencerCoupons(influencerId, 1, 1);
-              const payload = res?.data?.data ?? res?.data ?? {};
-              const totalFromRes =
-                payload?.total ??
-                payload?.pagination?.total ??
-                payload?.pagination?.totalItems ??
-                (Array.isArray(payload?.coupons) ? payload.coupons.length : 0) ??
-                0;
-              return [influencerId, Number(totalFromRes) || 0];
-            } catch {
-              return [influencerId, 0];
-            }
-          }),
-        );
-        if (!cancelled) setCouponCounts(Object.fromEntries(results));
-      } catch {
-        // ignore
-      }
-    };
-    run();
+    const ids = influencers.map((i) => i?._id).filter(Boolean);
+    if (ids.length) {
+      getInfluencerCouponCounts(ids).then((res) => !cancelled && setCouponCounts(res?.data || {}), () => {});
+    }
     return () => {
       cancelled = true;
     };

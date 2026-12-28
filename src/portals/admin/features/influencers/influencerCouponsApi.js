@@ -11,6 +11,7 @@ const INFLUENCER_COUPON_API = {
 
   // Fetch
   GET_ALL: "/admin/panels/influencer/coupon/all",
+  COUNTS: "/admin/panels/influencer/coupon/counts",
 
   // Analytics
   COUPON_ANALYTICS: "/admin/panels/influencer/coupon/analytics",
@@ -55,6 +56,10 @@ export const detachCouponFromInfluencer = (
 // ==========================================
 // GET ALL COUPONS OF AN INFLUENCER
 // ==========================================
+
+/** How many coupons each influencer has: { influencerId: count }. */
+export const getInfluencerCouponCounts = (influencerIds) =>
+  apiConnector("GET", INFLUENCER_COUPON_API.COUNTS, null, {}, { influencerIds: influencerIds.join(",") });
 
 export const getInfluencerCoupons = (
   influencerId,

@@ -265,13 +265,14 @@ export default function Reviews() {
     };
   }, [query]);
 
-  const loadStats = useCallback(async (id) => {
-    const value = await getReviewStats(id).then((res) => (res?.success ? res.data : null), () => null);
-    setStats((prev) => ({ ...prev, [id]: value }));
+  const loadStats = useCallback(async (...ids) => {
+    const found = await getReviewStats(ids).then((res) => (res?.success ? res.data : {}), () => ({}));
+    setStats((prev) => ({ ...prev, ...Object.fromEntries(ids.map((id) => [id, found[id] || null])) }));
   }, []);
 
   useEffect(() => {
-    rows.map(idOf).filter(Boolean).forEach(loadStats);
+    const ids = rows.map(idOf).filter(Boolean);
+    if (ids.length) loadStats(...ids);
   }, [rows, loadStats]);
 
   const openId = idOf(open);

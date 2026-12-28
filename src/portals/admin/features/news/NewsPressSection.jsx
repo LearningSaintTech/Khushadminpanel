@@ -4,12 +4,12 @@ import { getActiveNews } from "./newsApi";
 
 function getLinkIcon(url = "") {
   const lower = url.toLowerCase();
-  if (lower.includes("instagram.com")) return <Instagram size={14} className="text-pink-600 shrink-0" />;
+  if (lower.includes("instagram.com")) return <Instagram size={14} className="text-brand-600 shrink-0" />;
   if (lower.includes("youtube.com") || lower.includes("youtu.be")) return <Youtube size={14} className="text-red-600 shrink-0" />;
-  if (lower.includes("twitter.com") || lower.includes("x.com")) return <Twitter size={14} className="text-sky-500 shrink-0" />;
-  if (lower.includes("linkedin.com")) return <Linkedin size={14} className="text-blue-600 shrink-0" />;
-  if (lower.includes("facebook.com")) return <Facebook size={14} className="text-blue-700 shrink-0" />;
-  if (lower.includes(".mp4") || lower.includes("video")) return <Video size={14} className="text-purple-600 shrink-0" />;
+  if (lower.includes("twitter.com") || lower.includes("x.com")) return <Twitter size={14} className="text-brand-500 shrink-0" />;
+  if (lower.includes("linkedin.com")) return <Linkedin size={14} className="text-brand-600 shrink-0" />;
+  if (lower.includes("facebook.com")) return <Facebook size={14} className="text-brand-700 shrink-0" />;
+  if (lower.includes(".mp4") || lower.includes("video")) return <Video size={14} className="text-brand-600 shrink-0" />;
   return <Globe size={14} className="text-stone-400 shrink-0" />;
 }
 

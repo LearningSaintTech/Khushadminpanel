@@ -44,15 +44,11 @@ const WarehouseForm = lazy(() => import("../../portals/admin/features/warehouses
 const Showsubcategory = lazy(() => import("../../portals/admin/features/inventory/SubcategoriesPage"));
 const ShowItems = lazy(() => import("../../portals/admin/features/inventory/ItemsPage"));
 const InfluencerCoupons = lazy(() => import("../../portals/admin/features/influencers/InfluencerCouponsPage"));
-const InfluencerCouponsForm = lazy(() => import("../../portals/admin/features/influencers/InfluencerCouponForm"));
 const AnalyticsPage = lazy(() => import("../../portals/admin/features/analytics/AnalyticsPage"));
 const EventLogPage = lazy(() => import("../../portals/admin/features/analytics/EventLogPage"));
-const CouponAnalyticsDetail = lazy(() => import("../../portals/admin/features/coupons/CouponAnalyticsDetail"));
 const InfluencerCouponManage = lazy(() => import("../../portals/admin/features/influencers/InfluencerCouponManagePage"));
 const ExchangeForm = lazy(() => import("../../portals/admin/features/policies/ExchangeReasonForm"));
 const Exchanges = lazy(() => import("../../portals/admin/features/policies/ExchangeReasonsPage"));
-const Status = lazy(() => import("../../portals/admin/features/order-statuses/StatusesPage"));
-const StatusPage = lazy(() => import("../../portals/admin/features/order-statuses/StatusForm"));
 const Orders = lazy(() => import("../../portals/admin/features/orders/pages/OrdersListPage.jsx"));
 const StaleOrdersPage = lazy(() => import("../../portals/admin/features/orders/pages/StaleOrdersPage.jsx"));
 const ExchangeOrders = lazy(() => import("../../portals/admin/features/orders/pages/ExchangeOrdersPage.jsx"));
@@ -206,7 +202,7 @@ export const adminPanelChildRoutes = [
   )),
   <Route key="analytics-events" path="analytics/events" element={<EventLogPage />} />,
   <Route key="coupon-an" path="coupon-analytics" element={<Navigate to="../analytics/marketing" replace />} />,
-  <Route key="coupon-an-d" path="coupon-analytics/:id" element={<CouponAnalyticsDetail />} />,
+  <Route key="coupon-an-d" path="coupon-analytics/:id" element={<Navigate to="../coupons" replace />} />,
   <Route key="cart" path="cart-charges" element={<CartChargesPage />} />,
   <Route key="cart-cr" path="cart-charges/create" element={<CartChargeForm />} />,
   <Route key="cart-ed" path="cart-charges/edit/:id" element={<CartChargeForm />} />,
@@ -247,9 +243,7 @@ export const adminPanelChildRoutes = [
   <Route key="subadm-ed" path="subadmin/edit/:id" element={<SubAdminForm />} />,
   <Route key="subadm-ma" path="subadmin/module-access" element={<ModuleAccessPage />} />,
   <Route key="subadm-uma" path="subadmin/:id/module-access" element={<SubadminUserModuleAccessPage />} />,
-  <Route key="status" path="status" element={<Status />} />,
-  <Route key="status-cr" path="status/create" element={<StatusPage />} />,
-  <Route key="status-ed" path="status/edit/:id" element={<StatusPage />} />,
+  <Route key="status" path="status/*" element={<Navigate to="../orders" replace />} />,
   <Route key="inf" path="influencer" element={<Influencer />} />,
   <Route key="inf-cr" path="influencer/create" element={<InfluencerForm />} />,
   <Route key="inf-ed" path="influencer/edit/:id" element={<InfluencerForm />} />,
@@ -273,8 +267,7 @@ export const adminPanelChildRoutes = [
   <Route key="wh-ed" path="warehouse/edit/:id" element={<WarehouseForm />} />,
   <Route key="stocks" path="stocks" element={<Stockmanagement />} />,
   <Route key="inf-cp" path="influencer/coupons" element={<InfluencerCoupons />} />,
-  <Route key="inf-cp-cr" path="influencer/coupons/create" element={<InfluencerCouponsForm />} />,
-  <Route key="inf-cp-ed" path="influencer/coupons/edit/:id" element={<InfluencerCouponsForm />} />,
+  <Route key="inf-cp-ed" path="influencer/coupons/*" element={<Navigate to="../influencer/coupons" replace />} />,
   <Route key="inf-cp-m" path="influencer/:id/coupons" element={<InfluencerCouponManage />} />,
   <Route key="rev" path="reviews" element={<Reviews />} />,
   <Route key="ref" path="referral" element={<Navigate to="money-features/refer-earn" replace />} />,

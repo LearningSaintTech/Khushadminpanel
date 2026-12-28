@@ -1802,6 +1802,7 @@ const ORDER_LIST_TABLE_COLUMNS = [
   { key: "payment", label: "Payment", defaultVisible: true },
   { key: "status", label: "Status", defaultVisible: true },
   { key: "courier", label: "Courier", defaultVisible: true },
+  { key: "deliveredAt", label: "Delivered on", defaultVisible: true, addedLater: true },
   { key: "info", label: "Store gallery", defaultVisible: false },
   { key: "email", label: "Email", defaultVisible: false },
   { key: "notes", label: "Notes", defaultVisible: false },
@@ -1825,6 +1826,7 @@ const ITEM_LIST_TABLE_COLUMNS = [
   { key: "payment", label: "Payment", defaultVisible: true },
   { key: "status", label: "Status", defaultVisible: true },
   { key: "delivery", label: "Delivery", defaultVisible: true },
+  { key: "deliveredAt", label: "Delivered on", defaultVisible: true, addedLater: true },
   { key: "shiprocket", label: "Courier", defaultVisible: false },
   { key: "info", label: "Store gallery", defaultVisible: false },
   { key: "productId", label: "Catalog product ID", defaultVisible: false },
@@ -1939,6 +1941,13 @@ function loadVisibleColumnsFromStorage(storageKey, columns) {
     // Pin always-visible columns in their defined order at the front of the table.
     const always = columns.filter((c) => c.alwaysVisible).map((c) => c.key);
     keys = [...always, ...keys.filter((k) => !always.includes(k))];
+    // A new column shows once for people who chose their columns before it existed; hiding it then sticks.
+    for (const { key } of columns.filter((c) => c.addedLater)) {
+      const seenKey = `${storageKey}:seen:${key}`;
+      if (localStorage.getItem(seenKey)) continue;
+      localStorage.setItem(seenKey, "1");
+      if (!keys.includes(key)) keys.push(key);
+    }
     return keys.length ? keys : fallback;
   } catch {
     return fallback;
@@ -4003,6 +4012,7 @@ const buildStatusPayload = (
   shippingProvider,
   selfShippingMode = null,
   externalSelfShipping = null,
+  blitzshipzVendorCode = null,
 ) => {
   const payload = { status: newStatus };
   if (
@@ -4017,6 +4027,9 @@ const buildStatusPayload = (
       if (mode === "EXTERNAL" && externalSelfShipping) {
         appendExternalSelfShippingToPayload(payload, externalSelfShipping);
       }
+    }
+    if (shippingProvider === "BLITZSHIPZ" && blitzshipzVendorCode) {
+      payload.blitzshipzVendorCode = blitzshipzVendorCode;
     }
   }
   return payload;
@@ -4334,7 +4347,7 @@ function ShadowfaxDetails({ sfx, compact }) {
         {sfx.trackingUrl ? (
           <SafeExternalLink
             href={sfx.trackingUrl}
-            className="inline-flex max-w-full items-center gap-0.5 truncate font-mono text-[12px] text-orange-700 hover:underline"
+            className="inline-flex max-w-full items-center gap-0.5 truncate font-mono text-[12px] text-brand-700 hover:underline"
             title={sfx.awb || "Track"}
           >
             <ExternalLink size={9} className="shrink-0" aria-hidden />
@@ -4364,7 +4377,7 @@ function ShadowfaxDetails({ sfx, compact }) {
           {sfx.trackingUrl ? (
             <SafeExternalLink
               href={sfx.trackingUrl}
-              className="inline-flex items-center gap-1 text-orange-700 hover:underline"
+              className="inline-flex items-center gap-1 text-brand-700 hover:underline"
             >
               {sfx.awb}
               <ExternalLink size={12} />
@@ -5964,6 +5977,23 @@ const Orders = ({
     returnOnly,
   ]);
 
+  // The download holds the ticked rows; with nothing ticked, every row on this page.
+  const exportOrderIds = useMemo(
+    () =>
+      listSelectedOrderIds.length
+        ? listSelectedOrderIds
+        : (orders || []).map((o) => String(o?.orderId || "")).filter(Boolean),
+    [listSelectedOrderIds, orders],
+  );
+  const exportItemKeys = useMemo(
+    () =>
+      listSelectedItemKeys.length
+        ? listSelectedItemKeys
+        : (orderItems || []).map((r) => `${String(r?.orderId || "")}__${String(r?.itemId || "")}`),
+    [listSelectedItemKeys, orderItems],
+  );
+  const exportCount = viewMode === VIEW_ORDER ? exportOrderIds.length : exportItemKeys.length;
+
   const buildManufacturingExportBody = useCallback(() => {
     const searchVal =
       viewMode === VIEW_ORDER
@@ -5974,11 +6004,11 @@ const Orders = ({
 
     const selectedOrderIds =
       viewMode === VIEW_ORDER
-        ? [...new Set(listSelectedOrderIds.map(String).filter(Boolean))]
+        ? [...new Set(exportOrderIds.map(String).filter(Boolean))]
         : [];
     const selectedItems =
       viewMode === VIEW_ITEM
-        ? listSelectedItemKeys
+        ? exportItemKeys
             .map((key) => {
               const sep = String(key).indexOf("__");
               if (sep <= 0) return null;
@@ -6033,8 +6063,8 @@ const Orders = ({
     shippingProviderFilter,
     exchangeOnly,
     returnOnly,
-    listSelectedOrderIds,
-    listSelectedItemKeys,
+    exportOrderIds,
+    exportItemKeys,
   ]);
 
   const manufacturingExportFilenameBase = useCallback(() => {
@@ -6042,7 +6072,7 @@ const Orders = ({
       (viewMode === VIEW_ORDER && listSelectedOrderIds.length > 0) ||
       (viewMode === VIEW_ITEM && listSelectedItemKeys.length > 0);
     const nameParts = [
-      hasSelection ? "selected" : null,
+      hasSelection ? "selected" : "page",
       viewMode === VIEW_ORDER && lineConsistencyFilter
         ? lineConsistencyFilter
         : "all",
@@ -6059,107 +6089,51 @@ const Orders = ({
     listSelectedItemKeys.length,
   ]);
 
-  const handleDownloadManufacturingPdf = async () => {
-    const hasSelection =
-      (viewMode === VIEW_ORDER && listSelectedOrderIds.length > 0) ||
-      (viewMode === VIEW_ITEM && listSelectedItemKeys.length > 0);
-    if (!hasSelection) {
-      toast.error(
-        viewMode === VIEW_ITEM
-          ? "Select one or more items (checkboxes) before exporting the PDF."
-          : "Select one or more orders (checkboxes) before exporting the PDF.",
-      );
+  const downloadManufacturingSheet = async ({ label, extension, request, setLoading }) => {
+    if (!exportCount) {
+      toast.error("There is nothing in the list to download.");
       return;
     }
     try {
-      setManufacturingPdfLoading(true);
-      const blob = await downloadManufacturingSheetPdf(buildManufacturingExportBody());
+      setLoading(true);
+      const blob = await request(buildManufacturingExportBody());
       if (blob && typeof blob.type === "string" && blob.type.includes("json")) {
-        const text = await blob.text();
-        let msg = "Could not generate manufacturing PDF";
-        try {
-          const j = JSON.parse(text);
-          if (j?.message) msg = j.message;
-        } catch {
-          /* ignore */
-        }
-        throw new Error(msg);
+        const reply = await blob.text().then(JSON.parse).catch(() => null);
+        throw new Error(reply?.message || `Could not generate manufacturing ${label}`);
       }
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `${manufacturingExportFilenameBase()}.pdf`;
+      a.download = `${manufacturingExportFilenameBase()}.${extension}`;
       document.body.appendChild(a);
       a.click();
       a.remove();
       window.URL.revokeObjectURL(url);
-      toast.success(
-        `Manufacturing PDF downloaded (${
-          viewMode === VIEW_ORDER
-            ? listSelectedOrderIds.length
-            : listSelectedItemKeys.length
-        } selected)`,
-      );
+      const noun = viewMode === VIEW_ORDER ? "order" : "item";
+      toast.success(`Manufacturing ${label} downloaded (${exportCount} ${noun}${exportCount === 1 ? "" : "s"})`);
     } catch (err) {
       console.error(err);
-      toast.error(
-        getBackendErrorMessages(err, "Could not generate manufacturing PDF"),
-      );
+      toast.error(getBackendErrorMessages(err, `Could not generate manufacturing ${label}`));
     } finally {
-      setManufacturingPdfLoading(false);
+      setLoading(false);
     }
   };
 
-  const handleDownloadManufacturingExcel = async () => {
-    const hasSelection =
-      (viewMode === VIEW_ORDER && listSelectedOrderIds.length > 0) ||
-      (viewMode === VIEW_ITEM && listSelectedItemKeys.length > 0);
-    if (!hasSelection) {
-      toast.error(
-        viewMode === VIEW_ITEM
-          ? "Select one or more items (checkboxes) before exporting Excel."
-          : "Select one or more orders (checkboxes) before exporting Excel.",
-      );
-      return;
-    }
-    try {
-      setManufacturingExcelLoading(true);
-      const blob = await downloadManufacturingSheetExcel(buildManufacturingExportBody());
-      if (blob && typeof blob.type === "string" && blob.type.includes("json")) {
-        const text = await blob.text();
-        let msg = "Could not generate manufacturing Excel";
-        try {
-          const j = JSON.parse(text);
-          if (j?.message) msg = j.message;
-        } catch {
-          /* ignore */
-        }
-        throw new Error(msg);
-      }
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${manufacturingExportFilenameBase()}.xlsx`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.URL.revokeObjectURL(url);
-      toast.success(
-        `Manufacturing Excel downloaded (${
-          viewMode === VIEW_ORDER
-            ? listSelectedOrderIds.length
-            : listSelectedItemKeys.length
-        } selected)`,
-      );
-    } catch (err) {
-      console.error(err);
-      toast.error(
-        getBackendErrorMessages(err, "Could not generate manufacturing Excel"),
-      );
-    } finally {
-      setManufacturingExcelLoading(false);
-    }
-  };
+  const handleDownloadManufacturingPdf = () =>
+    downloadManufacturingSheet({
+      label: "PDF",
+      extension: "pdf",
+      request: downloadManufacturingSheetPdf,
+      setLoading: setManufacturingPdfLoading,
+    });
+
+  const handleDownloadManufacturingExcel = () =>
+    downloadManufacturingSheet({
+      label: "Excel",
+      extension: "xlsx",
+      request: downloadManufacturingSheetExcel,
+      setLoading: setManufacturingExcelLoading,
+    });
 
   const orderListActiveColumns = useMemo(
     () =>
@@ -6803,7 +6777,8 @@ const Orders = ({
     const failures = extractManifestFailures(apiRes, extras);
     for (const row of failures) {
       toast.error(
-        `Carrier manifest failed${row.sku ? ` (${row.sku})` : ""}: ${row.error || "Unknown error"}. Item reverted to CONFIRMED.`,
+        `Not booked${row.orderId ? `, order ${row.orderId}` : ""}${row.sku ? ` (${row.sku})` : ""}: ${String(row.error || "Unknown error").replace(/\.$/, "")}. The item is back to Confirmed.`,
+        { duration: 10000 },
       );
     }
     return failures;
@@ -6814,6 +6789,7 @@ const Orders = ({
     shippingProvider = null,
     selfShippingMode = null,
     externalSelfShipping = null,
+    blitzshipzVendorCode = null,
   ) => {
     if (!canEditOrders) {
       toast.error("View-only access — you cannot change order status.", {
@@ -6875,6 +6851,9 @@ const Orders = ({
           if (selfShippingMode === "EXTERNAL" && externalSelfShipping) {
             appendExternalSelfShippingToPayload(body, externalSelfShipping);
           }
+        }
+        if (shippingProvider === "BLITZSHIPZ" && blitzshipzVendorCode) {
+          body.blitzshipzVendorCode = blitzshipzVendorCode;
         }
       }
       const res = await updateWholeOrderStatus(selectedOrder.orderId, body);
@@ -6993,6 +6972,7 @@ const Orders = ({
     shippingProvider = null,
     selfShippingMode = null,
     externalSelfShipping = null,
+    blitzshipzVendorCode = null,
   ) => {
     if (!canEditOrders) {
       toast.error("View-only access — you cannot change order status.", {
@@ -7006,6 +6986,7 @@ const Orders = ({
     setUpdatingBulk(true);
     setOrderError(null);
     const bulkFallbackEntries = [];
+    let notBooked = 0;
     try {
       // Delhivery: selected lines of this order go in ONE package (one AWB), not one per line
       const delhiveryBulk =
@@ -7095,6 +7076,7 @@ const Orders = ({
             shippingProvider,
             selfShippingMode,
             externalSelfShipping,
+            blitzshipzVendorCode,
           ),
         );
         bulkFallbackEntries.push(
@@ -7105,18 +7087,20 @@ const Orders = ({
             deliveryPincode: selectedOrder?.address?.pincode,
           }),
         );
-        showManifestFailuresIfNeeded(res, {
+        notBooked += showManifestFailuresIfNeeded(res, {
           orderId: selectedOrder.orderId,
           itemId: String(itemId),
           sku: currentItem?.sku,
-        });
+        }).length;
       }
       if (bulkFallbackEntries.length) {
         setShippingFallbackModal(bulkFallbackEntries);
       }
-      toast.success(
-        `${selectedItemIds.length} item(s) updated to ${bulkStatusValue}.`,
-      );
+      if (selectedItemIds.length > notBooked) {
+        toast.success(
+          `${selectedItemIds.length - notBooked} item(s) updated to ${bulkStatusValue}.`,
+        );
+      }
       if (EXCHANGE_STATUSES_REQUIRE_DRIVER.includes(bulkStatusValue)) {
         if (
           window.confirm(
@@ -7234,6 +7218,8 @@ const Orders = ({
       selectedShippingProvider === "SELF_SHIPPING" && selectedSelfShippingMode === "EXTERNAL"
         ? externalSelfShipForm
         : null;
+    const blitzshipzCourier =
+      selectedShippingProvider === "BLITZSHIPZ" ? selectedBlitzshipzCourier || null : null;
     if (externalDetails) {
       const validationError = validateExternalSelfShipForm(externalDetails, { requireAll: true });
       if (validationError) {
@@ -7256,8 +7242,7 @@ const Orders = ({
             externalSelfShipping: externalDetails,
             skipProviderPrompt: true,
             sku: pending.sku || null,
-            blitzshipzVendorCode:
-              selectedShippingProvider === "BLITZSHIPZ" ? selectedBlitzshipzCourier || null : null,
+            blitzshipzVendorCode: blitzshipzCourier,
           },
         );
       } else if (pending.kind === "bulk") {
@@ -7266,6 +7251,7 @@ const Orders = ({
           selectedShippingProvider,
           selectedShippingProvider === "SELF_SHIPPING" ? selectedSelfShippingMode : null,
           externalDetails,
+          blitzshipzCourier,
         );
       } else if (pending.kind === "whole") {
         await runWholeOrderStatusUpdate(
@@ -7273,6 +7259,7 @@ const Orders = ({
           selectedShippingProvider,
           selectedShippingProvider === "SELF_SHIPPING" ? selectedSelfShippingMode : null,
           externalDetails,
+          blitzshipzCourier,
         );
       } else if (pending.kind === "listOrders") {
         const ids = pending.orderIds || [];
@@ -7295,10 +7282,14 @@ const Orders = ({
                   appendExternalSelfShippingToPayload(body, externalDetails);
                 }
               }
+              if (blitzshipzCourier) body.blitzshipzVendorCode = blitzshipzCourier;
               return updateWholeOrderStatus(orderId, body);
             }),
           );
           const failed = results.filter((r) => r.status === "rejected");
+          const notBooked = results.filter(
+            (r, index) => r.status === "fulfilled" && showManifestFailuresIfNeeded(r.value, { orderId: ids[index] }).length,
+          ).length;
           const listFallbackEntries = results
             .filter((r) => r.status === "fulfilled")
             .flatMap((r) => extractShippingFallbackEntries(r.value, { orderId: null }));
@@ -7310,8 +7301,8 @@ const Orders = ({
           setListSelectedOrderIds((prev) => prev.filter((id) => !done.has(String(id))));
           if (failed.length) {
             toast.error(`${failed.length}/${ids.length} failed to update.`);
-          } else {
-            toast.success(`Updated ${ids.length} order(s) to PROCESSING.`);
+          } else if (ids.length > notBooked) {
+            toast.success(`Updated ${ids.length - notBooked} order(s) to PROCESSING.`);
           }
           fetchOrders();
         } finally {
@@ -7340,13 +7331,20 @@ const Orders = ({
                   appendExternalSelfShippingToPayload(body, externalDetails);
                 }
               }
-              if (selectedShippingProvider === "BLITZSHIPZ" && selectedBlitzshipzCourier) {
-                body.blitzshipzVendorCode = selectedBlitzshipzCourier;
-              }
+              if (blitzshipzCourier) body.blitzshipzVendorCode = blitzshipzCourier;
               if (t.sku) body.sku = t.sku;
               return updateOrderItemStatus(t.orderId, t.itemId, body);
             });
           const failed = results.filter((r) => r.status === "rejected");
+          const notBooked = results.filter(
+            (r, index) =>
+              r.status === "fulfilled" &&
+              showManifestFailuresIfNeeded(r.value, {
+                orderId: targets[index]?.orderId,
+                itemId: targets[index]?.itemId,
+                sku: targets[index]?.sku,
+              }).length,
+          ).length;
           const listItemFallbackEntries = results
             .filter((r) => r.status === "fulfilled")
             .flatMap((r, idx) =>
@@ -7366,7 +7364,9 @@ const Orders = ({
           if (failed.length) {
             toast.error(`${failed.length}/${targets.length} failed to update.`);
           } else {
-            toast.success(`Updated ${targets.length} item(s) to PROCESSING.`);
+            if (targets.length > notBooked) {
+              toast.success(`Updated ${targets.length - notBooked} item(s) to PROCESSING.`);
+            }
             // The open panel may hold the old order, and its Ship button would book a second parcel.
             if (pending.shipOrderId) setPanel(null);
           }
@@ -8546,6 +8546,13 @@ const Orders = ({
       }
       case "city":
         return order.address?.city || "—";
+      case "deliveredAt":
+        if (!order.items?.some((item) => item?.deliveredAt)) return "—";
+        return (
+          <OrderListLineStack order={order} {...lineStackFilterProps}>
+            {(item) => formatManufacturingModalDate(item?.deliveredAt)}
+          </OrderListLineStack>
+        );
       default:
         return "—";
     }
@@ -8863,6 +8870,8 @@ const Orders = ({
         return row.address?.pincode || "—";
       case "city":
         return row.address?.city || "—";
+      case "deliveredAt":
+        return formatManufacturingModalDate(item.deliveredAt);
       case "storeLink":
         return <TableStoreLink itemId={itemId} itemLike={item} />;
       case "status":
@@ -9507,6 +9516,7 @@ const Orders = ({
                   />
                   <DownloadMenu
                     selected={listSelectedCount}
+                    count={exportCount}
                     noun={isOrderView ? "order" : "item"}
                     busy={manufacturingPdfLoading || manufacturingExcelLoading}
                     onPdf={handleDownloadManufacturingPdf}
@@ -12500,8 +12510,8 @@ const Orders = ({
                         ? opt.value === "DELHIVERY"
                           ? "border-emerald-400 bg-emerald-50"
                           : opt.value === "SELF_SHIPPING"
-                            ? "border-violet-400 bg-violet-50"
-                            : "border-sky-400 bg-sky-50"
+                            ? "border-brand-400 bg-brand-50"
+                            : "border-brand-400 bg-brand-50"
                         : "border-gray-200 hover:bg-gray-50"
                     }`}
                   >
@@ -12515,10 +12525,9 @@ const Orders = ({
                     <span className="text-sm font-medium text-gray-900">{opt.label}</span>
                   </label>
                 ))}
-                {selectedShippingProvider === "BLITZSHIPZ" &&
-                  (pendingStatusUpdate?.kind === "single" || pendingStatusUpdate?.kind === "listItems") && (
-                  <div className="rounded-lg border border-sky-200 bg-sky-50/60 px-4 py-3 space-y-2">
-                    <label className="block text-xs font-semibold text-sky-900 uppercase tracking-wide">
+                {selectedShippingProvider === "BLITZSHIPZ" && (
+                  <div className="rounded-lg border border-brand-200 bg-brand-50/60 px-4 py-3 space-y-2">
+                    <label className="block text-xs font-semibold text-brand-900 uppercase tracking-wide">
                       BlitzShipz courier
                     </label>
                     <select
@@ -12553,8 +12562,8 @@ const Orders = ({
                   </button>
                 ) : null}
                 {selectedShippingProvider === "SELF_SHIPPING" && (
-                  <div className="rounded-lg border border-violet-200 bg-violet-50/60 px-4 py-3 space-y-3">
-                    <p className="text-xs font-semibold text-violet-900 uppercase tracking-wide">
+                  <div className="rounded-lg border border-brand-200 bg-brand-50/60 px-4 py-3 space-y-3">
+                    <p className="text-xs font-semibold text-brand-900 uppercase tracking-wide">
                       Self shipping type
                     </p>
                     {SELF_SHIPPING_MODE_OPTIONS.map((opt) => (
@@ -12578,8 +12587,8 @@ const Orders = ({
                       </label>
                     ))}
                     {selectedSelfShippingMode === "EXTERNAL" ? (
-                      <div className="mt-2 space-y-3 rounded-lg border border-violet-300 bg-white px-3 py-3">
-                        <p className="text-xs font-medium text-violet-900">
+                      <div className="mt-2 space-y-3 rounded-lg border border-brand-300 bg-white px-3 py-3">
+                        <p className="text-xs font-medium text-brand-900">
                           External courier details
                         </p>
                         <label className="block text-xs font-medium text-gray-700">
@@ -12642,12 +12651,12 @@ const Orders = ({
                             placeholder="Internal notes (optional)"
                           />
                         </label>
-                        <p className="text-[12px] text-violet-800">
+                        <p className="text-[12px] text-brand-800">
                           Courier partner and AWB or tracking URL are required. Details are saved when you confirm.
                         </p>
                       </div>
                     ) : (
-                      <p className="text-[12px] text-violet-800">
+                      <p className="text-[12px] text-brand-800">
                         Internal uses Khush labels and in-house logistics.
                       </p>
                     )}

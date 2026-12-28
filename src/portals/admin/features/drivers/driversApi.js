@@ -86,6 +86,6 @@ export const getDeliveryAgentDeliveryHistory = (id, page = 1, limit = 20) => {
   });
   return apiConnector(
     "GET",
-    `${deliveryAgentEndpoints.GET_DELIVERY_AGENT_BY_ID}/${id}/delivery-history?${queryParams.toString()}`
+    `/admin/orders/driver/${id}/deliveries?${queryParams.toString()}`
   );
 };

@@ -558,10 +558,10 @@ const SectionForm = () => {
                   <button
                     type="button"
                     onClick={() => setIsCategoryAccordionOpen(!isCategoryAccordionOpen)}
-                    className="w-full px-6 py-4 flex items-center justify-between bg-gradient-to-r from-blue-50 to-indigo-50 hover:from-blue-100 hover:to-indigo-100"
+                    className="w-full px-6 py-4 flex items-center justify-between bg-gradient-to-r from-brand-50 to-brand-50 hover:from-brand-100 hover:to-brand-100"
                   >
                     <div className="flex items-center gap-3">
-                      <Tag className="h-5 w-5 text-blue-600" />
+                      <Tag className="h-5 w-5 text-brand-600" />
                       <div className="text-left">
                         <h3 className="text-base font-bold">
                           Categories <span className="text-red-600">*</span>
@@ -590,7 +590,7 @@ const SectionForm = () => {
                                   : categories.map((c) => c._id)
                               )
                             }
-                            className="text-xs font-semibold text-blue-600 hover:text-blue-800 px-3 py-1.5 bg-blue-50 rounded"
+                            className="text-xs font-semibold text-brand-600 hover:text-brand-800 px-3 py-1.5 bg-brand-50 rounded"
                           >
                             {categoryIds.length === categories.length ? "Deselect All" : "Select All"}
                           </button>
@@ -673,7 +673,7 @@ const SectionForm = () => {
                   <button
                     type="button"
                     onClick={() => setIsSubcategoryAccordionOpen(!isSubcategoryAccordionOpen)}
-                    className="w-full px-6 py-4 flex items-center justify-between bg-gradient-to-r from-indigo-50 to-blue-50"
+                    className="w-full px-6 py-4 flex items-center justify-between bg-gradient-to-r from-brand-50 to-brand-50"
                   >
                     <div className="text-left">
                       <h3 className="text-base font-bold">Subcategories (Optional)</h3>
@@ -707,13 +707,13 @@ const SectionForm = () => {
                                   onClick={() => setActiveSubcatTab(catId)}
                                   className={`px-4 py-2 rounded-t-lg text-sm font-medium whitespace-nowrap transition-colors ${
                                     isActive
-                                      ? "bg-indigo-100 text-indigo-800 border border-b-0 border-indigo-300"
+                                      ? "bg-brand-100 text-brand-800 border border-b-0 border-brand-300"
                                       : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                                   }`}
                                 >
                                   {cat?.name || cat?.title || "Category"}
                                   {count > 0 && (
-                                    <span className="ml-1.5 text-xs bg-indigo-500 text-white px-1.5 py-0.5 rounded-full">
+                                    <span className="ml-1.5 text-xs bg-brand-500 text-white px-1.5 py-0.5 rounded-full">
                                       {count}
                                     </span>
                                   )}
@@ -760,10 +760,10 @@ const SectionForm = () => {
                 <button
                   type="button"
                   onClick={() => setIsProductAccordionOpen(!isProductAccordionOpen)}
-                  className="w-full px-6 py-4 flex items-center justify-between bg-gradient-to-r from-purple-50 to-pink-50 hover:from-purple-100 hover:to-pink-100"
+                  className="w-full px-6 py-4 flex items-center justify-between bg-gradient-to-r from-brand-50 to-brand-50 hover:from-brand-100 hover:to-brand-100"
                 >
                   <div className="flex items-center gap-3">
-                    <Package className="h-5 w-5 text-purple-600" />
+                    <Package className="h-5 w-5 text-brand-600" />
                     <div className="text-left">
                       <h3 className="text-base font-bold">
                         Products {type === "MANUAL" ? <span className="text-red-600">*</span> : "(optional)"}
@@ -788,7 +788,7 @@ const SectionForm = () => {
                               productIds.length === products.length ? [] : products.map((p) => p._id)
                             )
                           }
-                          className="text-xs font-semibold text-purple-600 hover:text-purple-800 px-3 py-1.5 bg-purple-50 rounded"
+                          className="text-xs font-semibold text-brand-600 hover:text-brand-800 px-3 py-1.5 bg-brand-50 rounded"
                         >
                           {productIds.length === products.length ? "Deselect All" : "Select All"}
                         </button>
@@ -865,7 +865,7 @@ const SectionForm = () => {
                       <div className="mt-6 pt-5 border-t">
                         <div className="flex items-center justify-between mb-3">
                           <p className="text-sm font-semibold flex items-center gap-2">
-                            <Package size={16} className="text-purple-600" />
+                            <Package size={16} className="text-brand-600" />
                             Currently selected products ({productIds.length})
                           </p>
                           {productIds.length > 1 && (
@@ -1046,10 +1046,10 @@ const SectionForm = () => {
                 <button
                   type="button"
                   onClick={() => setIsNavigationAccordionOpen(!isNavigationAccordionOpen)}
-                  className="w-full px-6 py-4 flex items-center justify-between bg-gradient-to-r from-orange-50 to-amber-50 hover:from-orange-100 hover:to-amber-100"
+                  className="w-full px-6 py-4 flex items-center justify-between bg-gradient-to-r from-brand-50 to-amber-50 hover:from-brand-100 hover:to-amber-100"
                 >
                   <div className="flex items-center gap-3">
-                    <Link2 className="h-5 w-5 text-orange-600" />
+                    <Link2 className="h-5 w-5 text-brand-600" />
                     <div className="text-left">
                       <h3 className="text-base font-bold">Navigation Settings</h3>
                       <p className="text-xs text-gray-600 mt-0.5">Optional link / path</p>
@@ -1089,10 +1089,10 @@ const SectionForm = () => {
                 <button
                   type="button"
                   onClick={() => setIsBannerAccordionOpen(!isBannerAccordionOpen)}
-                  className="w-full px-6 py-4 flex items-center justify-between bg-gradient-to-r from-cyan-50 to-blue-50 hover:from-cyan-100 hover:to-blue-100"
+                  className="w-full px-6 py-4 flex items-center justify-between bg-gradient-to-r from-brand-50 to-brand-50 hover:from-brand-100 hover:to-brand-100"
                 >
                   <div className="flex items-center gap-3">
-                    <ImageIcon className="h-5 w-5 text-cyan-600" />
+                    <ImageIcon className="h-5 w-5 text-brand-600" />
                     <div className="text-left">
                       <h3 className="text-base font-bold">Banner Images</h3>
                       <p className="text-xs text-gray-600 mt-0.5">Desktop & Mobile (optional)</p>

@@ -109,8 +109,8 @@ export function OrdersFilterMenu({ count, applied, cleared, fields, options, cou
   );
 }
 
-/** One Download button for both manufacturing sheets; they hold the ticked rows only. */
-export function DownloadMenu({ selected, noun, busy, onPdf, onExcel }) {
+/** One Download button for both manufacturing sheets: the ticked rows, or the whole page when none are ticked. */
+export function DownloadMenu({ selected, count, noun, busy, onPdf, onExcel }) {
   const { open, setOpen, rootRef } = useMenu();
   const choose = (action) => () => {
     setOpen(false);
@@ -132,14 +132,18 @@ export function DownloadMenu({ selected, noun, busy, onPdf, onExcel }) {
       </button>
       {open ? (
         <div role="menu" aria-label="Download" className={`${menuBox} w-60 p-1.5`}>
-          <button type="button" role="menuitem" className={row} disabled={!selected} onClick={choose(onPdf)}>
+          <button type="button" role="menuitem" className={row} disabled={!count} onClick={choose(onPdf)}>
             Manufacturing PDF
           </button>
-          <button type="button" role="menuitem" className={row} disabled={!selected} onClick={choose(onExcel)}>
+          <button type="button" role="menuitem" className={row} disabled={!count} onClick={choose(onExcel)}>
             Manufacturing Excel
           </button>
           <p className="mt-1 border-t border-line px-3 pt-2 pb-1 text-[12px] text-muted">
-            {selected ? `For the ${selected} ticked ${noun}${selected === 1 ? "" : "s"}.` : `Tick the ${noun}s you want first.`}
+            {!count
+              ? "Nothing in the list to download."
+              : selected
+                ? `For the ${selected} ticked ${noun}${selected === 1 ? "" : "s"}.`
+                : `For all ${count} ${noun}s on this page. Tick some to download only those.`}
           </p>
         </div>
       ) : null}

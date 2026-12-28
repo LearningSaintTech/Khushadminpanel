@@ -155,8 +155,8 @@ function StoreCategoriesSummary({
   );
 
   return (
-    <div className="rounded-xl border border-teal-200 bg-teal-50/60 p-3">
-      <h3 className="mb-2 border-l-4 border-teal-600 pl-2 text-sm font-semibold text-teal-950">
+    <div className="rounded-xl border border-brand-200 bg-brand-50/60 p-3">
+      <h3 className="mb-2 border-l-4 border-brand-600 pl-2 text-sm font-semibold text-brand-950">
         Store categories (saved on designer — copied to catalog on publish)
       </h3>
       {labelsLoading ? (
@@ -164,7 +164,7 @@ function StoreCategoriesSummary({
       ) : null}
       <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
         <div className="sm:col-span-2 rounded-lg border border-white/80 bg-white/90 p-2">
-          <dt className="text-xs font-semibold uppercase tracking-wide text-teal-800">Primary</dt>
+          <dt className="text-xs font-semibold uppercase tracking-wide text-brand-800">Primary</dt>
           <dd className="mt-1 text-gray-900">
             {primaryCat ? catalogCategoryLabel(primaryCat) : designer.categoryId || "—"}
             <span className="text-gray-500"> → </span>
@@ -175,7 +175,7 @@ function StoreCategoriesSummary({
         </div>
         {grouped.length > 0 ? (
           <div className="sm:col-span-2 rounded-lg border border-white/80 bg-white/90 p-2">
-            <dt className="text-xs font-semibold uppercase tracking-wide text-teal-800">
+            <dt className="text-xs font-semibold uppercase tracking-wide text-brand-800">
               Secondary (cross-listing)
             </dt>
             <dd className="mt-1 space-y-2">
@@ -397,7 +397,7 @@ function DesignerSourceDetails({ d }) {
 
       <div className={detailBox}>
         <h3 className={`${sectionTitle} flex flex-wrap items-center gap-1.5`}>
-          <Video className="h-4 w-4 shrink-0 text-indigo-700" aria-hidden />
+          <Video className="h-4 w-4 shrink-0 text-brand-700" aria-hidden />
           Variants, images &amp; video · sizes
         </h3>
         <div className="space-y-4">
@@ -757,8 +757,8 @@ export default function ListDesignerToCatalogModal({ open, designerRow, onClose,
                 labelsLoading={categoryLabelsLoading}
               />
 
-              <div className="rounded-xl border-2 border-dashed border-indigo-200 bg-indigo-50/30 p-3">
-                <h3 className="mb-2 border-l-4 border-indigo-600 pl-2 text-[12px] font-semibold text-gray-900">
+              <div className="rounded-xl border-2 border-dashed border-brand-200 bg-brand-50/30 p-3">
+                <h3 className="mb-2 border-l-4 border-brand-600 pl-2 text-[12px] font-semibold text-gray-900">
                   Main inventory (catalog) — edit & submit
                 </h3>
                 <p className="mb-3 text-[12px] text-gray-600">
@@ -964,8 +964,8 @@ export default function ListDesignerToCatalogModal({ open, designerRow, onClose,
                   </div>
                 </div>
 
-                <div className="sm:col-span-2 rounded-lg border border-indigo-100 bg-white/80 p-2.5">
-                  <h4 className="mb-2 text-xs font-semibold text-indigo-900">
+                <div className="sm:col-span-2 rounded-lg border border-brand-100 bg-white/80 p-2.5">
+                  <h4 className="mb-2 text-xs font-semibold text-brand-900">
                     Size chart preset (catalog payload)
                   </h4>
                   <p className="mb-2 text-[12px] text-gray-600">
@@ -992,7 +992,7 @@ export default function ListDesignerToCatalogModal({ open, designerRow, onClose,
                     </p>
                     <button
                       type="button"
-                      className="rounded-lg border border-indigo-300 bg-white px-3 py-2 text-xs font-semibold text-indigo-800 hover:bg-indigo-50"
+                      className="rounded-lg border border-brand-300 bg-white px-3 py-2 text-xs font-semibold text-brand-800 hover:bg-brand-50"
                       onClick={() => {
                         const g = presetGenderKeyFromSkuGender(form?.skuCodeInputs?.gender);
                         const genderKey = SIZE_CHART_PRESETS[g] ? g : "unisex";
@@ -1018,8 +1018,8 @@ export default function ListDesignerToCatalogModal({ open, designerRow, onClose,
                   </div>
                 </div>
 
-                <div className="sm:col-span-2 rounded-lg border border-indigo-100 bg-white/80 p-2.5">
-                  <h4 className="mb-2 text-xs font-semibold text-indigo-900">
+                <div className="sm:col-span-2 rounded-lg border border-brand-100 bg-white/80 p-2.5">
+                  <h4 className="mb-2 text-xs font-semibold text-brand-900">
                     Care (will be saved to catalog item)
                   </h4>
                   <label className="mb-0.5 block text-xs font-medium text-gray-700">
@@ -1038,7 +1038,7 @@ export default function ListDesignerToCatalogModal({ open, designerRow, onClose,
                   />
                   <div className="mt-2 space-y-2">
                     {(form?.care?.instructions || []).map((inst, idx) => (
-                      <div key={`care-edit-${idx}`} className="rounded border border-indigo-100 bg-white p-2">
+                      <div key={`care-edit-${idx}`} className="rounded border border-brand-100 bg-white p-2">
                         <div className="grid gap-2 sm:grid-cols-3">
                         <input
                           className={fieldClass + " sm:col-span-2"}
@@ -1136,8 +1136,8 @@ export default function ListDesignerToCatalogModal({ open, designerRow, onClose,
                 </div>
               </div>
 
-              <div className="rounded-xl border border-indigo-100 bg-indigo-50/40 p-3">
-                <h3 className="mb-2 text-xs font-semibold text-indigo-900">SKU generation (from designer)</h3>
+              <div className="rounded-xl border border-brand-100 bg-brand-50/40 p-3">
+                <h3 className="mb-2 text-xs font-semibold text-brand-900">SKU generation (from designer)</h3>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {[
                     ["styleNu", "Style no."],

@@ -4,6 +4,7 @@ import { Camera } from "lucide-react";
 import { Alert, Avatar, ErrorState, Field, Input } from "../../../shared/ui/ui";
 import { driverGetProfile, driverUpdateProfile } from "../driverApi";
 import { DriverPage, bigButton, bigButtonLight } from "../layout/DriverPage";
+import { anyErrorText } from "../../../shared/api/errorText";
 
 const FIELDS = [
   { key: "name", label: "Name", required: true },
@@ -76,7 +77,7 @@ export default function EditProfileScreen() {
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(typeof err === "string" ? err : "Failed to load profile");
+          setError(anyErrorText(err, "Failed to load profile"));
         }
       })
       .finally(() => {
@@ -124,7 +125,7 @@ export default function EditProfileScreen() {
       await driverUpdateProfile(fd);
       navigate("/driver/profile", { replace: true });
     } catch (err) {
-      setError(typeof err === "string" ? err : "Failed to update profile");
+      setError(anyErrorText(err, "Failed to update profile"));
     } finally {
       setSaving(false);
     }

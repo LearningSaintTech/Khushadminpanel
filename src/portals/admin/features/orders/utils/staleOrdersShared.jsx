@@ -2,16 +2,7 @@ import { formatOrderDate as formatStaleDate } from "../../../../../shared/lib/fo
 
 /** Shared stale-order list config (used by StaleOrdersPage). */
 
-const STALE_COLUMNS_STORAGE_KEY = "khush_admin_stale_order_visible_columns";
-
-export const staleInputClass =
-  "w-full rounded-lg border border-border bg-white py-1.5 text-[12px] text-stone-900 outline-none transition placeholder:text-stone-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-100";
-
-export const staleBtnOutline =
-  "inline-flex items-center justify-center gap-1 rounded-lg border border-border bg-white px-2.5 py-1 text-[12px] font-medium text-stone-700 transition hover:bg-canvas-muted disabled:opacity-40";
-
-export const staleBtnWarning =
-  "inline-flex items-center justify-center gap-1 rounded-lg border border-warning/40 bg-warning px-2.5 py-1 text-[12px] font-medium text-white transition hover:opacity-90 disabled:opacity-50";
+export const STALE_COLUMNS_STORAGE_KEY = "khush_admin_stale_order_visible_columns";
 
 function staleVariantLabel(variant) {
   const v = variant || {};
@@ -26,7 +17,7 @@ export const STALE_ORDER_TABLE_COLUMNS = [
     defaultVisible: true,
     alwaysVisible: true,
     headerClass: "",
-    cellClass: "font-medium text-stone-900 tabular-nums",
+    cellClass: "font-medium whitespace-nowrap text-stone-900 tabular-nums",
     render: (row) => row.orderId || "—",
   },
   {
@@ -188,37 +179,3 @@ export const STALE_ORDER_TABLE_COLUMNS = [
     render: (row) => row.variant?.color || "—",
   },
 ];
-
-export function defaultStaleVisibleColumnKeys() {
-  return STALE_ORDER_TABLE_COLUMNS.filter((c) => c.defaultVisible).map((c) => c.key);
-}
-
-export function loadStaleVisibleColumnsFromStorage() {
-  const fallback = defaultStaleVisibleColumnKeys();
-  try {
-    const raw = localStorage.getItem(STALE_COLUMNS_STORAGE_KEY);
-    if (!raw) return fallback;
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return fallback;
-    const validKeys = new Set(STALE_ORDER_TABLE_COLUMNS.map((c) => c.key));
-    const keys = [...new Set(parsed.filter((k) => validKeys.has(k)))];
-    STALE_ORDER_TABLE_COLUMNS.filter((c) => c.alwaysVisible).forEach((c) => {
-      if (!keys.includes(c.key)) keys.unshift(c.key);
-    });
-    STALE_ORDER_TABLE_COLUMNS.filter((c) => c.defaultVisible).forEach((c) => {
-      if (!keys.includes(c.key)) keys.push(c.key);
-    });
-    return keys.length ? keys : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-export function persistStaleVisibleColumns(keys) {
-  try {
-    localStorage.setItem(STALE_COLUMNS_STORAGE_KEY, JSON.stringify(keys));
-  } catch {
-    /* ignore */
-  }
-}
-

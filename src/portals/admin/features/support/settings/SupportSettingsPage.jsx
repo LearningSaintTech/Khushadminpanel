@@ -1,17 +1,19 @@
 import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import toast from "react-hot-toast";
-import { Plus, Save, Settings2, Trash2 } from "lucide-react";
+import { Plus, Save } from "lucide-react";
 import { getSupportSettings, saveSupportSettings } from "../tickets/supportTicketsApi";
-import { Field, LoadingBlock, PageToolbar } from "../../notifications/notificationsShared";
+import { Field, LoadingBlock } from "../../notifications/notificationsShared";
 import { FormSection } from "../../../../../shared/ui/formParts";
 import { btnOutline, btnPrimary } from "../../../../../shared/ui/styles";
+import { DeleteAction, ListBar } from "../../../../../shared/ui/ListBar";
+import { Alert, Select } from "../../../../../shared/ui/ui";
 import { fieldClass } from "../../../../../shared/lib/classNames";
-import { CHANNELS, unwrapData } from "../../../../../shared/support/supportShared";
+import { unwrapData } from "../../../../../shared/support/supportShared";
 import { normalizeRole } from "../../../../../shared/auth/authRole";
-import { ListActions } from "../../../../../shared/ui/ListActions";
 
 const AI_CHANNELS = ["WEB", "APP", "WHATSAPP"];
+const CHANNEL_NAMES = { WEB: "Website", APP: "App", WHATSAPP: "WhatsApp" };
 
 function NumberInput({ value, onChange, min = 0, max, step = 1, disabled }) {
   return (
@@ -28,15 +30,14 @@ function NumberInput({ value, onChange, min = 0, max, step = 1, disabled }) {
   );
 }
 
-function Toggle({ checked, onChange, label, hint, disabled }) {
+function YesNo({ checked, onChange, label, hint, disabled }) {
   return (
-    <label className="flex cursor-pointer items-start gap-2 text-[12px] text-stone-700">
-      <input type="checkbox" className="mt-0.5" checked={Boolean(checked)} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
-      <span>
-        <span className="font-medium">{label}</span>
-        {hint ? <span className="block text-[12px] text-stone-500">{hint}</span> : null}
-      </span>
-    </label>
+    <Field label={label} hint={hint}>
+      <Select value={checked ? "yes" : "no"} disabled={disabled} onChange={(e) => onChange(e.target.value === "yes")} aria-label={label}>
+        <option value="yes">Yes</option>
+        <option value="no">No</option>
+      </Select>
+    </Field>
   );
 }
 
@@ -103,37 +104,31 @@ export default function SupportSettingsPage() {
   const limits = form.refundApprovalLimits || {};
 
   return (
-    <div className="space-y-3">
-      <PageToolbar icon={Settings2} title="Support settings" subtitle="AI assistant, routing, reply deadlines and refund approval limits">
-        <ListActions>
-          {canEdit ? (
-            <button type="button" className={`${btnPrimary} flex items-center gap-1.5`} disabled={saving} onClick={save}>
-              <Save size={14} /> {saving ? "Saving…" : "Save"}
-            </button>
-          ) : null}
-        </ListActions>
-      </PageToolbar>
+    <div className="space-y-2.5 text-stone-900">
+      <ListBar title="Support settings">
+        {canEdit ? (
+          <button type="button" className={btnPrimary} disabled={saving} onClick={save}>
+            <Save size={14} aria-hidden /> {saving ? "Saving…" : "Save"}
+          </button>
+        ) : null}
+      </ListBar>
 
-      {!canEdit ? (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] text-amber-900">
-          Only an admin can change these settings. You can view them.
-        </div>
-      ) : null}
+      {canEdit ? null : <Alert tone="warning">Only an admin can change these settings. You can view them.</Alert>}
 
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="grid gap-2.5 lg:grid-cols-2">
         <FormSection title="AI assistant" hint="The AI answers first on the chosen channels and hands over to a person when needed. It never moves money.">
-          <Toggle checked={form.aiEnabled} disabled={dis} onChange={(v) => set("aiEnabled", v)} label="AI answers first" hint="Off = every chat goes straight to the human queue." />
+          <YesNo checked={form.aiEnabled} disabled={dis} onChange={(v) => set("aiEnabled", v)} label="AI answers first" hint="No sends every chat straight to a person." />
           <Field label="Channels the AI answers">
             <div className="flex flex-wrap gap-3">
               {AI_CHANNELS.map((c) => (
                 <label key={c} className="flex items-center gap-1 text-[12px] text-stone-700">
                   <input type="checkbox" disabled={dis || !form.aiEnabled} checked={(form.aiChannels || []).includes(c)} onChange={() => toggleChannel(c)} />
-                  {c.toLowerCase()}
+                  {CHANNEL_NAMES[c]}
                 </label>
               ))}
             </div>
             <p className="mt-1 text-[12px] text-stone-500">
-              Email and contact-form messages always go to a person ({CHANNELS.filter((c) => !AI_CHANNELS.includes(c)).join(", ").toLowerCase()}).
+              Email and contact-form messages always go to a person.
             </p>
           </Field>
           <Field label="Max AI turns before handover" hint="Customer messages the AI may answer about one issue (1–30).">
@@ -157,7 +152,7 @@ export default function SupportSettingsPage() {
           <Field label="Keep a reopened chat for its agent (min)" hint="When a customer writes again on a resolved chat and that agent is offline. After this it goes to someone else. 0 = move at once.">
             <NumberInput value={form.reopenHoldMinutes ?? 15} min={0} max={1440} disabled={dis} onChange={(v) => set("reopenHoldMinutes", v)} />
           </Field>
-          <Field label="Repeat contact → high priority" hint="This many chats from one customer inside the window makes the next one HIGH.">
+          <Field label="Customer writes often: high priority" hint="This many chats from one customer inside the window makes the next one HIGH.">
             <div className="grid grid-cols-2 gap-2">
               <div>
                 <span className="text-[12px] text-stone-500">Chats</span>
@@ -174,7 +169,7 @@ export default function SupportSettingsPage() {
         <FormSection title="Reply deadlines" hint="Minutes to the first human reply after handover. Missed deadlines raise priority and alert the team.">
           <div className="grid grid-cols-3 gap-2">
             {["HIGH", "MEDIUM", "LOW"].map((p) => (
-              <Field key={p} label={`${p.toLowerCase()} (min)`}>
+              <Field key={p} label={`${p[0]}${p.slice(1).toLowerCase()} (min)`}>
                 <NumberInput value={form.firstReplySlaMinutes?.[p]} min={1} max={10080} disabled={dis} onChange={(v) => setNested("firstReplySlaMinutes", p, v)} />
               </Field>
             ))}
@@ -193,7 +188,7 @@ export default function SupportSettingsPage() {
               <NumberInput value={form.autoCloseResolvedHours} min={1} max={2160} disabled={dis} onChange={(v) => set("autoCloseResolvedHours", v)} />
             </Field>
           </div>
-          <Toggle checked={form.csatEnabled} disabled={dis} onChange={(v) => set("csatEnabled", v)} label="Ask customers to rate the chat" hint="1–5 stars when a chat is resolved." />
+          <YesNo checked={form.csatEnabled} disabled={dis} onChange={(v) => set("csatEnabled", v)} label="Ask customers to rate the chat" hint="1–5 stars when a chat is resolved." />
         </FormSection>
 
         <FormSection title="Refund approvals" hint="Every refund needs a second person: whoever raised it cannot approve it. Agents can only request.">
@@ -211,7 +206,7 @@ export default function SupportSettingsPage() {
         </FormSection>
 
         <FormSection title="Exchanges" hint="Auto-approval needs: in the exchange window, replacement in stock, not pricier, and the customer under 4 exchanges in 30 days.">
-          <Toggle checked={form.autoApproveExchange} disabled={dis} onChange={(v) => set("autoApproveExchange", v)} label="Approve safe exchanges automatically" hint="Anything else waits for a person." />
+          <YesNo checked={form.autoApproveExchange} disabled={dis} onChange={(v) => set("autoApproveExchange", v)} label="Approve safe exchanges automatically" hint="Anything else waits for a person." />
         </FormSection>
       </div>
 
@@ -222,9 +217,7 @@ export default function SupportSettingsPage() {
               <input className={fieldClass} placeholder="Title" maxLength={80} value={q.title || ""} disabled={dis} onChange={(e) => setQuick(i, "title", e.target.value)} />
               <textarea className={`${fieldClass} min-h-[34px]`} rows={1} placeholder="Message text" maxLength={1000} value={q.text || ""} disabled={dis} onChange={(e) => setQuick(i, "text", e.target.value)} />
               {canEdit ? (
-                <button type="button" className={btnOutline} title="Remove" onClick={() => set("quickReplies", quick.filter((_, j) => j !== i))}>
-                  <Trash2 size={13} />
-                </button>
+                <DeleteAction label="Remove this reply" onClick={() => set("quickReplies", quick.filter((_, j) => j !== i))} />
               ) : null}
             </div>
           ))}

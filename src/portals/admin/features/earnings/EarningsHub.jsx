@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
-import { getEarningsCommissions, getEarningsPayouts } from "./earningsApi";
+import { getEarningsCommissions, getEarningsCounts, getEarningsPayouts } from "./earningsApi";
 import { Person, Status } from "../community/communityUi";
 import { TableMessage } from "../../../../shared/ui/ListBar";
 import { usePanelPath, usePeople } from "../community/communityHooks";
@@ -11,27 +11,28 @@ import { apiMessage, communityRowId, fmtInr } from "../community/communityShared
 import { tableHeadClass } from "../../../../shared/ui/styles";
 import { tableScrollShell, thClass } from "../../../../shared/lib/classNames";
 
-const count = async (request, status) => earningsPage(await request({ status, page: 1, limit: 1 })).total;
-
 const EarningsHub = () => {
   const ap = usePanelPath();
   const [data, setData] = useState(null);
 
   const load = useCallback(async () => {
     try {
-      const [payouts, commissions, requested, waiting, available, paidOut, cancelled] = await Promise.all([
+      const [payouts, commissions, counts] = await Promise.all([
         getEarningsPayouts({ status: "requested", page: 1, limit: 20 }),
         getEarningsCommissions({ page: 1, limit: 20 }),
-        count(getEarningsPayouts, "requested"),
-        count(getEarningsCommissions, "pending_return_window"),
-        count(getEarningsCommissions, "available"),
-        count(getEarningsCommissions, "paid_out"),
-        count(getEarningsCommissions, "cancelled"),
+        getEarningsCounts(),
       ]);
+      const of = (group, status) => counts?.data?.[group]?.[status] || 0;
       setData({
         payouts: earningsPage(payouts).items,
         commissions: earningsPage(commissions).items,
-        counts: { requested, waiting, available, paidOut, cancelled },
+        counts: {
+          requested: of("payouts", "requested"),
+          waiting: of("commissions", "pending_return_window"),
+          available: of("commissions", "available"),
+          paidOut: of("commissions", "paid_out"),
+          cancelled: of("commissions", "cancelled"),
+        },
       });
     } catch (err) {
       toast.error(apiMessage(err));

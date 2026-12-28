@@ -1,165 +1,96 @@
-import { useEffect, useMemo, useState } from "react";
-import { Eye, Loader2, CheckCircle2, RotateCcw } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { CheckCircle2, RotateCcw } from "lucide-react";
 import { apiConnector } from "../../../../shared/api/apiConnector";
+import { formatDateTime as formatDt } from "../../../../shared/lib/formatDate";
+import { tableScrollShell, thClass } from "../../../../shared/lib/classNames";
+import { IconAction, ListBar, ListError, PageBar, RowActions, TableMessage } from "../../../../shared/ui/ListBar";
 import { ListWithPanel, RecordPanel } from "../../../../shared/ui/RecordPanel";
 import { rowPanelProps } from "../../../../shared/ui/rowPanel";
-import { useSearchParams } from "react-router-dom";
-import { PagerButtons } from "../../../../shared/ui/PagerButtons";
+import { btnPrimary, tableHeadClass } from "../../../../shared/ui/styles";
+import { Badge } from "../../../../shared/ui/ui";
 
-const ContactUs = () => {
-  const [requests, setRequests] = useState([]);
-  const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(20);
-  const [totalPages, setTotalPages] = useState(1);
-  const [loading, setLoading] = useState(false);
+const STATUSES = [
+  { id: "", label: "All" },
+  { id: "false", label: "Pending" },
+  { id: "true", label: "Resolved" },
+];
 
-  const [search, setSearch] = useState("");
+/** Messages sent with the shop's contact form. */
+export default function ContactUsPage() {
   const [searchParams] = useSearchParams();
-  const [isResolved, setIsResolved] = useState(searchParams.get("resolved") || "");
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
-
+  const [requests, setRequests] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [query, setQuery] = useState({
+    page: 1,
+    limit: 20,
+    name: "",
+    isResolved: searchParams.get("resolved") || "",
+    startDate: "",
+    endDate: "",
+  });
+  const change = (values) => setQuery((prev) => ({ ...prev, page: 1, ...values }));
   const [selectedMessage, setSelectedMessage] = useState(null);
 
-  const rowIndexBase = useMemo(() => (page - 1) * limit, [page, limit]);
-
-  const fetchRequests = async (pageToLoad = 1, filters = {}) => {
+  const load = useCallback(async () => {
+    setLoading(true);
     try {
-      setLoading(true);
-      const res = await apiConnector("GET", "/contact-us/getAll", null, {}, {
-        page: pageToLoad,
-        limit,
-        name: filters.name ?? search,
-        isResolved: filters.isResolved ?? isResolved,
-        startDate: filters.startDate ?? startDate,
-        endDate: filters.endDate ?? endDate,
-      });
-
+      const res = await apiConnector("GET", "/contact-us/getAll", null, {}, query);
       const data = res?.data || res;
-      setRequests(data.items || []);
-      setPage(data.page || pageToLoad);
-      setTotalPages(data.totalPages || 1);
+      const list = data.items || [];
+      setRequests(list);
+      setTotal(data.total ?? data.pagination?.total ?? list.length);
+      setError("");
     } catch (err) {
-      console.error("[ContactUs] fetch error:", err);
+      setError(err?.message || "Failed to load contact requests");
       setRequests([]);
+      setTotal(0);
     } finally {
       setLoading(false);
     }
-  };
+  }, [query]);
 
   useEffect(() => {
-    fetchRequests(page);
-  }, [page, limit]);
-
-  const applyFilters = () => {
-    setPage(1);
-    fetchRequests(1);
-  };
-
-  const resetFilters = () => {
-    setSearch("");
-    setIsResolved("");
-    setStartDate("");
-    setEndDate("");
-    setPage(1);
-    fetchRequests(1, { name: "", isResolved: "", startDate: "", endDate: "" });
-  };
+    load();
+  }, [load]);
 
   const toggleResolve = async (id, currentStatus) => {
     try {
-      await apiConnector("PATCH", `/contact-us/${id}/resolve`, {
-        resolved: !currentStatus,
-      });
-      fetchRequests(page);
-      if (selectedMessage?._id === id) {
-        setSelectedMessage((prev) =>
-          prev ? { ...prev, isResolved: !currentStatus } : null,
-        );
-      }
+      await apiConnector("PATCH", `/contact-us/${id}/resolve`, { resolved: !currentStatus });
+      setSelectedMessage((prev) => (prev?._id === id ? { ...prev, isResolved: !currentStatus } : prev));
+      await load();
     } catch (err) {
-      console.error("[ContactUs] resolve error:", err);
+      setError(err?.message || "Failed to update the request");
     }
   };
 
-  const formatDate = (value) => {
-    if (!value) return "—";
-    const d = new Date(value);
-    if (Number.isNaN(d.getTime())) return "—";
-    return d.toLocaleDateString("en-IN", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  };
-
-  const inputClass =
-    "shrink-0 rounded-lg border border-border bg-white px-2.5 py-1.5 text-[12px] outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100";
-
-  const btnSecondary =
-    "rounded-lg border border-border px-2.5 py-1.5 text-[12px] font-medium text-stone-700 transition-colors hover:bg-canvas-muted disabled:opacity-50";
-
   return (
     <div className="text-stone-900">
-      <div className="list-bar flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto min-w-0 shrink-0 text-base font-bold tracking-tight sm:text-lg">
-          Contact Requests
-        </h1>
-        <input
-          type="search"
-          placeholder="Search name…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && applyFilters()}
-          className={`${inputClass} w-full min-w-[120px] max-w-[160px] sm:w-auto`}
-          aria-label="Search by name"
-        />
-        <select
-          value={isResolved}
-          onChange={(e) => setIsResolved(e.target.value)}
-          className={`${inputClass} min-w-[110px] max-w-[130px]`}
-          title="Status"
-        >
-          <option value="">All status</option>
-          <option value="true">Resolved</option>
-          <option value="false">Pending</option>
-        </select>
-        <input
-          type="date"
-          value={startDate}
-          onChange={(e) => setStartDate(e.target.value)}
-          className={`${inputClass} min-w-[118px]`}
-          title="From date"
-          aria-label="From date"
-        />
-        <input
-          type="date"
-          value={endDate}
-          onChange={(e) => setEndDate(e.target.value)}
-          className={`${inputClass} min-w-[118px]`}
-          title="To date"
-          aria-label="To date"
-        />
-        <button type="button" onClick={applyFilters} className={`${btnSecondary} bg-brand-600 text-white hover:bg-brand-700 border-brand-600`}>
-          Apply
-        </button>
-        <button type="button" onClick={resetFilters} className={btnSecondary}>
-          Reset
-        </button>
-      </div>
+      <ListBar
+        title="Contact requests"
+        search={{ value: query.name, placeholder: "Search name", live: true, onSearch: (name) => change({ name }) }}
+        fields={[
+          { key: "isResolved", label: "Status", type: "select", value: query.isResolved, options: STATUSES, wide: true },
+          { key: "startDate", label: "From", type: "date", value: query.startDate },
+          { key: "endDate", label: "To", type: "date", value: query.endDate },
+        ]}
+        onApply={change}
+      />
+      <ListError>{error}</ListError>
 
       <ListWithPanel
         panel={
           selectedMessage ? (
             <RecordPanel
               title={selectedMessage.name || "Contact request"}
-              subtitle={formatDate(selectedMessage.createdAt)}
+              subtitle={formatDt(selectedMessage.createdAt)}
               onClose={() => setSelectedMessage(null)}
               footer={
                 <button
                   type="button"
-                  className="rounded-lg bg-brand-600 px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-brand-700"
+                  className={btnPrimary}
                   onClick={() => toggleResolve(selectedMessage._id, selectedMessage.isResolved)}
                 >
                   {selectedMessage.isResolved ? "Mark pending" : "Mark resolved"}
@@ -181,52 +112,21 @@ const ContactUs = () => {
           ) : null
         }
       >
-      <div className="list-table overflow-auto [-webkit-overflow-scrolling:touch]">
-        <table className="w-full text-[12px]">
-          <thead className="sticky top-0 z-10 bg-canvas-muted/90 shadow-[0_1px_0_0_var(--color-border)]">
+      <div className={tableScrollShell}>
+        <table className="w-full min-w-[860px] text-left text-[12px]">
+          <thead className={tableHeadClass}>
             <tr>
-              <th className="w-10 px-2 py-2 text-center text-[12px] font-semibold uppercase tracking-wide text-stone-500">
-                #
-              </th>
-              <th className="px-2 py-2 text-left text-[12px] font-semibold uppercase tracking-wide text-stone-500">
-                Name
-              </th>
-              <th className="hidden px-2 py-2 text-left text-[12px] font-semibold uppercase tracking-wide text-stone-500 md:table-cell">
-                Email
-              </th>
-              <th className="hidden px-2 py-2 text-left text-[12px] font-semibold uppercase tracking-wide text-stone-500 lg:table-cell">
-                Subject
-              </th>
-              <th className="px-2 py-2 text-left text-[12px] font-semibold uppercase tracking-wide text-stone-500">
-                Message
-              </th>
-              <th className="px-2 py-2 text-left text-[12px] font-semibold uppercase tracking-wide text-stone-500">
-                Status
-              </th>
-              <th className="hidden px-2 py-2 text-left text-[12px] font-semibold uppercase tracking-wide text-stone-500 sm:table-cell">
-                Date
-              </th>
-              <th className="px-2 py-2 text-right text-[12px] font-semibold uppercase tracking-wide text-stone-500">
-                Actions
-              </th>
+              {["Name", "Email", "Subject", "Message", "Status", "Date"].map((name) => <th key={name} className={thClass}>{name}</th>)}
+              <th className={`${thClass} w-20 text-right`}>Actions</th>
             </tr>
           </thead>
-          <tbody>
-            {loading ? (
-              <tr>
-                <td colSpan={8} className="px-2 py-6 text-center text-stone-500">
-                  <Loader2 className="mx-auto mb-1 h-5 w-5 animate-spin text-brand-600" />
-                  Loading…
-                </td>
-              </tr>
-            ) : requests.length === 0 ? (
-              <tr>
-                <td colSpan={8} className="px-2 py-6 text-center text-stone-500">
-                  No contact requests found.
-                </td>
-              </tr>
+          <tbody className={`divide-y divide-border/60 ${loading ? "opacity-60" : ""}`}>
+            {!requests.length ? (
+              <TableMessage columns={7} loading={loading}>
+                {query.name || query.isResolved || query.startDate || query.endDate ? "No request matches." : "No contact requests yet."}
+              </TableMessage>
             ) : (
-              requests.map((item, idx) => (
+              requests.map((item) => (
                 <tr
                   key={item._id}
                   {...rowPanelProps({
@@ -235,60 +135,20 @@ const ContactUs = () => {
                     label: `Read the message from ${item.name || "customer"}`,
                   })}
                 >
-                  <td className="px-2 py-2 text-center text-[12px] text-stone-500">
-                    {rowIndexBase + idx + 1}
-                  </td>
-                  <td className="px-2 py-2 font-medium text-stone-900 whitespace-nowrap">
-                    {item.name}
-                  </td>
-                  <td className="hidden max-w-[160px] truncate px-2 py-2 text-stone-600 md:table-cell">
-                    {item.email}
-                  </td>
-                  <td className="hidden max-w-[140px] truncate px-2 py-2 text-stone-600 lg:table-cell">
-                    {item.subject || "—"}
-                  </td>
-                  <td className="max-w-[200px] px-2 py-2">
-                    <p className="line-clamp-2 text-stone-700">{item.message}</p>
-                  </td>
-                  <td className="px-2 py-2 whitespace-nowrap">
-                    <span
-                      className={`inline-flex rounded-full px-2 py-0.5 text-[12px] font-semibold ${
-                        item.isResolved
-                          ? "bg-success-bg text-success"
-                          : "bg-warning-bg text-warning"
-                      }`}
-                    >
-                      {item.isResolved ? "Resolved" : "Pending"}
-                    </span>
-                  </td>
-                  <td className="hidden px-2 py-2 whitespace-nowrap text-stone-500 sm:table-cell">
-                    {formatDate(item.createdAt)}
-                  </td>
-                  <td className="px-2 py-2">
-                    <div className="flex items-center justify-end gap-1">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedMessage(item)}
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-brand-200 bg-brand-50 text-brand-700 transition-colors hover:bg-brand-100"
-                        title="View details"
-                        aria-label="View details"
-                      >
-                        <Eye size={13} />
-                      </button>
-                      <button
-                        type="button"
+                  <td className="font-medium whitespace-nowrap text-stone-900">{item.name || "—"}</td>
+                  <td className="max-w-[180px] truncate text-stone-600">{item.email || "—"}</td>
+                  <td className="max-w-[160px] truncate text-stone-600">{item.subject || "—"}</td>
+                  <td className="max-w-[260px]"><p className="line-clamp-2 text-stone-700">{item.message}</p></td>
+                  <td><Badge tone={item.isResolved ? "success" : "warning"}>{item.isResolved ? "Resolved" : "Pending"}</Badge></td>
+                  <td className="whitespace-nowrap text-stone-500">{formatDt(item.createdAt)}</td>
+                  <td onClick={(event) => event.stopPropagation()}>
+                    <RowActions>
+                      <IconAction
+                        icon={item.isResolved ? RotateCcw : CheckCircle2}
+                        label={item.isResolved ? "Mark pending" : "Mark resolved"}
                         onClick={() => toggleResolve(item._id, item.isResolved)}
-                        className={`inline-flex h-7 w-7 items-center justify-center rounded-lg border transition-colors ${
-                          item.isResolved
-                            ? "border-border bg-canvas-muted text-stone-600 hover:bg-stone-100"
-                            : "border-success/30 bg-success-bg text-success hover:opacity-90"
-                        }`}
-                        title={item.isResolved ? "Mark pending" : "Mark resolved"}
-                        aria-label={item.isResolved ? "Mark pending" : "Mark resolved"}
-                      >
-                        {item.isResolved ? <RotateCcw size={13} /> : <CheckCircle2 size={13} />}
-                      </button>
-                    </div>
+                      />
+                    </RowActions>
                   </td>
                 </tr>
               ))
@@ -297,37 +157,7 @@ const ContactUs = () => {
         </table>
       </div>
       </ListWithPanel>
-
-      <div className="list-foot flex flex-wrap items-center justify-end gap-2">
-        <select
-          className={`${inputClass} min-w-[108px]`}
-          value={limit}
-          onChange={(e) => {
-            setLimit(parseInt(e.target.value, 10) || 20);
-            setPage(1);
-          }}
-          title="Rows per page"
-          aria-label="Rows per page"
-        >
-          <option value={10}>10 / page</option>
-          <option value={20}>20 / page</option>
-          <option value={50}>50 / page</option>
-        </select>
-        <PagerButtons
-          look="plain"
-          prevDisabled={page <= 1 || loading}
-          onPrev={() => setPage((p) => Math.max(1, p - 1))}
-          nextDisabled={page >= totalPages || loading}
-          onNext={() => setPage((p) => p + 1)}
-        >
-          <span className="rounded-lg bg-canvas-muted px-2.5 py-1 text-[12px] text-stone-700">
-          Page {page} / {totalPages || 1}
-        </span>
-        </PagerButtons>
-      </div>
-
+      <PageBar page={query.page} limit={query.limit} total={total} loading={loading} noun="requests" onPage={(page) => change({ page })} onLimit={(limit) => change({ limit })} />
     </div>
   );
-};
-
-export default ContactUs;
+}

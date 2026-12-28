@@ -114,8 +114,8 @@ function PhaseBadge({ phase, implemented }) {
 
 function TriggerBadge({ triggerType, cronEnabled }) {
   const colors = {
-    batch: "border-sky-200 bg-sky-50 text-sky-800",
-    cron: "border-violet-200 bg-violet-50 text-violet-800",
+    batch: "border-brand-200 bg-brand-50 text-brand-800",
+    cron: "border-brand-200 bg-brand-50 text-brand-800",
     realtime: "border-stone-200 bg-stone-100 text-stone-700",
   };
   const cls = colors[triggerType] || colors.batch;
@@ -142,7 +142,7 @@ function batchSendTitle(row) {
 function AnalyticsRequirementsBlock({ requirements, note }) {
   if (!requirements && !note) return null;
   return (
-    <div className="mb-2 rounded-lg border border-indigo-200 bg-indigo-50 px-2 py-1.5 text-[12px] text-indigo-900 space-y-0.5">
+    <div className="mb-2 rounded-lg border border-brand-200 bg-brand-50 px-2 py-1.5 text-[12px] text-brand-900 space-y-0.5">
       {note ? <p className="font-medium">{note}</p> : null}
       {requirements?.includeEvents?.length ? (
         <p>
@@ -690,7 +690,7 @@ export default function AdminNotificationSegmentsPage() {
                       <p className="text-[12px] text-stone-500 line-clamp-1">{row.description}</p>
                       {row.analyticsNote ? (
                         <p
-                          className="mt-0.5 text-[12px] text-indigo-700 line-clamp-2"
+                          className="mt-0.5 text-[12px] text-brand-700 line-clamp-2"
                           title={row.analyticsNote}
                         >
                           {row.analyticsNote}
@@ -1034,7 +1034,7 @@ export default function AdminNotificationSegmentsPage() {
                 </FormSection>
               )}
               {configRow.analyticsNote ? (
-                <p className="rounded-lg border border-indigo-200 bg-indigo-50 px-2 py-1.5 text-[12px] text-indigo-900">
+                <p className="rounded-lg border border-brand-200 bg-brand-50 px-2 py-1.5 text-[12px] text-brand-900">
                   {configRow.analyticsNote}
                 </p>
               ) : null}

@@ -1,5 +1,5 @@
 import { MediaViewer } from "../../../../shared/ui/MediaViewer";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   ChevronDown,
@@ -38,9 +38,12 @@ import {
   isVariantVideoMedia,
   variantMediaUrl,
 } from "../../../../shared/catalog/variantMedia.js";
-import { ListActions } from "../../../../shared/ui/ListActions";
-import { alertDanger, inputClass, pageToolbar, tableScrollShell, thClass } from "../../../../shared/lib/classNames";
-import { btnIconEdit, btnOutline, btnPrimary, tableHeadClass } from "../../../../shared/ui/styles";
+import { ColumnPicker } from "../../../../shared/ui/ColumnPicker";
+import { ListBar, ListError, PageBar, TableMessage } from "../../../../shared/ui/ListBar";
+import { Select } from "../../../../shared/ui/ui";
+import { useColumnChoice } from "../../../../shared/lib/columnPickerUtils";
+import { tableScrollShell, thClass } from "../../../../shared/lib/classNames";
+import { btnIconEdit, btnPrimary, tableHeadClass } from "../../../../shared/ui/styles";
 import {
   normalizeIdList,
   parseCatalogCategoriesResponse,
@@ -49,7 +52,6 @@ import {
   catalogSubcategoryLabel,
 } from "../../../../shared/catalog/catalogCategoryDisplay";
 import { getSkuIds } from "../../../../shared/catalog/itemSkus";
-import { PagerButtons } from "../../../../shared/ui/PagerButtons";
 import { useAdminPath } from "../../../../shared/ui/useAdminPath";
 
 const LIMIT_OPTIONS = [10, 20, 50, 100];
@@ -84,7 +86,7 @@ function InventoryTableTextPeek({ text, modalTitle, previewLen, onOpenFull }) {
         <button
           type="button"
           onClick={() => onOpenFull({ title: modalTitle, body: raw })}
-          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 focus:outline-none focus:ring-2 focus:ring-brand-200"
           title="View full text"
           aria-label={`View full ${modalTitle}`}
         >
@@ -121,7 +123,7 @@ function CatalogSyncControls({
       </span>
       {pending ? (
         <select
-          className="w-full rounded-md border border-slate-200 bg-white px-2 py-1 text-[12px] font-medium text-slate-700 outline-none transition focus:border-indigo-300 focus:ring-2 focus:ring-indigo-100 disabled:opacity-50"
+          className="w-full rounded-md border border-slate-200 bg-white px-2 py-1 text-[12px] font-medium text-slate-700 outline-none transition focus:border-brand-300 focus:ring-2 focus:ring-brand-100 disabled:opacity-50"
           disabled={busy}
           defaultValue=""
           onChange={(e) => {
@@ -167,7 +169,7 @@ function DescriptionWithInfo({ label, value, previewLen, onOpenFull }) {
           <button
             type="button"
             onClick={() => onOpenFull({ title: label.replace(":", "").trim(), body: raw })}
-            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 focus:outline-none focus:ring-2 focus:ring-indigo-300"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 focus:outline-none focus:ring-2 focus:ring-brand-300"
             title="View full text"
             aria-label={`View full ${label.replace(":", "").trim()}`}
           >
@@ -207,6 +209,28 @@ async function copyTextToClipboard(text, done) {
   }
 }
 
+const pick = (...pairs) => pairs.map(([id, label]) => ({ id, label }));
+const STATUS_NAMES = [["draft", "Draft"], ["submitted", "Submitted"], ["approved", "Approved"], ["rejected", "Rejected"], ["archived", "Archived"]];
+const STATUSES = pick(["", "All"], ...STATUS_NAMES);
+const LISTED = pick(["", "All"], ["true", "Listed"], ["false", "Not listed"]);
+const SYNC = pick(["", "All"], ["pending", "Waiting to sync"]);
+
+const DESIGNER_INV_TABLE_COLUMNS = [
+  { key: "style", label: "Style", defaultVisible: true, alwaysVisible: true },
+  { key: "designer", label: "Designer", defaultVisible: true, alwaysVisible: true },
+  { key: "product", label: "Product", defaultVisible: true },
+  { key: "shortDescription", label: "Short description", defaultVisible: false },
+  { key: "longDescription", label: "Long description", defaultVisible: false },
+  { key: "seo", label: "SEO", defaultVisible: false },
+  { key: "price", label: "Price", defaultVisible: true },
+  { key: "gender", label: "Gender", defaultVisible: false },
+  { key: "skuIds", label: "SKU IDs", defaultVisible: false },
+  { key: "status", label: "Status", defaultVisible: true, alwaysVisible: true },
+  { key: "catalogSync", label: "Catalog sync", defaultVisible: true },
+  { key: "listed", label: "Listed", defaultVisible: true, alwaysVisible: true },
+  { key: "action", label: "Actions", defaultVisible: true, alwaysVisible: true },
+];
+
 const DesignerInventory = () => {
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -242,55 +266,8 @@ const DesignerInventory = () => {
   const [subcategoryLabels, setSubcategoryLabels] = useState({});
   const [subcategoryLabelsLoading, setSubcategoryLabelsLoading] = useState(false);
 
-  // Visible columns (desktop table)
-  const DESIGNER_INV_COLUMNS_STORAGE_KEY = "khush_admin_designer_inventory_visible_columns";
-  const DESIGNER_INV_TABLE_COLUMNS = [
-    { key: "style", label: "Style", defaultVisible: true, alwaysVisible: true },
-    { key: "designer", label: "Designer", defaultVisible: true, alwaysVisible: true },
-    { key: "product", label: "Product", defaultVisible: true },
-    { key: "shortDescription", label: "Short Description", defaultVisible: false },
-    { key: "longDescription", label: "Long Description", defaultVisible: false },
-    { key: "seo", label: "SEO", defaultVisible: false },
-    { key: "price", label: "Price", defaultVisible: true },
-    { key: "gender", label: "Gender", defaultVisible: false },
-    { key: "skuIds", label: "SKU IDs", defaultVisible: false },
-    { key: "status", label: "Status", defaultVisible: true, alwaysVisible: true },
-    { key: "catalogSync", label: "Catalog sync", defaultVisible: true },
-    { key: "listed", label: "Listed", defaultVisible: true, alwaysVisible: true },
-    { key: "action", label: "Action", defaultVisible: true, alwaysVisible: true },
-  ];
-
-  const defaultDesignerInvVisibleKeys = () =>
-    DESIGNER_INV_TABLE_COLUMNS.filter((c) => c.defaultVisible).map((c) => c.key);
-
-  const loadDesignerInvVisibleKeys = () => {
-    const fallback = defaultDesignerInvVisibleKeys();
-    try {
-      const raw = localStorage.getItem(DESIGNER_INV_COLUMNS_STORAGE_KEY);
-      if (!raw) return fallback;
-      const parsed = JSON.parse(raw);
-      if (!Array.isArray(parsed)) return fallback;
-      const valid = new Set(DESIGNER_INV_TABLE_COLUMNS.map((c) => c.key));
-      const keys = [...new Set(parsed.filter((k) => valid.has(k)))];
-      DESIGNER_INV_TABLE_COLUMNS.filter((c) => c.alwaysVisible).forEach((c) => {
-        if (!keys.includes(c.key)) keys.unshift(c.key);
-      });
-      return keys.length ? keys : fallback;
-    } catch {
-      return fallback;
-    }
-  };
-
-  const persistDesignerInvVisibleKeys = (keys) => {
-    try {
-      localStorage.setItem(DESIGNER_INV_COLUMNS_STORAGE_KEY, JSON.stringify(keys));
-    } catch {
-      /* ignore */
-    }
-  };
-
-  const [visibleColumnKeys, setVisibleColumnKeys] = useState(loadDesignerInvVisibleKeys);
-  const [columnsOpen, setColumnsOpen] = useState(false);
+  const columnChoice = useColumnChoice("khush_admin_designer_inventory_visible_columns", DESIGNER_INV_TABLE_COLUMNS);
+  const visibleColumnKeys = columnChoice.keys;
 
   const mergeRowFromApi = (id, data) => {
     if (!id || !data) return;
@@ -329,10 +306,10 @@ const DesignerInventory = () => {
 
   const getGenderClasses = (value) => {
     const genderValue = String(value || "").toLowerCase();
-    if (genderValue === "women") return "bg-pink-100 text-pink-700 ring-1 ring-pink-200";
-    if (genderValue === "men") return "bg-sky-100 text-sky-700 ring-1 ring-sky-200";
-    if (genderValue === "kids") return "bg-violet-100 text-violet-700 ring-1 ring-violet-200";
-    if (genderValue === "unisex") return "bg-cyan-100 text-cyan-700 ring-1 ring-cyan-200";
+    if (genderValue === "women") return "bg-brand-100 text-brand-700 ring-1 ring-brand-200";
+    if (genderValue === "men") return "bg-brand-100 text-brand-700 ring-1 ring-brand-200";
+    if (genderValue === "kids") return "bg-brand-100 text-brand-700 ring-1 ring-brand-200";
+    if (genderValue === "unisex") return "bg-brand-100 text-brand-700 ring-1 ring-brand-200";
     return "bg-gray-100 text-gray-700 ring-1 ring-gray-200";
   };
 
@@ -756,183 +733,39 @@ const DesignerInventory = () => {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [fullTextModal]);
 
-  const rowIndexBase = useMemo(() => (page - 1) * limit, [page, limit]);
   const total = pagination.total ?? 0;
-  const totalPages = pagination.totalPages || 1;
-  const rangeStart = total === 0 ? 0 : rowIndexBase + 1;
-  const rangeEnd = total === 0 ? 0 : Math.min(page * limit, total);
 
   return (
     <div className="text-stone-900">
-      <form
-        className={pageToolbar}
-        onSubmit={(e) => e.preventDefault()}
+      <ListBar
+        title="Designer inventory"
+        search={{
+          value: search,
+          placeholder: "Search style or designer",
+          live: true,
+          onSearch: (text) => {
+            setPage(1);
+            setSearch(text);
+          },
+        }}
+        fields={[
+          { key: "status", label: "Status", type: "select", value: status, options: STATUSES },
+          { key: "listed", label: "In the shop", type: "select", value: listedFilter, options: LISTED },
+          { key: "sync", label: "Changes to live products", type: "select", value: catalogSyncFilter, options: SYNC, wide: true },
+        ]}
+        onApply={(values) => {
+          setPage(1);
+          if ("status" in values) setStatus(values.status);
+          if ("listed" in values) setListedFilter(values.listed);
+          if ("sync" in values) setCatalogSyncFilter(values.sync);
+        }}
       >
-        <h1 className="shrink-0">
-          Designer inventory
-        </h1>
-        <div className="relative w-[170px]">
-          <Search
-            className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-stone-400"
-            aria-hidden
-          />
-          <input
-            type="search"
-            className={`${inputClass} w-full pl-8`}
-            value={search}
-            onChange={(e) => {
-              setPage(1);
-              setSearch(e.target.value);
-            }}
-            placeholder="Search style, designer…"
-          />
-        </div>
-        <select
-          className={`${inputClass} w-[108px]`}
-          value={status}
-          onChange={(e) => {
-            setPage(1);
-            setStatus(e.target.value);
-          }}
-        >
-          <option value="">All status</option>
-          <option value="draft">draft</option>
-          <option value="submitted">submitted</option>
-          <option value="approved">approved</option>
-          <option value="rejected">rejected</option>
-          <option value="archived">archived</option>
-        </select>
-        <select
-          className={`${inputClass} w-[106px]`}
-          value={listedFilter}
-          onChange={(e) => {
-            setPage(1);
-            setListedFilter(e.target.value);
-          }}
-        >
-          <option value="">All listing</option>
-          <option value="true">Listed</option>
-          <option value="false">Not listed</option>
-        </select>
-        <select
-          className={`${inputClass} w-[136px]`}
-          value={catalogSyncFilter}
-          onChange={(e) => {
-            setPage(1);
-            setCatalogSyncFilter(e.target.value);
-          }}
-        >
-          <option value="">All catalog sync</option>
-          <option value="pending">Pending sync</option>
-        </select>
-        <ListActions>
-        <div className="relative shrink-0">
-          <button
-            type="button"
-            onClick={() => setColumnsOpen((o) => !o)}
-            className={btnOutline}
-            aria-expanded={columnsOpen}
-            aria-haspopup="dialog"
-            title="Choose columns to show"
-          >
-            <Columns3 className="h-3.5 w-3.5 shrink-0" aria-hidden />
-            Columns
-            <span className="rounded-full bg-brand-100 px-1.5 py-0.5 text-[12px] font-semibold text-brand-900">
-              {visibleColumnKeys.length}
-            </span>
-            <ChevronDown
-              className={`h-3.5 w-3.5 shrink-0 transition-transform ${columnsOpen ? "rotate-180" : ""}`}
-              aria-hidden
-            />
-          </button>
-          {columnsOpen ? (
-            <>
-              <button
-                type="button"
-                className="fixed inset-0 z-40 bg-stone-900/20"
-                aria-label="Close column picker"
-                onClick={() => setColumnsOpen(false)}
-              />
-              <div
-                role="dialog"
-                aria-label="Visible columns"
-                className="fixed z-50 flex max-h-[min(70vh,22rem)] w-[min(20rem,calc(100vw-1.5rem))] flex-col rounded-xl border border-border bg-white p-2 shadow-xl left-1/2 top-[max(5rem,12vh)] -translate-x-1/2"
-              >
-                <p className="shrink-0 px-1.5 pb-1.5 text-[12px] font-semibold text-stone-700">
-                  Visible columns
-                </p>
-                <div className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain">
-                  {DESIGNER_INV_TABLE_COLUMNS.map((col) => {
-                    const checked = visibleColumnKeys.includes(col.key);
-                    const locked = !!col.alwaysVisible;
-                    return (
-                      <label
-                        key={col.key}
-                        className={`flex items-center gap-2 rounded-lg px-2 py-1 text-[12px] ${
-                          locked
-                            ? "cursor-not-allowed opacity-60"
-                            : "cursor-pointer hover:bg-canvas-muted"
-                        }`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          disabled={locked}
-                          onChange={() => {
-                            if (locked) return;
-                            setVisibleColumnKeys((prev) => {
-                              const has = prev.includes(col.key);
-                              const next = has
-                                ? prev.filter((k) => k !== col.key)
-                                : [...prev, col.key];
-                              const always = DESIGNER_INV_TABLE_COLUMNS.filter(
-                                (c) => c.alwaysVisible,
-                              ).map((c) => c.key);
-                              const merged = [...new Set([...always, ...next])];
-                              persistDesignerInvVisibleKeys(merged);
-                              return merged;
-                            });
-                          }}
-                          className="h-3.5 w-3.5 rounded border-border text-brand-600"
-                        />
-                        {col.label}
-                      </label>
-                    );
-                  })}
-                </div>
-                <div className="mt-2 flex shrink-0 items-center justify-between border-t border-border pt-2">
-                  <button
-                    type="button"
-                    className="text-[12px] font-medium text-brand-700 hover:text-brand-900"
-                    onClick={() => {
-                      const next = DESIGNER_INV_TABLE_COLUMNS.map((c) => c.key);
-                      setVisibleColumnKeys(next);
-                      persistDesignerInvVisibleKeys(next);
-                    }}
-                  >
-                    Show all
-                  </button>
-                  <button
-                    type="button"
-                    className="text-[12px] font-medium text-stone-700 hover:text-stone-900"
-                    onClick={() => {
-                      const next = defaultDesignerInvVisibleKeys();
-                      setVisibleColumnKeys(next);
-                      persistDesignerInvVisibleKeys(next);
-                    }}
-                  >
-                    Reset default
-                  </button>
-                </div>
-              </div>
-            </>
-          ) : null}
-        </div>
-        <select
+        <ColumnPicker choice={columnChoice} />
+        <Select
           value=""
           onChange={(e) => onExport(e.target.value)}
           disabled={exportingType !== ""}
-          className={`${inputClass} w-[96px]`}
+          className="w-28"
           aria-label="Export"
         >
           <option value="" hidden>
@@ -941,12 +774,12 @@ const DesignerInventory = () => {
           <option value="csv">CSV</option>
           <option value="excel">Excel</option>
           <option value="pdf">PDF</option>
-        </select>
-        <select
+        </Select>
+        <Select
           value=""
           onChange={(e) => (e.target.value === "all" ? onRegenerateAllSkuIds() : onRegenerateSelectedSkuIds())}
           disabled={exportingType !== "" || regeneratingAll || regeneratingSelected}
-          className={`${inputClass} w-[126px]`}
+          className="w-36"
           aria-label="Make new SKU IDs"
           title="Make new SKU IDs"
         >
@@ -961,7 +794,7 @@ const DesignerInventory = () => {
             {selectedRowIds.length ? `For ${selectedRowIds.length} selected` : "For selected rows (none ticked)"}
           </option>
           <option value="all">For all in this list</option>
-        </select>
+        </Select>
         <button
           type="button"
           className={btnPrimary}
@@ -970,10 +803,9 @@ const DesignerInventory = () => {
         >
           Sync from catalog
         </button>
-        </ListActions>
-      </form>
+      </ListBar>
 
-      {error ? <div className={`${alertDanger} mb-2 whitespace-pre-wrap`}>{error}</div> : null}
+      <ListError>{error}</ListError>
 
       {/* Card layout: small / split viewports (incl. narrow MacBook) */}
       <div className="space-y-3 lg:hidden">
@@ -1006,7 +838,7 @@ const DesignerInventory = () => {
                   </div>
                 </label>
                 <span
-                  className={`inline-flex shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${getStatusClasses(r.status)}`}
+                  className={`inline-flex shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${getStatusClasses(r.status)}`}
                 >
                   {r.status}
                 </span>
@@ -1097,7 +929,7 @@ const DesignerInventory = () => {
                   <dt className="font-medium text-gray-500">Listed</dt>
                   <dd className="mt-0.5">
                     <select
-                      className="w-full max-w-xs rounded-lg border border-teal-200 bg-teal-50 px-2 py-1.5 text-xs font-medium text-teal-800 outline-none transition focus:border-teal-300 focus:ring-2 focus:ring-teal-100 disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="w-full max-w-xs rounded-lg border border-brand-200 bg-brand-50 px-2 py-1.5 text-xs font-medium text-brand-800 outline-none transition focus:border-brand-300 focus:ring-2 focus:ring-brand-100 disabled:opacity-50 disabled:cursor-not-allowed"
                       disabled={busyListedId === r._id}
                       value={listedSelectValue(r)}
                       onChange={(e) => handleListedSelect(r, e)}
@@ -1119,21 +951,21 @@ const DesignerInventory = () => {
                   <Eye size={14} />
                 </button>
                 <select
-                  className="min-w-0 flex-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2 py-1.5 text-xs font-medium text-indigo-700 outline-none transition focus:border-indigo-300 focus:ring-2 focus:ring-indigo-100 disabled:opacity-50 disabled:cursor-not-allowed sm:max-w-[200px] sm:flex-none"
+                  className="min-w-0 flex-1 rounded-lg border border-brand-200 bg-brand-50 px-2 py-1.5 text-xs font-medium text-brand-700 outline-none transition focus:border-brand-300 focus:ring-2 focus:ring-brand-100 disabled:opacity-50 disabled:cursor-not-allowed sm:max-w-[200px] sm:flex-none"
                   disabled={busyStatusId === r._id}
                   value={r.status}
                   onChange={(e) => onChangeStatus(r, e.target.value)}
                 >
-                  <option value="draft">draft</option>
-                  <option value="submitted">submitted</option>
-                  <option value="approved">approved</option>
-                  <option value="rejected">rejected</option>
-                  <option value="archived">archived</option>
+                  <option value="draft">Draft</option>
+                  <option value="submitted">Submitted</option>
+                  <option value="approved">Approved</option>
+                  <option value="rejected">Rejected</option>
+                  <option value="archived">Archived</option>
                 </select>
                 {String(r.status || "").toLowerCase() === "submitted" ? (
                   <button
                     type="button"
-                    className="rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-1 text-[12px] font-medium text-emerald-800 hover:bg-emerald-100 disabled:opacity-50"
+                    className="rounded-lg border border-brand-300 bg-brand-50 px-2 py-1 text-[12px] font-medium text-brand-800 hover:bg-brand-100 disabled:opacity-50"
                     disabled={busyStatusId === r._id}
                     onClick={() => quickApprove(r)}
                   >
@@ -1160,7 +992,6 @@ const DesignerInventory = () => {
                     className="h-3.5 w-3.5 rounded border-border text-brand-600"
                   />
                 </th>
-                <th className={`${thClass} w-10 text-center`}>#</th>
                 {visibleColumnKeys.includes("style") && (
                   <th className={thClass}>Style</th>
                 )}
@@ -1171,10 +1002,10 @@ const DesignerInventory = () => {
                   <th className={thClass}>Product</th>
                 )}
                 {visibleColumnKeys.includes("shortDescription") && (
-                  <th className={thClass}>Short Description</th>
+                  <th className={thClass}>Short description</th>
                 )}
                 {visibleColumnKeys.includes("longDescription") && (
-                  <th className={thClass}>Long Description</th>
+                  <th className={thClass}>Long description</th>
                 )}
                 {visibleColumnKeys.includes("seo") && (
                   <th className={thClass}>SEO</th>
@@ -1198,54 +1029,40 @@ const DesignerInventory = () => {
                   <th className={`${thClass} w-[7.5rem] whitespace-nowrap`}>Listed</th>
                 )}
                 {visibleColumnKeys.includes("action") && (
-                  <th className={`${thClass} w-[12rem] text-right whitespace-nowrap`}>Action</th>
+                  <th className={`${thClass} w-[12rem] text-right whitespace-nowrap`}>Actions</th>
                 )}
               </tr>
             </thead>
             <tbody className="divide-y divide-border/60">
-              {loading && rows.length === 0 ? (
-                <tr>
-                  <td colSpan={14} className="py-12 text-center text-stone-500">
-                    <span className="inline-flex items-center gap-2">
-                      <Loader2 className="h-4 w-4 animate-spin text-brand-600" aria-hidden />
-                      Loading…
-                    </span>
-                  </td>
-                </tr>
-              ) : rows.length === 0 ? (
-                <tr>
-                  <td colSpan={14} className="px-4 py-10 text-center text-stone-500">
-                    No inventory items found.
-                  </td>
-                </tr>
+              {!rows.length ? (
+                <TableMessage columns={visibleColumnKeys.length + 1} loading={loading}>
+                  {search || status || listedFilter || catalogSyncFilter ? "No item matches." : "No designer items yet."}
+                </TableMessage>
               ) : (
-                rows.map((r, idx) => (
+                rows.map((r) => (
                   <tr key={r._id} className="hover:bg-canvas-muted/50">
-                    <td className="px-2 py-2 align-top text-center">
+                    <td className="align-top text-center">
                       <input
                         type="checkbox"
                         checked={selectedRowIds.includes(r._id)}
                         onChange={() => toggleSelectRow(r._id)}
                         aria-label={`Select item ${r.StyleNumber || r._id}`}
-                        className="h-3.5 w-3.5 rounded border-gray-300 text-indigo-600"
+                        className="h-3.5 w-3.5 rounded border-gray-300 text-brand-600"
                       />
                     </td>
-                    <td className="px-2 py-2 align-top text-center text-[12px] tabular-nums text-gray-500">
-                      {(page - 1) * limit + idx + 1}
-                    </td>
                     {visibleColumnKeys.includes("style") && (
-                      <td className="min-w-0 px-2 py-2 align-top">
+                      <td className="min-w-0 align-top">
                         <div className="truncate font-semibold text-gray-900">{r.StyleNumber || "-"}</div>
                         <div className="truncate text-[12px] text-gray-500">{r.employeeId || "-"}</div>
                       </td>
                     )}
                     {visibleColumnKeys.includes("designer") && (
-                      <td className="min-w-0 px-2 py-2 align-top text-gray-700">
+                      <td className="min-w-0 align-top text-gray-700">
                         <span className="line-clamp-2 break-words text-[12px]">{r.designerName}</span>
                       </td>
                     )}
                     {visibleColumnKeys.includes("product") && (
-                      <td className="min-w-0 px-2 py-2 align-top text-gray-700">
+                      <td className="min-w-0 align-top text-gray-700">
                         <span className="line-clamp-3 break-words text-[12px]">
                           {r.productType || "—"}
                           {r.productTypeCode ? (
@@ -1256,7 +1073,7 @@ const DesignerInventory = () => {
                       </td>
                     )}
                     {visibleColumnKeys.includes("shortDescription") && (
-                      <td className="min-w-0 px-2 py-2 align-top">
+                      <td className="min-w-0 align-top">
                         <InventoryTableTextPeek
                           text={r.shortDescription}
                           modalTitle="Short description"
@@ -1266,7 +1083,7 @@ const DesignerInventory = () => {
                       </td>
                     )}
                     {visibleColumnKeys.includes("longDescription") && (
-                      <td className="min-w-0 px-2 py-2 align-top">
+                      <td className="min-w-0 align-top">
                         <InventoryTableTextPeek
                           text={r.longDescription}
                           modalTitle="Long description"
@@ -1277,7 +1094,7 @@ const DesignerInventory = () => {
                     )}
                     {visibleColumnKeys.includes("seo") && (
                       <td
-                        className="min-w-0 max-w-[9rem] px-2 py-2 align-top text-[12px] text-gray-700 xl:max-w-none"
+                        className="min-w-0 max-w-[9rem] align-top text-[12px] text-gray-700 xl:max-w-none"
                         title={[
                           r.metaTitle && `Title: ${r.metaTitle}`,
                           r.metaDescription && `Meta: ${r.metaDescription}`,
@@ -1295,7 +1112,7 @@ const DesignerInventory = () => {
                       </td>
                     )}
                     {visibleColumnKeys.includes("price") && (
-                      <td className="px-2 py-2 align-top text-gray-700">
+                      <td className="align-top text-gray-700">
                         <div className="text-[12px] tabular-nums">
                           <span className="text-gray-500">MRP:</span> {Number(r.mrp ?? 0)}
                         </div>
@@ -1305,7 +1122,7 @@ const DesignerInventory = () => {
                       </td>
                     )}
                     {visibleColumnKeys.includes("gender") && (
-                      <td className="px-2 py-2 align-top">
+                      <td className="align-top">
                         <span
                           className={`inline-flex rounded-full px-2 py-0.5 text-[12px] font-medium capitalize ${getGenderClasses(r.gender)}`}
                         >
@@ -1314,7 +1131,7 @@ const DesignerInventory = () => {
                       </td>
                     )}
                     {visibleColumnKeys.includes("skuIds") && (
-                      <td className="min-w-0 px-2 py-2 align-top">
+                      <td className="min-w-0 align-top">
                         {(() => {
                           const skus = getSkuIds(r);
                           const preview = skus.slice(0, 2).join(", ");
@@ -1342,7 +1159,7 @@ const DesignerInventory = () => {
                                       body: full || "—",
                                     })
                                   }
-                                  className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+                                  className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 focus:outline-none focus:ring-2 focus:ring-brand-200"
                                   title="View full SKU IDs"
                                   aria-label="View full SKU IDs"
                                 >
@@ -1355,16 +1172,16 @@ const DesignerInventory = () => {
                       </td>
                     )}
                     {visibleColumnKeys.includes("status") && (
-                      <td className="px-2 py-2 align-top whitespace-nowrap">
+                      <td className="align-top whitespace-nowrap">
                         <span
-                          className={`inline-flex rounded-full px-2 py-0.5 text-[12px] font-medium ${getStatusClasses(r.status)}`}
+                          className={`inline-flex rounded-full px-2 py-0.5 text-[12px] font-medium capitalize ${getStatusClasses(r.status)}`}
                         >
                           {r.status}
                         </span>
                       </td>
                     )}
                     {visibleColumnKeys.includes("catalogSync") && (
-                      <td className="min-w-0 px-2 py-2 align-top">
+                      <td className="min-w-0 align-top">
                         <CatalogSyncControls
                           row={r}
                           busyApproveCatalogId={busyApproveCatalogId}
@@ -1375,9 +1192,9 @@ const DesignerInventory = () => {
                       </td>
                     )}
                     {visibleColumnKeys.includes("listed") && (
-                      <td className="px-2 py-2 align-top whitespace-nowrap">
+                      <td className="align-top whitespace-nowrap">
                         <select
-                          className="min-w-[7.5rem] rounded-md border border-teal-200 bg-teal-50 px-1.5 py-1 text-[12px] font-medium text-teal-900 outline-none transition focus:border-teal-300 focus:ring-2 focus:ring-teal-100 disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="min-w-[7.5rem] rounded-md border border-brand-200 bg-brand-50 px-1.5 py-1 text-[12px] font-medium text-brand-900 outline-none transition focus:border-brand-300 focus:ring-2 focus:ring-brand-100 disabled:opacity-50 disabled:cursor-not-allowed"
                           disabled={busyListedId === r._id}
                           value={listedSelectValue(r)}
                           onChange={(e) => handleListedSelect(r, e)}
@@ -1388,7 +1205,7 @@ const DesignerInventory = () => {
                       </td>
                     )}
                     {visibleColumnKeys.includes("action") && (
-                      <td className="px-2 py-2 align-top text-right whitespace-nowrap">
+                      <td className="align-top text-right whitespace-nowrap">
                         <div className="flex flex-nowrap items-center justify-end gap-1">
                           <button
                             type="button"
@@ -1409,26 +1226,26 @@ const DesignerInventory = () => {
                             <Pencil className="h-3.5 w-3.5" aria-hidden />
                           </button>
                           <select
-                            className="min-w-[7rem] rounded-md border border-indigo-200 bg-indigo-50 px-1.5 py-1 text-[12px] font-medium text-indigo-900 outline-none transition focus:border-indigo-300 focus:ring-2 focus:ring-indigo-100 disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="min-w-[7rem] rounded-md border border-brand-200 bg-brand-50 px-1.5 py-1 text-[12px] font-medium text-brand-900 outline-none transition focus:border-brand-300 focus:ring-2 focus:ring-brand-100 disabled:opacity-50 disabled:cursor-not-allowed"
                             disabled={busyStatusId === r._id}
                             value={r.status}
                             onChange={(e) => onChangeStatus(r, e.target.value)}
                           >
-                            <option value="draft">draft</option>
-                            <option value="submitted">submitted</option>
-                            <option value="approved">approved</option>
-                            <option value="rejected">rejected</option>
-                            <option value="archived">archived</option>
+                            <option value="draft">Draft</option>
+                            <option value="submitted">Submitted</option>
+                            <option value="approved">Approved</option>
+                            <option value="rejected">Rejected</option>
+                            <option value="archived">Archived</option>
                           </select>
                           {String(r.status || "").toLowerCase() === "submitted" ? (
                             <button
                               type="button"
-                              className="rounded-md border border-emerald-300 bg-emerald-50 px-2 py-1 text-[12px] font-semibold text-emerald-900 hover:bg-emerald-100 disabled:opacity-50"
+                              className="rounded-md border border-brand-300 bg-brand-50 px-2 py-1 text-[12px] font-semibold text-brand-900 hover:bg-brand-100 disabled:opacity-50"
                               disabled={busyStatusId === r._id}
                               onClick={() => quickApprove(r)}
                               title="Approve"
                             >
-                              OK
+                              Approve
                             </button>
                           ) : null}
                         </div>
@@ -1441,47 +1258,18 @@ const DesignerInventory = () => {
           </table>
       </div>
 
-      <div className="list-foot flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[12px] text-stone-500">
-          {loading ? (
-            "Loading…"
-          ) : total === 0 ? (
-            "0 items"
-          ) : (
-            <>
-              Showing <span className="font-medium text-stone-700">{rangeStart}</span>–
-              <span className="font-medium text-stone-700">{rangeEnd}</span> of{" "}
-              <span className="font-medium text-stone-700">{total}</span> total · Page{" "}
-              <span className="font-medium text-stone-700">{page}</span> of{" "}
-              <span className="font-medium text-stone-700">{totalPages}</span>
-            </>
-          )}
-        </p>
-        <div className="flex items-center gap-2">
-        <select
-          className={`${inputClass} w-[108px] shrink-0`}
-          value={limit}
-          onChange={(e) => {
-            setPage(1);
-            setLimit(parseInt(e.target.value, 10) || 20);
-          }}
-          title="Rows per page"
-          aria-label="Rows per page"
-        >
-          {LIMIT_OPTIONS.map((n) => (
-            <option key={n} value={n}>
-              {n} / page
-            </option>
-          ))}
-        </select>
-          <PagerButtons
-            prevDisabled={page <= 1 || loading}
-            onPrev={() => setPage((p) => p - 1)}
-            nextDisabled={page >= totalPages || loading}
-            onNext={() => setPage((p) => p + 1)}
-          />
-        </div>
-      </div>
+      <PageBar
+        page={page}
+        limit={limit}
+        total={total}
+        loading={loading}
+        noun="items"
+        onPage={setPage}
+        onLimit={(n) => {
+          setPage(1);
+          setLimit(n);
+        }}
+      />
 
       {lightbox ? <MediaViewer items={lightbox.items} start={lightbox.index} onClose={closeLightbox} /> : null}
 
@@ -1521,7 +1309,7 @@ const DesignerInventory = () => {
                       onClick={() => setSelectedItemTab(key)}
                       className={`rounded-full border px-3 py-1 text-[12px] font-medium transition-colors ${
                         selectedItemTab === key
-                          ? "border-indigo-200 bg-indigo-50 text-indigo-800"
+                          ? "border-brand-200 bg-brand-50 text-brand-800"
                           : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                       }`}
                     >
@@ -1544,12 +1332,12 @@ const DesignerInventory = () => {
                     <div><span className="font-medium">Catalog item ID:</span> {selectedItem.catalogItemId ? String(selectedItem.catalogItemId) : "—"}</div>
                   </div>
 
-                  <div className="rounded-lg border border-indigo-100 bg-indigo-50/50 p-3">
-                    <p className="mb-2 text-[12px] font-semibold text-indigo-900">Admin actions</p>
+                  <div className="rounded-lg border border-brand-100 bg-brand-50/50 p-3">
+                    <p className="mb-2 text-[12px] font-semibold text-brand-900">Admin actions</p>
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
-                        className="inline-flex items-center gap-1 rounded-md border border-indigo-300 bg-white px-2.5 py-1 text-[12px] font-semibold text-indigo-900 hover:bg-indigo-50"
+                        className="inline-flex items-center gap-1 rounded-md border border-brand-300 bg-white px-2.5 py-1 text-[12px] font-semibold text-brand-900 hover:bg-brand-50"
                         onClick={() => {
                           const itemId = selectedItem?._id;
                           if (!itemId) return;
@@ -1564,22 +1352,22 @@ const DesignerInventory = () => {
                       <label className="text-[12px] text-gray-700">
                         Status
                         <select
-                          className="ml-1 rounded-md border border-indigo-200 bg-white px-2 py-1 text-[12px] font-medium text-indigo-900 disabled:opacity-50"
+                          className="ml-1 rounded-md border border-brand-200 bg-white px-2 py-1 text-[12px] font-medium text-brand-900 disabled:opacity-50"
                           disabled={busyStatusId === selectedItem._id}
                           value={selectedItem.status || "draft"}
                           onChange={(e) => onChangeStatus(selectedItem, e.target.value)}
                         >
-                          <option value="draft">draft</option>
-                          <option value="submitted">submitted</option>
-                          <option value="approved">approved</option>
-                          <option value="rejected">rejected</option>
-                          <option value="archived">archived</option>
+                          <option value="draft">Draft</option>
+                          <option value="submitted">Submitted</option>
+                          <option value="approved">Approved</option>
+                          <option value="rejected">Rejected</option>
+                          <option value="archived">Archived</option>
                         </select>
                       </label>
                       <label className="text-[12px] text-gray-700">
                         Listed
                         <select
-                          className="ml-1 rounded-md border border-teal-200 bg-white px-2 py-1 text-[12px] font-medium text-teal-900 disabled:opacity-50"
+                          className="ml-1 rounded-md border border-brand-200 bg-white px-2 py-1 text-[12px] font-medium text-brand-900 disabled:opacity-50"
                           disabled={busyListedId === selectedItem._id}
                           value={listedSelectValue(selectedItem)}
                           onChange={(e) => handleListedSelect(selectedItem, e)}
@@ -1591,7 +1379,7 @@ const DesignerInventory = () => {
                       {String(selectedItem.status || "").toLowerCase() === "submitted" ? (
                         <button
                           type="button"
-                          className="rounded-md border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[12px] font-semibold text-emerald-900 hover:bg-emerald-100 disabled:opacity-50"
+                          className="rounded-md border border-brand-300 bg-brand-50 px-2.5 py-1 text-[12px] font-semibold text-brand-900 hover:bg-brand-100 disabled:opacity-50"
                           disabled={busyStatusId === selectedItem._id}
                           onClick={() => quickApprove(selectedItem)}
                         >
@@ -1711,7 +1499,7 @@ const DesignerInventory = () => {
               {selectedItemTab === "production" ? (
                 <div className="space-y-3">
                   <div className="rounded-xl border border-border bg-gray-50 p-2.5">
-                    <p className="mb-2 text-[12px] font-semibold text-emerald-700">Fabric</p>
+                    <p className="mb-2 text-[12px] font-semibold text-brand-700">Fabric</p>
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                       <div><span className="font-medium">Name:</span> {selectedItem.fabric?.name || "-"}</div>
                       <div><span className="font-medium">GSM:</span> {selectedItem.fabric?.gsm ?? 0}</div>
@@ -1723,7 +1511,7 @@ const DesignerInventory = () => {
                   </div>
 
                   <div className="rounded-xl border border-border bg-gray-50 p-2.5">
-                    <p className="mb-2 text-[12px] font-semibold text-indigo-700">Costing</p>
+                    <p className="mb-2 text-[12px] font-semibold text-brand-700">Costing</p>
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                       <div><span className="font-medium">Trim:</span> {selectedItem.costs?.trimCost ?? 0}</div>
                       <div><span className="font-medium">Stitching:</span> {selectedItem.costs?.stitchingCost ?? 0}</div>
@@ -1743,7 +1531,7 @@ const DesignerInventory = () => {
                   </div>
 
                   <div className="rounded-xl border border-border bg-gray-50 p-2.5">
-                    <p className="mb-2 text-[12px] font-semibold text-teal-700">Care</p>
+                    <p className="mb-2 text-[12px] font-semibold text-brand-700">Care</p>
                     <p className="whitespace-pre-wrap break-words text-gray-800">
                       {selectedItem.care?.description || "-"}
                     </p>
@@ -1850,7 +1638,7 @@ const DesignerInventory = () => {
               {selectedItemTab === "variants" ? (
                 <div className="space-y-2">
                   <div className="rounded-xl border border-border bg-white p-2.5">
-                    <p className="mb-2 text-[12px] font-semibold text-violet-700">
+                    <p className="mb-2 text-[12px] font-semibold text-brand-700">
                       Variants and Sizes
                       <span className="ml-1 text-gray-500">
                         ({(selectedItem.variants || []).length})
