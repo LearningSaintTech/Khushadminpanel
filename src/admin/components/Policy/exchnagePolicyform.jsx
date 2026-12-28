@@ -5,7 +5,7 @@ import {
   updateExchange,
   getSingleExchange,
 } from "../../apis/Exchangeapi";
-import { ArrowLeft, Loader2, Plus, Save, Trash2 } from "lucide-react";
+import { Loader2, Plus, Save, Trash2 } from "lucide-react";
 import { useAdminPanelBasePath } from "../../../context/AdminPanelBasePathContext";
 import {
   btnOutline,
@@ -15,9 +15,9 @@ import {
   FormSection,
   formPageWrap,
   formStickyFooter,
-  formToolbar,
   alertDanger,
 } from "./policyShared";
+import { Crumbs } from "../../ui/Crumbs";
 
 const ExchangeForm = () => {
   const { id } = useParams();
@@ -113,16 +113,11 @@ const ExchangeForm = () => {
   if (fetching) {
     return (
       <div className={formPageWrap}>
-        <div className={formToolbar}>
-          <button type="button" onClick={goBack} className={btnOutline}>
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-            Back
-          </button>
-          <h1 className="mr-auto min-w-0 text-base font-bold tracking-tight sm:text-lg">
-            Edit exchange policy
-          </h1>
-        </div>
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-white py-12 text-[11px] text-stone-500 shadow-sm">
+        <Crumbs
+          title="Edit exchange policy"
+          onBack={goBack}
+        />
+        <div className="list-empty flex items-center justify-center gap-2 py-12 text-[12px] text-stone-500">
           <Loader2 className="h-4 w-4 animate-spin text-brand-600" aria-hidden />
           Loading…
         </div>
@@ -132,18 +127,10 @@ const ExchangeForm = () => {
 
   return (
     <div className={formPageWrap}>
-      <div className={formToolbar}>
-        <button type="button" onClick={goBack} className={btnOutline} title="Back">
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-          Back
-        </button>
-        <h1 className="mr-auto min-w-0 text-base font-bold tracking-tight sm:text-lg">
-          {isEdit ? "Edit exchange policy" : "Create exchange policy"}
-        </h1>
-        <button type="button" onClick={() => navigate(ap("exchange"))} className={btnOutline}>
-          Close
-        </button>
-      </div>
+      <Crumbs
+        title={isEdit ? "Edit exchange policy" : "Create exchange policy"}
+        onBack={goBack}
+      />
 
       <form onSubmit={handleSubmit} className="space-y-3">
         {error ? <div className={alertDanger}>{error}</div> : null}
@@ -206,7 +193,7 @@ const ExchangeForm = () => {
           </div>
           <div className="min-h-[72px] space-y-2">
             {formData.exchangeReasons.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-border bg-canvas-muted p-4 text-center text-[11px] text-stone-500">
+              <div className="rounded-lg border border-dashed border-border bg-canvas-muted p-4 text-center text-[12px] text-stone-500">
                 No reasons added yet.
               </div>
             ) : (
@@ -223,7 +210,7 @@ const ExchangeForm = () => {
                       updated[index] = e.target.value;
                       setFormData((prev) => ({ ...prev, exchangeReasons: updated }));
                     }}
-                    className="flex-1 border-none bg-transparent p-0 text-[11px] text-stone-800 focus:ring-0"
+                    className="flex-1 border-none bg-transparent p-0 text-[12px] text-stone-800 focus:ring-0"
                   />
                   <button
                     type="button"

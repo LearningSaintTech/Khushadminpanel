@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
-import { ArrowLeft, Loader2, Save } from "lucide-react";
+import { Loader2, Save } from "lucide-react";
 import { getReferralConfig, updateReferralConfig } from "../../apis/Refferalapi";
 import { useAdminPanelBasePath } from "../../../context/AdminPanelBasePathContext";
 import {
@@ -12,8 +12,8 @@ import {
   FormSection,
   formPageWrap,
   formStickyFooter,
-  formToolbar,
-} from "./referralShared";
+  } from "./referralShared";
+import { Crumbs } from "../../ui/Crumbs";
 
 const defaultConfig = {
   isEnabled: true,
@@ -157,16 +157,11 @@ export default function ReferralConfig() {
   if (loading) {
     return (
       <div className={formPageWrap}>
-        <div className={formToolbar}>
-          <button type="button" onClick={goBack} className={btnOutline}>
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-            Back
-          </button>
-          <h1 className="mr-auto min-w-0 text-base font-bold tracking-tight sm:text-lg">
-            Referral configuration
-          </h1>
-        </div>
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-white py-12 text-[11px] text-stone-500 shadow-sm">
+        <Crumbs
+          title="Referral configuration"
+          onBack={goBack}
+        />
+        <div className="list-empty flex items-center justify-center gap-2 py-12 text-[12px] text-stone-500">
           <Loader2 className="h-4 w-4 animate-spin text-brand-600" aria-hidden />
           Loading…
         </div>
@@ -176,31 +171,23 @@ export default function ReferralConfig() {
 
   return (
     <div className={formPageWrap}>
-      <div className={formToolbar}>
-        <button type="button" onClick={goBack} className={btnOutline} title="Back">
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-          Back
-        </button>
-        <h1 className="mr-auto min-w-0 text-base font-bold tracking-tight sm:text-lg">
-          Referral configuration
-        </h1>
-        <button type="button" onClick={() => navigate(ap("money-features/refer-earn"))} className={btnOutline}>
-          Close
-        </button>
-      </div>
+      <Crumbs
+        title="Referral configuration"
+        onBack={goBack}
+      />
 
       <form onSubmit={handleSubmit} className="space-y-3">
         {error ? (
           <div
             role="alert"
-            className="rounded-xl border border-danger/30 bg-danger-bg px-3 py-2 text-[11px] text-danger"
+            className="rounded-xl border border-danger/30 bg-danger-bg px-3 py-2 text-[12px] text-danger"
           >
             {error}
           </div>
         ) : null}
 
         <FormSection title="Program status" hint="Turn the referral program on or off.">
-          <label className="inline-flex items-center gap-2 rounded-lg border border-border bg-canvas-muted/50 px-3 py-2 text-[11px] font-medium text-stone-700">
+          <label className="inline-flex items-center gap-2 rounded-lg border border-border bg-canvas-muted/50 px-3 py-2 text-[12px] font-medium text-stone-700">
             <input
               type="checkbox"
               name="isEnabled"
@@ -265,10 +252,10 @@ export default function ReferralConfig() {
                 className="grid grid-cols-1 gap-2 rounded-lg border border-border bg-canvas-muted/40 p-2 sm:grid-cols-3"
               >
                 <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-wide text-stone-500">
+                  <p className="text-[12px] font-semibold uppercase tracking-wide text-stone-500">
                     Rule
                   </p>
-                  <p className="mt-0.5 text-[11px] font-medium text-stone-800">
+                  <p className="mt-0.5 text-[12px] font-medium text-stone-800">
                     {cond.key} ({cond.source} {cond.operator})
                   </p>
                 </div>
@@ -282,7 +269,7 @@ export default function ReferralConfig() {
                   />
                 </Field>
                 <div className="flex items-end">
-                  <span className="text-[11px] text-stone-600">
+                  <span className="text-[12px] text-stone-600">
                     {cond.isEnabled ? "Enabled" : "Disabled"} · priority {cond.priority ?? 1}
                   </span>
                 </div>

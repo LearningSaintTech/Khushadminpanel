@@ -113,7 +113,7 @@ const InfluencerCouponList = () => {
           <h1 className="whitespace-nowrap text-base font-bold tracking-tight sm:text-lg">
             Influencer coupons
           </h1>
-          <p className="whitespace-nowrap text-[10px] text-stone-500">
+          <p className="whitespace-nowrap text-[12px] text-stone-500">
             Select an influencer to manage attached coupons
           </p>
         </div>
@@ -127,28 +127,16 @@ const InfluencerCouponList = () => {
             placeholder="Search name / email / phone…"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full rounded-lg border border-border bg-white py-1.5 pl-8 pr-2.5 text-[11px] outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+            className="w-full rounded-lg border border-border bg-white py-1.5 pl-8 pr-2.5 text-[12px] outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
           />
         </div>
-        <select
-          value={limit}
-          onChange={(e) => setLimit(parseInt(e.target.value, 10) || LIMIT)}
-          className={`${inputClass} w-[108px]`}
-          title="Rows per page"
-        >
-          {LIMIT_OPTIONS.map((n) => (
-            <option key={n} value={n}>
-              {n} / page
-            </option>
-          ))}
-        </select>
       </form>
 
       {error ? <div className={`${alertDanger} mb-2`}>{error}</div> : null}
 
       <div className={tableScrollShell}>
-        <table className="min-w-[640px] w-full text-[11px]">
-          <thead className="sticky top-0 z-10 border-b border-border bg-canvas-muted/90 text-[10px] font-semibold uppercase tracking-wide text-stone-500 shadow-[0_1px_0_0_var(--color-border)]">
+        <table className="min-w-[640px] w-full text-[12px]">
+          <thead className="sticky top-0 z-10 border-b border-border bg-canvas-muted/90 text-[12px] font-semibold uppercase tracking-wide text-stone-500 shadow-[0_1px_0_0_var(--color-border)]">
             <tr>
               <th className="w-10 px-2 py-2 text-center">#</th>
               <th className="px-2 py-2 text-left">Influencer</th>
@@ -185,12 +173,12 @@ const InfluencerCouponList = () => {
                   tabIndex={0}
                   role="button"
                 >
-                  <td className="px-2 py-2 text-center text-[10px] text-stone-500">
+                  <td className="px-2 py-2 text-center text-[12px] text-stone-500">
                     {(currentPage - 1) * limit + idx + 1}
                   </td>
                   <td className="px-2 py-2">
                     <p className="font-medium text-stone-900">{inf.name || inf.username || "—"}</p>
-                    <p className="text-[10px] text-stone-500">
+                    <p className="text-[12px] text-stone-500">
                       {inf.email || inf.phone || "No contact"}
                     </p>
                   </td>
@@ -200,7 +188,7 @@ const InfluencerCouponList = () => {
                   <td className="px-2 py-2 text-center">
                     {inf.isActive !== undefined ? (
                       <span
-                        className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                        className={`inline-flex rounded-full px-2 py-0.5 text-[12px] font-semibold ${
                           inf.isActive
                             ? "bg-success-bg text-success"
                             : "bg-danger-bg text-danger"
@@ -222,8 +210,8 @@ const InfluencerCouponList = () => {
         </table>
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[11px] text-stone-500">
+      <div className="list-foot flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[12px] text-stone-500">
           {loading ? (
             "Loading…"
           ) : total === 0 ? (
@@ -238,7 +226,20 @@ const InfluencerCouponList = () => {
             </>
           )}
         </p>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
+        <select
+          value={limit}
+          onChange={(e) => setLimit(parseInt(e.target.value, 10) || LIMIT)}
+          className={`${inputClass} w-[108px]`}
+          title="Rows per page"
+          aria-label="Rows per page"
+        >
+          {LIMIT_OPTIONS.map((n) => (
+            <option key={n} value={n}>
+              {n} / page
+            </option>
+          ))}
+        </select>
           <button
             type="button"
             disabled={currentPage <= 1 || loading}

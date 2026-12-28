@@ -44,14 +44,14 @@ function DocCard({ kind, doc, lineDisplay }) {
   return (
     <div className="rounded-lg border border-amber-200/80 bg-amber-50/50 p-3 text-sm">
       <div className="mb-1 flex flex-wrap items-center gap-2">
-        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-800">
+        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[12px] font-semibold uppercase tracking-wide text-amber-800">
           {kind}
         </span>
         <span className="font-semibold text-stone-900">
           {formatStatusTokenForUi(doc.status) || doc.status || "—"}
         </span>
         {docId ? (
-          <span className="inline-flex items-center gap-1 font-mono text-[10px] text-stone-500">
+          <span className="inline-flex items-center gap-1 font-mono text-[12px] text-stone-500">
             {docId.slice(-8)}
             <button
               type="button"

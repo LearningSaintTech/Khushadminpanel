@@ -90,7 +90,7 @@ const Status = () => {
           <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Statuses</h1>
           <button
             onClick={goToCreate}
-            className="px-5 py-2.5 bg-black text-white rounded-lg hover:bg-gray-800 font-medium transition-colors shadow-sm"
+            className="px-5 py-2.5 bg-brand-600 text-white rounded-lg hover:bg-brand-700 font-medium transition-colors shadow-sm"
           >
             + Create New Status
           </button>

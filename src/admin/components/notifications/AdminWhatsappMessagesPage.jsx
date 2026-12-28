@@ -12,6 +12,8 @@ import {
   btnOutline,
   inputClass,
 } from "./notificationsShared";
+import { ListWithPanel, RecordPanel } from "../../ui/RecordPanel";
+import { rowPanelProps } from "../../ui/rowPanel";
 
 const PAGE_SIZE = 20;
 
@@ -58,7 +60,7 @@ function StatusPill({ status }) {
   const key = String(status || "queued").toLowerCase();
   const cls = STATUS_STYLES[key] || STATUS_STYLES.queued;
   return (
-    <span className={`inline-flex rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase ${cls}`}>
+    <span className={`inline-flex rounded-md px-1.5 py-0.5 text-[12px] font-semibold uppercase ${cls}`}>
       {key}
     </span>
   );
@@ -66,6 +68,9 @@ function StatusPill({ status }) {
 
 export default function AdminWhatsappMessagesPage() {
   const [list, setList] = useState([]);
+  /** Message shown beside the list. */
+  const [panelId, setPanelId] = useState(null);
+  const panelRow = list.find((row) => row._id === panelId);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
@@ -120,19 +125,19 @@ export default function AdminWhatsappMessagesPage() {
   };
 
   return (
-    <div className="min-w-0 p-2 sm:p-3">
+    <div className="min-w-0">
       <PageToolbar
         icon={MessagesSquare}
         title="WhatsApp message log"
-        subtitle="Per-message tracking with Meta wamid and delivery status (updated via webhook)."
+        subtitle="Every WhatsApp message sent, with its delivery status."
         accentClass="text-emerald-600"
       />
 
       {error ? <Alert>{error}</Alert> : null}
 
-      <div className="mb-2 grid gap-2 rounded-xl border border-border bg-white p-2 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
+      <div className="list-bar grid gap-2 sm:grid-cols-2 lg:grid-cols-[repeat(6,minmax(0,1fr))_auto]">
         <div>
-          <label className="mb-1 block text-[10px] font-semibold uppercase text-stone-500">Status</label>
+          <label className="mb-1 block text-[12px] font-semibold uppercase text-stone-500">Status</label>
           <select
             value={draftFilters.status}
             onChange={(e) => setDraftFilters((f) => ({ ...f, status: e.target.value }))}
@@ -146,7 +151,7 @@ export default function AdminWhatsappMessagesPage() {
           </select>
         </div>
         <div>
-          <label className="mb-1 block text-[10px] font-semibold uppercase text-stone-500">Template key</label>
+          <label className="mb-1 block text-[12px] font-semibold uppercase text-stone-500">Template key</label>
           <input
             type="text"
             value={draftFilters.templateKey}
@@ -156,7 +161,7 @@ export default function AdminWhatsappMessagesPage() {
           />
         </div>
         <div>
-          <label className="mb-1 block text-[10px] font-semibold uppercase text-stone-500">Order ID</label>
+          <label className="mb-1 block text-[12px] font-semibold uppercase text-stone-500">Order ID</label>
           <input
             type="text"
             value={draftFilters.orderId}
@@ -166,7 +171,7 @@ export default function AdminWhatsappMessagesPage() {
           />
         </div>
         <div>
-          <label className="mb-1 block text-[10px] font-semibold uppercase text-stone-500">Phone</label>
+          <label className="mb-1 block text-[12px] font-semibold uppercase text-stone-500">Phone</label>
           <input
             type="text"
             value={draftFilters.phone}
@@ -176,7 +181,7 @@ export default function AdminWhatsappMessagesPage() {
           />
         </div>
         <div>
-          <label className="mb-1 block text-[10px] font-semibold uppercase text-stone-500">From</label>
+          <label className="mb-1 block text-[12px] font-semibold uppercase text-stone-500">From</label>
           <input
             type="date"
             value={draftFilters.from}
@@ -185,7 +190,7 @@ export default function AdminWhatsappMessagesPage() {
           />
         </div>
         <div>
-          <label className="mb-1 block text-[10px] font-semibold uppercase text-stone-500">To</label>
+          <label className="mb-1 block text-[12px] font-semibold uppercase text-stone-500">To</label>
           <input
             type="date"
             value={draftFilters.to}
@@ -193,7 +198,7 @@ export default function AdminWhatsappMessagesPage() {
             className={inputClass}
           />
         </div>
-        <div className="flex items-end gap-2 sm:col-span-2">
+        <div className="flex items-end gap-2 whitespace-nowrap sm:col-span-2 lg:col-span-1">
           <button type="button" onClick={applyFilters} className={btnOutline}>
             Apply filters
           </button>
@@ -208,16 +213,47 @@ export default function AdminWhatsappMessagesPage() {
       ) : list.length === 0 ? (
         <EmptyBlock message="No WhatsApp messages logged yet. Sends appear here after order notifications or test WhatsApp." />
       ) : (
+        <ListWithPanel
+          panel={
+            panelRow ? (
+              <RecordPanel
+                title={panelRow.templateKey || "WhatsApp message"}
+                subtitle={panelRow.phone}
+                onClose={() => setPanelId(null)}
+                sections={[
+                  {
+                    title: "Message",
+                    rows: [
+                      ["Status", <StatusPill key="status" status={panelRow.status} />],
+                      ["Phone", panelRow.phone],
+                      ["Order", panelRow.orderId],
+                      ["Meta template", panelRow.metaTemplateName],
+                      ["Message ID", panelRow.wamid],
+                    ],
+                  },
+                  {
+                    title: "Progress",
+                    rows: [
+                      ["Sent", formatDate(panelRow.sentAt || panelRow.createdAt)],
+                      ["Delivered", panelRow.deliveredAt ? formatDate(panelRow.deliveredAt) : ""],
+                      ["Read", panelRow.readAt ? formatDate(panelRow.readAt) : ""],
+                    ],
+                  },
+                  { title: "Error", text: panelRow.error },
+                ]}
+              />
+            ) : null
+          }
+        >
         <div className={tableScrollShell}>
-          <table className="w-full min-w-[900px] border-collapse text-left text-[11px]">
-            <thead className="sticky top-0 z-10 bg-canvas-muted text-[10px] font-semibold uppercase tracking-wide text-stone-600">
+          <table className="w-full border-collapse text-left text-[12px]">
+            <thead className="sticky top-0 z-10 bg-canvas-muted text-[12px] font-semibold uppercase tracking-wide text-stone-600">
               <tr>
                 <th className="px-2 py-2">Sent</th>
                 <th className="px-2 py-2">Phone</th>
                 <th className="px-2 py-2">Template</th>
                 <th className="px-2 py-2">Order</th>
                 <th className="px-2 py-2">Status</th>
-                <th className="px-2 py-2">wamid</th>
                 <th className="px-2 py-2">Delivered</th>
                 <th className="px-2 py-2">Read</th>
                 <th className="px-2 py-2">Error</th>
@@ -225,27 +261,31 @@ export default function AdminWhatsappMessagesPage() {
             </thead>
             <tbody className="divide-y divide-border">
               {list.map((row) => (
-                <tr key={row._id} className="hover:bg-canvas-muted/50">
+                <tr
+                  key={row._id}
+                  {...rowPanelProps({
+                    open: panelId === row._id,
+                    onToggle: () => setPanelId((id) => (id === row._id ? null : row._id)),
+                    label: `Show message to ${row.phone || "customer"}`,
+                  })}
+                >
                   <td className="whitespace-nowrap px-2 py-2 tabular-nums text-stone-500">
                     {formatDate(row.sentAt || row.createdAt)}
                   </td>
-                  <td className="px-2 py-2 font-mono text-[10px]">{row.phone || "—"}</td>
+                  <td className="px-2 py-2 font-mono text-[12px]">{row.phone || "—"}</td>
                   <td className="px-2 py-2">
                     <div className="font-medium text-brand-700">{row.templateKey || "—"}</div>
                     {row.metaTemplateName ? (
-                      <div className="font-mono text-[9px] text-stone-500">{row.metaTemplateName}</div>
+                      <div className="font-mono text-[12px] text-stone-500">{row.metaTemplateName}</div>
                     ) : null}
                   </td>
-                  <td className="px-2 py-2 font-mono text-[10px] text-stone-700">{row.orderId || "—"}</td>
+                  <td className="px-2 py-2 font-mono text-[12px] text-stone-700">{row.orderId || "—"}</td>
                   <td className="px-2 py-2">
                     <StatusPill status={row.status} />
                   </td>
-                  <td className="max-w-[140px] truncate px-2 py-2 font-mono text-[9px] text-stone-600" title={row.wamid}>
-                    {row.wamid || "—"}
-                  </td>
                   <td className="px-2 py-2 tabular-nums text-stone-500">{formatDate(row.deliveredAt)}</td>
                   <td className="px-2 py-2 tabular-nums text-stone-500">{formatDate(row.readAt)}</td>
-                  <td className="max-w-[160px] truncate px-2 py-2 text-[10px] text-red-600" title={row.error}>
+                  <td className="max-w-[160px] truncate px-2 py-2 text-[12px] text-red-600" title={row.error}>
                     {row.error || "—"}
                   </td>
                 </tr>
@@ -253,6 +293,7 @@ export default function AdminWhatsappMessagesPage() {
             </tbody>
           </table>
         </div>
+        </ListWithPanel>
       )}
 
       <PaginationBar

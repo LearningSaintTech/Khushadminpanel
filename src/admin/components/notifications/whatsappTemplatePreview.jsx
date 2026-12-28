@@ -34,18 +34,18 @@ export function WhatsappTemplatePreview({ form, variables = [] }) {
         {headerFormat !== "NONE" ? (
           <div className="border-b border-stone-100 bg-stone-50">
             {headerFormat === "TEXT" ? (
-              <p className="px-3 py-2 text-[11px] font-semibold text-stone-800">
+              <p className="px-3 py-2 text-[12px] font-semibold text-stone-800">
                 {form.headerConfig?.variableKey
                   ? sampleValue(variables, form.headerConfig.variableKey)
                   : form.headerConfig?.text || "Header"}
               </p>
             ) : (
-              <div className="flex h-28 items-center justify-center bg-stone-200 text-[10px] text-stone-500">
+              <div className="flex h-28 items-center justify-center bg-stone-200 text-[12px] text-stone-500">
                 {headerFormat === "IMAGE" && "🖼 Image header"}
                 {headerFormat === "VIDEO" && "▶ Video header"}
                 {headerFormat === "DOCUMENT" && "📄 Document header"}
                 {form.headerConfig?.variableKey ? (
-                  <span className="ml-1 text-[9px]">
+                  <span className="ml-1 text-[12px]">
                     ({resolveVarLabel(variables, form.headerConfig.variableKey)})
                   </span>
                 ) : null}
@@ -55,9 +55,9 @@ export function WhatsappTemplatePreview({ form, variables = [] }) {
         ) : null}
 
         <div className="px-3 py-2.5">
-          <p className="whitespace-pre-wrap text-[11px] leading-relaxed text-stone-800">{body || "Body text…"}</p>
+          <p className="whitespace-pre-wrap text-[12px] leading-relaxed text-stone-800">{body || "Body text…"}</p>
           {footer ? (
-            <p className="mt-2 text-[9px] text-stone-400">{footer}</p>
+            <p className="mt-2 text-[12px] text-stone-400">{footer}</p>
           ) : null}
         </div>
 
@@ -66,12 +66,12 @@ export function WhatsappTemplatePreview({ form, variables = [] }) {
             {buttons.map((btn, i) => (
               <div
                 key={i}
-                className="border-t border-stone-100 px-3 py-2 text-center text-[11px] font-medium text-[#00a5f4] first:border-t-0"
+                className="border-t border-stone-100 px-3 py-2 text-center text-[12px] font-medium text-[#00a5f4] first:border-t-0"
               >
                 {btn.type === "PHONE_NUMBER" ? "📞 " : "🔗 "}
                 {btn.text}
                 {btn.type === "URL" && btn.variableKey ? (
-                  <span className="block text-[8px] font-normal text-stone-400">
+                  <span className="block text-[12px] font-normal text-stone-400">
                     +{sampleValue(variables, btn.variableKey)}
                   </span>
                 ) : null}
@@ -80,7 +80,7 @@ export function WhatsappTemplatePreview({ form, variables = [] }) {
           </div>
         ) : null}
       </div>
-      <p className="mt-2 text-center text-[9px] text-stone-500">Preview with sample variable values</p>
+      <p className="mt-2 text-center text-[12px] text-stone-500">Preview with sample variable values</p>
     </div>
   );
 }

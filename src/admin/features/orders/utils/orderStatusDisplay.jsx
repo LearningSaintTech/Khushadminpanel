@@ -259,7 +259,7 @@ export function renderLineJourneySummary(item, { compact = false } = {}) {
   if (steps.length <= 1) return null;
 
   return (
-    <div className={`space-y-0.5 ${compact ? "text-[9px]" : "text-[10px]"}`}>
+    <div className={`space-y-0.5 ${compact ? "text-[12px]" : "text-[12px]"}`}>
       <p className="font-medium text-stone-500">Journey</p>
       {steps.map((step, idx) => {
         const flowLabel = FLOW_LABELS[step.flow] || step.flow;

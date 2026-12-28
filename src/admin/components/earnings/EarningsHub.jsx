@@ -1,86 +1,125 @@
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import toast from "react-hot-toast";
+import { getEarningsCommissions, getEarningsPayouts } from "../../apis/Earningsapi";
+import { Person, Status, TableMessage } from "../community/communityUi";
+import { usePanelPath, usePeople } from "../community/communityHooks";
 import {
-  ArrowRight,
-  IndianRupee,
-  Settings2,
-  ScrollText,
-  Banknote,
-  Search,
-} from "lucide-react";
-import { useAdminPanelBasePath } from "../../../context/AdminPanelBasePathContext";
+  COMMISSION_LABELS,
+  ROLE_LABELS,
+  StatCard,
+  apiMessage,
+  communityRowId,
+  earningsPage,
+  fmtInr,
+  tableHeadClass,
+  tableScrollShell,
+  thClass,
+} from "./earningsShared";
+
+const count = async (request, status) => earningsPage(await request({ status, page: 1, limit: 1 })).total;
 
 const EarningsHub = () => {
-  const basePath = useAdminPanelBasePath();
-  const ap = (suffix) =>
-    `${basePath}/${String(suffix || "").replace(/^\/+/, "")}`.replace(/\/+/g, "/");
+  const ap = usePanelPath();
+  const [data, setData] = useState(null);
 
-  const cards = [
-    {
-      to: ap("earnings/policy"),
-      icon: Settings2,
-      title: "Policy",
-      border: "border-brand-200 hover:border-brand-400",
-      iconClass: "text-brand-600",
-      desc: "Creator / designer commission rates, min payout, return window.",
-    },
-    {
-      to: ap("earnings/commissions"),
-      icon: ScrollText,
-      title: "Commissions",
-      border: "border-violet-200 hover:border-violet-400",
-      iconClass: "text-violet-600",
-      desc: "Monitor ledger — pending_return_window → available → paid_out / cancelled.",
-    },
-    {
-      to: ap("earnings/payouts"),
-      icon: Banknote,
-      title: "Payouts",
-      border: "border-amber-200 hover:border-amber-400",
-      iconClass: "text-amber-600",
-      desc: "Mark NEFT/UPI paid or reject (restores available balance).",
-    },
-    {
-      to: ap("earnings/attribution"),
-      icon: Search,
-      title: "Attribution",
-      border: "border-emerald-200 hover:border-emerald-400",
-      iconClass: "text-emerald-600",
-      desc: "Lookup order line → contentId → author for support.",
-    },
+  const load = useCallback(async () => {
+    try {
+      const [payouts, commissions, requested, waiting, available, paidOut, cancelled] = await Promise.all([
+        getEarningsPayouts({ status: "requested", page: 1, limit: 20 }),
+        getEarningsCommissions({ page: 1, limit: 20 }),
+        count(getEarningsPayouts, "requested"),
+        count(getEarningsCommissions, "pending_return_window"),
+        count(getEarningsCommissions, "available"),
+        count(getEarningsCommissions, "paid_out"),
+        count(getEarningsCommissions, "cancelled"),
+      ]);
+      setData({
+        payouts: earningsPage(payouts).items,
+        commissions: earningsPage(commissions).items,
+        counts: { requested, waiting, available, paidOut, cancelled },
+      });
+    } catch (err) {
+      toast.error(apiMessage(err));
+      setData({ payouts: [], commissions: [], counts: {} });
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const loading = !data;
+  const payouts = data?.payouts || [];
+  const commissions = data?.commissions || [];
+  const people = usePeople([...payouts, ...commissions].map((row) => row.userId));
+  const boxes = [
+    { to: "earnings/payouts?status=requested", label: "Payout requests", value: data?.counts.requested, sub: "Waiting to be paid", accent: "amber" },
+    { to: "earnings/commissions?status=pending_return_window", label: "In return window", value: data?.counts.waiting, sub: "Commissions", accent: "brand" },
+    { to: "earnings/commissions?status=available", label: "Available", value: data?.counts.available, sub: "Commissions", accent: "success" },
+    { to: "earnings/commissions?status=paid_out", label: "Paid out", value: data?.counts.paidOut, sub: "Commissions", accent: "violet" },
+    { to: "earnings/commissions?status=cancelled", label: "Cancelled", value: data?.counts.cancelled, sub: "Commissions" },
   ];
 
   return (
     <div className="text-stone-900">
-      <div className="mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-white p-1.5 shadow-sm">
-        <h1 className="mr-auto flex items-center gap-2 text-base font-bold tracking-tight sm:text-lg">
-          <IndianRupee className="h-4 w-4 text-brand-600" />
-          Earnings
-        </h1>
-      </div>
-
-      <p className="mb-2 max-w-3xl text-[11px] text-stone-600">
-        Creator commission (post/reel shop CTA) and designer commission
-        (designedById) settle after delivery + return window. Payouts leave the
-        earnings wallet (separate from cash wallet).
-      </p>
-
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        {cards.map(({ to, icon: Icon, title, border, iconClass, desc }) => (
-          <Link
-            key={to}
-            to={to}
-            className={`block rounded-xl border-2 bg-white p-3 shadow-sm transition hover:bg-brand-50/20 ${border}`}
-          >
-            <Icon className={`mb-2 h-5 w-5 ${iconClass}`} />
-            <h2 className="text-xs font-semibold text-stone-900">{title}</h2>
-            <p className="mt-1 text-[11px] leading-relaxed text-stone-600">
-              {desc}
-            </p>
-            <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-brand-600">
-              Open <ArrowRight size={14} />
-            </span>
+      <h1 className="sr-only">Earnings overview</h1>
+      <div className="mb-2 grid grid-cols-2 gap-2 lg:grid-cols-5">
+        {boxes.map(({ to, value, ...box }, i) => (
+          <Link key={to} to={ap(to)} className={i === 4 ? "col-span-2 lg:col-span-1" : ""}>
+            <StatCard {...box} value={value ?? "—"} />
           </Link>
         ))}
+      </div>
+      <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
+        <div className={tableScrollShell}>
+          <table className="w-full text-left text-[12px]">
+            <thead className={tableHeadClass}>
+              <tr>
+                <th className={thClass}>Payout requests</th>
+                <th className={thClass}>Amount</th>
+                <th className={thClass}><span className="sr-only">Open</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading || !payouts.length ? (
+                <TableMessage columns={3} loading={loading}>No payouts are waiting</TableMessage>
+              ) : payouts.map((row) => (
+                <tr key={communityRowId(row)} className="border-b border-border/70">
+                  <td><Person user={people[row.userId]} id={row.userId} /></td>
+                  <td className="font-semibold">{fmtInr(row.amount)}</td>
+                  <td className="text-right">
+                    <Link className="font-medium text-brand-700 hover:underline" to={ap(`earnings/payouts?id=${communityRowId(row)}`)}>View</Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className={tableScrollShell}>
+          <table className="w-full text-left text-[12px]">
+            <thead className={tableHeadClass}>
+              <tr>
+                <th className={thClass}>Latest commissions</th>
+                <th className={thClass}>Role</th>
+                <th className={thClass}>Amount</th>
+                <th className={thClass}>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading || !commissions.length ? (
+                <TableMessage columns={4} loading={loading}>No commissions yet</TableMessage>
+              ) : commissions.map((row) => (
+                <tr key={communityRowId(row)} className="border-b border-border/70">
+                  <td><Person user={people[row.userId]} id={row.userId} /></td>
+                  <td>{ROLE_LABELS[row.role] || row.role || "—"}</td>
+                  <td className="font-semibold">{fmtInr(row.commissionAmount)}</td>
+                  <td><Status value={row.status} label={COMMISSION_LABELS[row.status]} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );

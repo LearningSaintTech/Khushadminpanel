@@ -62,7 +62,7 @@ export default function BindOfferFormSection({
       title="Bind offer"
       hint="BOGO, quantity discount, or cart threshold. Item prices are set in Inventory — this only controls deal rules."
     >
-      <label className="inline-flex items-center gap-2 text-[11px] font-medium text-stone-700">
+      <label className="inline-flex items-center gap-2 text-[12px] font-medium text-stone-700">
         <input
           type="checkbox"
           checked={bindOfferForm.enableBindOffer}
@@ -74,7 +74,7 @@ export default function BindOfferFormSection({
       </label>
 
       {legacyDiscountActive && bindOfferForm.enableBindOffer ? (
-        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-900">
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] text-amber-900">
           Turn off section discount above — bind offer and legacy discount are mutually exclusive.
         </p>
       ) : null}
@@ -135,7 +135,7 @@ export default function BindOfferFormSection({
             </Field>
           </div>
 
-          <label className="inline-flex items-center gap-2 text-[11px] font-medium text-stone-700">
+          <label className="inline-flex items-center gap-2 text-[12px] font-medium text-stone-700">
             <input
               type="checkbox"
               name="showProgress"
@@ -149,7 +149,7 @@ export default function BindOfferFormSection({
 
           {bindOfferForm.offerType === "BUY_X_GET_Y_FREE" ? (
             <div className="rounded-lg border border-border bg-canvas-muted/30 p-3">
-              <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-stone-500">
+              <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-stone-500">
                 BOGO deal
               </p>
 
@@ -160,7 +160,7 @@ export default function BindOfferFormSection({
                     type="button"
                     disabled={disabled}
                     onClick={() => applyBogoPreset(preset)}
-                    className="rounded-lg border border-violet-200 bg-violet-50 px-2.5 py-1 text-[10px] font-medium text-violet-800 transition hover:bg-violet-100 disabled:opacity-50"
+                    className="rounded-lg border border-violet-200 bg-violet-50 px-2.5 py-1 text-[12px] font-medium text-violet-800 transition hover:bg-violet-100 disabled:opacity-50"
                   >
                     {preset.label}
                   </button>
@@ -227,16 +227,16 @@ export default function BindOfferFormSection({
               </div>
 
               {bogoPreview ? (
-                <div className="mt-3 rounded-lg border border-violet-200/80 bg-violet-50/80 px-3 py-2 text-[11px] text-violet-900">
+                <div className="mt-3 rounded-lg border border-violet-200/80 bg-violet-50/80 px-3 py-2 text-[12px] text-violet-900">
                   <p className="font-semibold">{bogoPreview}</p>
-                  <p className="mt-1 text-[10px] text-violet-800/90">
+                  <p className="mt-1 text-[12px] text-violet-800/90">
                     {describeBogoDeal(
                       bindOfferForm.bogoPaidQuantity,
                       bindOfferForm.bogoFreeQuantity,
                       bindOfferForm.bogoFreeAppliesTo,
                     )}
                   </p>
-                  <p className="mt-1 text-[10px] text-violet-700/80">
+                  <p className="mt-1 text-[12px] text-violet-700/80">
                     Sent to API as buyQuantity {bogoApi.buyQuantity}, freeQuantity{" "}
                     {bogoApi.freeQuantity}.
                   </p>
@@ -247,7 +247,7 @@ export default function BindOfferFormSection({
 
           {bindOfferForm.offerType === "BUY_N_GET_DISCOUNT" ? (
             <div className="rounded-lg border border-border bg-canvas-muted/30 p-3">
-              <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-stone-500">
+              <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-stone-500">
                 Quantity discount rules
               </p>
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -316,7 +316,7 @@ export default function BindOfferFormSection({
 
           {bindOfferForm.offerType === "CART_THRESHOLD_DISCOUNT" ? (
             <div className="rounded-lg border border-border bg-canvas-muted/30 p-3">
-              <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-stone-500">
+              <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-stone-500">
                 Cart threshold rules
               </p>
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">

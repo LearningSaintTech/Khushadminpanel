@@ -1,4 +1,5 @@
-﻿import { useEffect, useState } from "react";
+﻿import { Button } from "../../ui/ui";
+import { useEffect, useState } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { getSingleItem } from "../../apis/itemapi";
 import SkuUidsModal from "./SkuUidsModal.jsx";
@@ -12,6 +13,7 @@ import {
   isVariantVideoMedia,
   variantMediaUrl,
 } from "../../../utils/variantMedia.js";
+import { Crumbs } from "../../ui/Crumbs";
 
 export default function ItemDetails() {
   const { itemId } = useParams();
@@ -141,7 +143,7 @@ export default function ItemDetails() {
           <div className="text-red-600 text-xl sm:text-2xl font-semibold mb-3 sm:mb-4">
             Error
           </div>
-          <p className="text-stone-700 mb-6 sm:mb-8 text-center max-w-lg text-sm sm:text-base">
+          <p className="text-stone-700 mb-6 sm:mb-8 text-center max-w-lg text-sm sm:text-[13px]">
             {error}
           </p>
           <button
@@ -149,7 +151,7 @@ export default function ItemDetails() {
               setError(null);
               fetchItem();
             }}
-            className="px-6 sm:px-8 py-2.5 sm:py-3 bg-neutral-800 text-white rounded-lg hover:bg-neutral-900 transition font-medium text-sm sm:text-base"
+            className="px-6 sm:px-8 py-2.5 sm:py-3 bg-neutral-800 text-white rounded-lg hover:bg-neutral-900 transition font-medium text-sm sm:text-[13px]"
           >
             Try Again
           </button>
@@ -194,43 +196,16 @@ export default function ItemDetails() {
         onClose={closeSkuUidModal}
         onAfterSave={fetchItem}
       />
-      <div className="w-full max-w-7xl mx-auto px-4 sm:px-5 lg:px-6 xl:px-8 py-4 sm:py-6 lg:py-8">
+      <div className="w-full">
         {/* Back button */}
-        <div className="mb-4 sm:mb-6 lg:mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <button
-            onClick={() => navigate(-1)}
-            className="flex items-center gap-2 text-stone-600 hover:text-stone-900 font-medium transition-colors text-sm sm:text-base"
-          >
-            <svg
-              className="w-4 h-4"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M15 19l-7-7 7-7"
-              />
-            </svg>
-            Back to list
-          </button>
-          <button
-            type="button"
-            onClick={() => setSkuUidModalOpen(true)}
-            className="inline-flex items-center justify-center px-4 py-2.5 rounded-lg bg-indigo-700 text-white text-sm font-semibold hover:bg-indigo-800"
-          >
-            See all SKU UIDs
-          </button>
-        </div>
+        <Crumbs title="Product details" detail={item?.name || ""} onBack={() => navigate(-1)} />
 
         {/* Main product card */}
-        <div className="bg-white shadow-sm border border-border rounded-xl overflow-hidden mb-6 sm:mb-8 lg:mb-10">
-          <div className="p-4 sm:p-5 md:p-6 lg:p-8 xl:p-10">
-            <div className="flex flex-col md:flex-row gap-4 sm:gap-6 lg:gap-8 xl:gap-10">
+        <div className="bg-white shadow-sm border border-border rounded-xl overflow-hidden mb-3">
+          <div className="p-3 sm:p-4">
+            <div className="flex flex-col sm:flex-row gap-4">
               {/* Product Image */}
-              <div className="w-full md:w-72 lg:w-80 xl:w-96 flex-shrink-0 mx-auto md:mx-0">
+              <div className="w-40 flex-shrink-0">
                 <div className="aspect-square w-full max-w-full">
                   {heroIsVideo ? (
                     <video
@@ -252,39 +227,39 @@ export default function ItemDetails() {
 
               {/* Product Info */}
               <div className="flex-1 min-w-0">
-                <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-semibold text-stone-900 mb-2 sm:mb-3 break-words">
+                <h1 className="text-lg font-semibold text-stone-900 mb-1 break-words">
                   {item.name || "Unnamed Product"}
                 </h1>
                 {String(item.metaTitle || "").trim() ? (
-                  <p className="text-xs sm:text-sm text-indigo-700 font-medium mb-2">
+                  <p className="text-xs sm:text-sm text-brand-700 font-medium mb-2">
                     Meta title: {String(item.metaTitle).trim()}
                   </p>
                 ) : null}
 
-                <p className="text-sm sm:text-base text-stone-600 mb-4 sm:mb-6 leading-relaxed">
+                <p className="text-[13px] text-stone-600 mb-2">
                   {item.shortDescription || "No short description available"}
                 </p>
 
-                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4 mb-4 sm:mb-6">
-                  <span className="text-2xl sm:text-3xl lg:text-4xl font-bold text-black">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 mb-2">
+                  <span className="text-lg font-bold text-black">
                     ₹{item.discountedPrice ?? item.price ?? "—"}
                   </span>
                   {item.price &&
                     item.discountedPrice &&
                     item.price !== item.discountedPrice && (
-                      <span className="text-lg sm:text-xl lg:text-2xl text-stone-400 line-through">
+                      <span className="text-sm text-stone-400 line-through">
                         ₹{item.price}
                       </span>
                     )}
                 </div>
 
-                <div className="inline-flex items-center gap-2 sm:gap-3 px-4 sm:px-5 py-2 rounded-full bg-canvas-muted/80 text-xs sm:text-sm font-medium">
+                <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-canvas-muted/80 text-xs font-medium">
                   <span
-                    className={`w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full ${
+                    className={`w-2 h-2 rounded-full ${
                       item.isActive ? "bg-emerald-500" : "bg-rose-500"
                     }`}
                   />
-                  {item.isActive ? "In Stock" : "Inactive / Out of Stock"}
+                  {item.isActive ? "Active" : "Inactive"}
                 </div>
                 {item.isComingSoon ? (
                   <div className="mt-3 inline-flex items-center gap-2 px-4 sm:px-5 py-2 rounded-full bg-amber-50 text-amber-900 text-xs sm:text-sm font-medium ring-1 ring-amber-200">
@@ -299,13 +274,14 @@ export default function ItemDetails() {
                   </div>
                 ) : null}
               </div>
+              <Button className="self-start" variant="secondary" onClick={() => setSkuUidModalOpen(true)}>See all SKU UIDs</Button>
             </div>
           </div>
         </div>
 
         {/* Tabs - scrollable only when necessary */}
-        <div className="border-b border-border mb-4 sm:mb-6 lg:mb-8 bg-white rounded-t-xl">
-          <div className="flex gap-2 sm:gap-3 md:gap-4 lg:gap-6 overflow-x-auto pb-3 px-4 sm:px-5 lg:px-6 scrollbar-thin scrollbar-thumb-gray-300">
+        <div className="border border-b-0 border-border bg-white rounded-t-xl">
+          <div className="flex gap-1 overflow-x-auto px-2 pt-2 scrollbar-thin scrollbar-thumb-gray-300">
             {[
               "general",
               "variants",
@@ -318,9 +294,9 @@ export default function ItemDetails() {
                 <button
                   key={tab}
                   onClick={() => setActiveTab(tab)}
-                  className={`pb-2 px-3 sm:px-4 md:px-5 text-xs sm:text-sm md:text-base font-medium transition-colors whitespace-nowrap flex-shrink-0 ${
+                  className={`pb-2 px-3 text-[13px] font-medium transition-colors whitespace-nowrap flex-shrink-0 ${
                     activeTab === tab
-                      ? "text-black border-b-2 border-black"
+                      ? "text-brand-700 border-b-2 border-brand-600"
                       : "text-stone-500 hover:text-gray-800"
                   }`}
                 >
@@ -333,25 +309,25 @@ export default function ItemDetails() {
         </div>
 
         {/* Tab content container */}
-        <div className="bg-white rounded-xl shadow-sm border border-border overflow-hidden">
-          <div className="p-4 sm:p-5 md:p-6 lg:p-8 xl:p-10">
+        <div className="bg-white rounded-b-xl shadow-sm border border-border overflow-hidden">
+          <div className="p-3 sm:p-4">
             {/* GENERAL */}
             {activeTab === "general" && (
               <div className="space-y-6 sm:space-y-8 text-stone-700">
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
                   <div>
-                    <dt className="text-xs sm:text-sm text-stone-500 font-medium">
+                    <dt className="text-xs text-stone-500 font-medium">
                       Product ID
                     </dt>
-                    <dd className="mt-1 text-sm sm:text-base font-semibold break-words">
+                    <dd className="mt-1 text-sm sm:text-[13px] font-semibold break-words">
                       {item.productId || "—"}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-xs sm:text-sm text-stone-500 font-medium">
+                    <dt className="text-xs text-stone-500 font-medium">
                       Designed by
                     </dt>
-                    <dd className="mt-1 text-sm sm:text-base font-semibold break-words">
+                    <dd className="mt-1 text-sm sm:text-[13px] font-semibold break-words">
                       {(() => {
                         const designer = designedByMeta(item);
                         if (!designer.name && !designer.id) return "—";
@@ -369,26 +345,26 @@ export default function ItemDetails() {
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-xs sm:text-sm text-stone-500 font-medium">
+                    <dt className="text-xs text-stone-500 font-medium">
                       Total Stock
                     </dt>
-                    <dd className="mt-1 text-sm sm:text-base font-semibold">
+                    <dd className="mt-1 text-sm sm:text-[13px] font-semibold">
                       {item.totalStock ?? "—"}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-xs sm:text-sm text-stone-500 font-medium">
+                    <dt className="text-xs text-stone-500 font-medium">
                       Coming soon
                     </dt>
-                    <dd className="mt-1 text-sm sm:text-base font-semibold">
+                    <dd className="mt-1 text-sm sm:text-[13px] font-semibold">
                       {item.isComingSoon ? "Yes" : "No"}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-xs sm:text-sm text-stone-500 font-medium">
+                    <dt className="text-xs text-stone-500 font-medium">
                       Launch date
                     </dt>
-                    <dd className="mt-1 text-sm sm:text-base font-semibold">
+                    <dd className="mt-1 text-sm sm:text-[13px] font-semibold">
                       {item.launchDate
                         ? new Date(item.launchDate).toLocaleDateString("en-IN", {
                             day: "numeric",
@@ -401,10 +377,10 @@ export default function ItemDetails() {
                 </div>
 
                 <div>
-                  <dt className="text-xs sm:text-sm text-stone-500 font-medium mb-2">
+                  <dt className="text-xs text-stone-500 font-medium mb-2">
                     Full Description
                   </dt>
-                  <dd className="text-sm sm:text-base whitespace-pre-line leading-relaxed text-stone-700">
+                  <dd className="text-sm sm:text-[13px] whitespace-pre-line leading-relaxed text-stone-700">
                     {item.longDescription ||
                       "No detailed description available."}
                   </dd>
@@ -524,10 +500,10 @@ export default function ItemDetails() {
                                 className="bg-canvas-muted border border-border rounded-lg px-3 sm:px-4 py-3 sm:py-4 flex flex-col gap-1.5"
                               >
                                 <div className="flex items-center justify-between gap-2">
-                                  <span className="inline-flex items-center justify-center px-2.5 py-1 rounded-full bg-white border border-border text-[11px] sm:text-xs font-semibold text-stone-900">
+                                  <span className="inline-flex items-center justify-center px-2.5 py-1 rounded-full bg-white border border-border text-[12px] sm:text-xs font-semibold text-stone-900">
                                     {s.size || "—"}
                                   </span>
-                                  <span className="text-[11px] sm:text-xs text-stone-600">
+                                  <span className="text-[12px] sm:text-xs text-stone-600">
                                     Stock:{" "}
                                     <span className="font-semibold text-stone-900">
                                       {s.stock ?? 0}
@@ -536,28 +512,28 @@ export default function ItemDetails() {
                                 </div>
 
                                 <div className="mt-1">
-                                  <p className="text-[10px] sm:text-xs font-semibold text-stone-500 uppercase tracking-wide mb-0.5">
+                                  <p className="text-[12px] sm:text-xs font-semibold text-stone-500 uppercase tracking-wide mb-0.5">
                                     SKU
                                   </p>
-                                  <p className="text-[11px] sm:text-xs text-stone-900 break-all bg-white border border-dashed border-border rounded px-2 py-1">
+                                  <p className="text-[12px] sm:text-xs text-stone-900 break-all bg-white border border-dashed border-border rounded px-2 py-1">
                                     {s.sku || "Not set"}
                                   </p>
                                 </div>
 
                                 <div className="mt-1">
-                                  <p className="text-[10px] sm:text-xs font-semibold text-stone-500 uppercase tracking-wide mb-0.5">
+                                  <p className="text-[12px] sm:text-xs font-semibold text-stone-500 uppercase tracking-wide mb-0.5">
                                     Barcode
                                   </p>
-                                  <p className="text-[11px] sm:text-xs text-stone-900 break-all bg-white border border-dashed border-border rounded px-2 py-1">
+                                  <p className="text-[12px] sm:text-xs text-stone-900 break-all bg-white border border-dashed border-border rounded px-2 py-1">
                                     {s.barcode || "Not set"}
                                   </p>
                                 </div>
 
                                 <div className="mt-1">
-                                  <p className="text-[10px] sm:text-xs font-semibold text-stone-500 uppercase tracking-wide mb-0.5">
+                                  <p className="text-[12px] sm:text-xs font-semibold text-stone-500 uppercase tracking-wide mb-0.5">
                                     SKU UID (code)
                                   </p>
-                                  <p className="text-[11px] sm:text-xs text-stone-900 break-all bg-white border border-dashed border-border rounded px-2 py-1 font-mono">
+                                  <p className="text-[12px] sm:text-xs text-stone-900 break-all bg-white border border-dashed border-border rounded px-2 py-1 font-mono">
                                     {typeof s.skuUidId === "object" && s.skuUidId?.code != null
                                       ? String(s.skuUidId.code)
                                       : "—"}
@@ -565,10 +541,10 @@ export default function ItemDetails() {
                                 </div>
 
                                 <div className="mt-1">
-                                  <p className="text-[10px] sm:text-xs font-semibold text-stone-500 uppercase tracking-wide mb-0.5">
+                                  <p className="text-[12px] sm:text-xs font-semibold text-stone-500 uppercase tracking-wide mb-0.5">
                                     UID series start
                                   </p>
-                                  <p className="text-[11px] sm:text-xs text-stone-900 break-all bg-white border border-dashed border-border rounded px-2 py-1 font-mono">
+                                  <p className="text-[12px] sm:text-xs text-stone-900 break-all bg-white border border-dashed border-border rounded px-2 py-1 font-mono">
                                     {s.skuUidSeriesStart != null && s.skuUidSeriesStart !== ""
                                       ? String(s.skuUidSeriesStart)
                                       : "—"}
@@ -582,7 +558,7 @@ export default function ItemDetails() {
                     </div>
                   ))
                 ) : (
-                  <p className="text-stone-500 py-6 sm:py-8 text-center text-sm sm:text-base">
+                  <p className="text-stone-500 py-6 sm:py-8 text-center text-sm sm:text-[13px]">
                     No variants available
                   </p>
                 )}
@@ -606,7 +582,7 @@ export default function ItemDetails() {
                 />
               </div>
             ) : activeTab === "size" ? (
-              <p className="text-stone-500 py-6 sm:py-8 text-center text-sm sm:text-base">
+              <p className="text-stone-500 py-6 sm:py-8 text-center text-sm sm:text-[13px]">
                 No size chart available
               </p>
             ) : null}
@@ -641,7 +617,7 @@ export default function ItemDetails() {
                 )}
               </div>
             ) : activeTab === "care" ? (
-              <p className="text-stone-500 py-6 sm:py-8 text-center text-sm sm:text-base">
+              <p className="text-stone-500 py-6 sm:py-8 text-center text-sm sm:text-[13px]">
                 No care instructions available
               </p>
             ) : null}
@@ -665,7 +641,7 @@ export default function ItemDetails() {
                           {item.shipping.title || "Shipping Policy"}
                         </h3>
                         {item.shipping.description && (
-                          <p className="text-sm sm:text-base text-stone-700">
+                          <p className="text-sm sm:text-[13px] text-stone-700">
                             {item.shipping.description}
                           </p>
                         )}
@@ -701,7 +677,7 @@ export default function ItemDetails() {
                           COD Policy
                         </h3>
                         {item.codPolicy.text && (
-                          <p className="text-sm sm:text-base text-stone-700">
+                          <p className="text-sm sm:text-[13px] text-stone-700">
                             {item.codPolicy.text}
                           </p>
                         )}
@@ -726,7 +702,7 @@ export default function ItemDetails() {
                           Return Policy
                         </h3>
                         {item.returnPolicy.text && (
-                          <p className="text-sm sm:text-base text-stone-700">
+                          <p className="text-sm sm:text-[13px] text-stone-700">
                             {item.returnPolicy.text}
                           </p>
                         )}
@@ -751,7 +727,7 @@ export default function ItemDetails() {
                           Exchange Policy
                         </h3>
                         {item.exchangePolicy.text && (
-                          <p className="text-sm sm:text-base text-stone-700 whitespace-pre-line">
+                          <p className="text-sm sm:text-[13px] text-stone-700 whitespace-pre-line">
                             {item.exchangePolicy.text}
                           </p>
                         )}
@@ -776,7 +752,7 @@ export default function ItemDetails() {
                           Cancellation Policy
                         </h3>
                         {item.cancellationPolicy.text && (
-                          <p className="text-sm sm:text-base text-stone-700 whitespace-pre-line">
+                          <p className="text-sm sm:text-[13px] text-stone-700 whitespace-pre-line">
                             {item.cancellationPolicy.text}
                           </p>
                         )}
@@ -790,7 +766,7 @@ export default function ItemDetails() {
                   !item.returnPolicy &&
                   !item.exchangePolicy &&
                   !item.cancellationPolicy && (
-                    <p className="text-stone-500 py-6 sm:py-8 text-center text-sm sm:text-base">
+                    <p className="text-stone-500 py-6 sm:py-8 text-center text-sm sm:text-[13px]">
                       No policies available
                     </p>
                   )}
@@ -813,7 +789,7 @@ export default function ItemDetails() {
                     </span>
                   ))
                 ) : (
-                  <p className="text-stone-500 py-6 sm:py-8 text-center text-sm sm:text-base w-full">
+                  <p className="text-stone-500 py-6 sm:py-8 text-center text-sm sm:text-[13px] w-full">
                     No tags or filters available
                   </p>
                 )}

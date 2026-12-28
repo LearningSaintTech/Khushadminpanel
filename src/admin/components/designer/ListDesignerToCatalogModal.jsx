@@ -311,7 +311,7 @@ function DesignerSourceDetails({ d }) {
           {d?.care?.description?.trim() || "—"}
         </p>
         {Array.isArray(d?.care?.instructions) && d.care.instructions.length > 0 ? (
-          <ul className="space-y-1 text-[11px] text-gray-700">
+          <ul className="space-y-1 text-[12px] text-gray-700">
             {d.care.instructions.map((inst, idx) => (
               <li key={`care-${idx}`} className="rounded border border-gray-200 bg-white p-2">
                 <div className="flex items-center gap-2">
@@ -452,7 +452,7 @@ function DesignerSourceDetails({ d }) {
                         );
                       })}
                     </div>
-                    <p className="mt-1 break-all text-[11px] text-gray-500">
+                    <p className="mt-1 break-all text-[12px] text-gray-500">
                       {withMedia.map((x) => x.src).join(" · ")}
                     </p>
                   </div>
@@ -460,7 +460,7 @@ function DesignerSourceDetails({ d }) {
                   <p className="mt-2 text-xs text-gray-400">No media URLs on this variant.</p>
                 )}
                 <div className="mt-3 overflow-x-auto">
-                  <table className="w-full min-w-[520px] border-collapse text-[11px]">
+                  <table className="w-full min-w-[520px] border-collapse text-[12px]">
                     <thead>
                       <tr className="border-b border-gray-200 text-left text-gray-600">
                         <th className="py-1.5 pr-2 font-medium">Size</th>
@@ -475,8 +475,8 @@ function DesignerSourceDetails({ d }) {
                       {(variant?.sizes || []).map((s, sIdx) => (
                         <tr key={`${s?.size}-${sIdx}`} className="border-b border-gray-100 text-gray-800">
                           <td className="py-1.5 pr-2">{s?.size || "—"}</td>
-                          <td className="py-1.5 pr-2 font-mono text-[11px]">{s?.sku || "—"}</td>
-                          <td className="py-1.5 pr-2 font-mono text-[11px]">{s?.barcode || "—"}</td>
+                          <td className="py-1.5 pr-2 font-mono text-[12px]">{s?.sku || "—"}</td>
+                          <td className="py-1.5 pr-2 font-mono text-[12px]">{s?.barcode || "—"}</td>
                           <td className="py-1.5 pr-2">{s?.plannedQty ?? "—"}</td>
                           <td className="py-1.5 pr-2">{s?.producedQty ?? "—"}</td>
                           <td className="py-1.5">
@@ -733,7 +733,7 @@ export default function ListDesignerToCatalogModal({ open, designerRow, onClose,
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-white px-4 py-3">
           <div>
             <h2 className="text-base font-semibold text-stone-900">Publish to main inventory</h2>
-            <p className="text-[11px] text-stone-500">
+            <p className="text-[12px] text-stone-500">
               Style {designerRow.StyleNumber || "—"} · Prefilled from designer; add catalog fields and save.
             </p>
           </div>
@@ -762,16 +762,16 @@ export default function ListDesignerToCatalogModal({ open, designerRow, onClose,
                 <h3 className="mb-2 border-l-4 border-indigo-600 pl-2 text-[12px] font-semibold text-gray-900">
                   Main inventory (catalog) — edit & submit
                 </h3>
-                <p className="mb-3 text-[11px] text-gray-600">
+                <p className="mb-3 text-[12px] text-gray-600">
                   Primary category and subcategory below are sent to main inventory when creating a
                   new item. If a catalog item with the same Product ID (or SKU) already exists, we
                   link to it instead of creating a duplicate.
                 </p>
                 {checkingCatalog ? (
-                  <p className="mb-3 text-[11px] text-stone-500">Checking main inventory…</p>
+                  <p className="mb-3 text-[12px] text-stone-500">Checking main inventory…</p>
                 ) : null}
                 {existingCatalog ? (
-                  <div className="mb-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] text-amber-950">
+                  <div className="mb-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-[12px] text-amber-950">
                     <p className="font-semibold">Catalog item already exists — link only</p>
                     <p className="mt-1">
                       Found <span className="font-mono">{existingCatalog.productId}</span>
@@ -902,7 +902,7 @@ export default function ListDesignerToCatalogModal({ open, designerRow, onClose,
                     value={form.launchDate || ""}
                     onChange={(e) => setForm((f) => ({ ...f, launchDate: e.target.value }))}
                   />
-                  <p className="mt-0.5 text-[11px] text-gray-500">
+                  <p className="mt-0.5 text-[12px] text-gray-500">
                     Storefront stays blurred until this date.
                   </p>
                 </div>
@@ -931,7 +931,7 @@ export default function ListDesignerToCatalogModal({ open, designerRow, onClose,
 
                 <div className="sm:col-span-2 rounded-lg border border-slate-200 bg-slate-50/90 p-3">
                   <h4 className="mb-2 text-xs font-semibold text-slate-900">SEO (catalog)</h4>
-                  <p className="mb-2 text-[11px] text-gray-600">
+                  <p className="mb-2 text-[12px] text-gray-600">
                     Prefilled from designer when present. Sent with the new catalog item.
                   </p>
                   <div className="grid gap-2 sm:grid-cols-2">
@@ -969,7 +969,7 @@ export default function ListDesignerToCatalogModal({ open, designerRow, onClose,
                   <h4 className="mb-2 text-xs font-semibold text-indigo-900">
                     Size chart preset (catalog payload)
                   </h4>
-                  <p className="mb-2 text-[11px] text-gray-600">
+                  <p className="mb-2 text-[12px] text-gray-600">
                     Fills in both in and cm measurement tables on the catalog item. Preset group follows the{" "}
                     <span className="font-medium">Gender token</span> under SKU generation below. Existing measure
                     image slots are merged like main inventory ItemForm.
@@ -987,7 +987,7 @@ export default function ListDesignerToCatalogModal({ open, designerRow, onClose,
                         <option value="upper_lower">Upper + lower</option>
                       </select>
                     </div>
-                    <p className="text-[11px] text-gray-500 sm:mb-2 sm:flex-1">
+                    <p className="text-[12px] text-gray-500 sm:mb-2 sm:flex-1">
                       Group: {presetGenderKeyFromSkuGender(form?.skuCodeInputs?.gender)} ·{" "}
                       {garmentPresetCategoryLabel(sizeChartCategory)}
                     </p>
@@ -1088,7 +1088,7 @@ export default function ListDesignerToCatalogModal({ open, designerRow, onClose,
                         </div>
                         <div className="mt-2 grid gap-2 sm:grid-cols-3">
                           <div className="sm:col-span-2">
-                            <label className="mb-0.5 block text-[11px] font-medium text-gray-600">
+                            <label className="mb-0.5 block text-[12px] font-medium text-gray-600">
                               Or upload custom icon
                             </label>
                             <input
@@ -1167,7 +1167,7 @@ export default function ListDesignerToCatalogModal({ open, designerRow, onClose,
                 <h3 className="mb-2 border-l-4 border-amber-500 pl-2 text-xs font-semibold text-amber-900">
                   Payload preview (what will be created)
                 </h3>
-                <p className="mb-2 text-[11px] text-amber-900/80">
+                <p className="mb-2 text-[12px] text-amber-900/80">
                   Same variant colors and image URLs as designer; stock per size uses produced → planned → 0. Edit SKU
                   tokens above if generation should change.
                 </p>
@@ -1203,7 +1203,7 @@ export default function ListDesignerToCatalogModal({ open, designerRow, onClose,
                                 />
                               );
                             })}
-                            <span className="min-w-0 break-all text-[10px] text-gray-500">
+                            <span className="min-w-0 break-all text-[12px] text-gray-500">
                               {v.images
                                 .map((im) => variantFormImageLabel(im))
                                 .filter(Boolean)
@@ -1212,7 +1212,7 @@ export default function ListDesignerToCatalogModal({ open, designerRow, onClose,
                           </span>
                         ) : null}
                       </div>
-                      <ul className="mt-1.5 space-y-0.5 font-mono text-[11px] text-gray-700">
+                      <ul className="mt-1.5 space-y-0.5 font-mono text-[12px] text-gray-700">
                         {(v.sizes || []).map((s, j) => (
                           <li key={j}>
                             {s.size}: SKU {s.sku || "(generated)"} · stock {s.stock}

@@ -1,3 +1,4 @@
+import toast from "react-hot-toast";
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
@@ -7,23 +8,61 @@ import {
   btnIconDelete,
   btnIconEdit,
   btnPrimary,
-  FormSection,
   pageToolbar,
 } from "./rewardShared";
+import { tableHeadClass, tableScrollShell, thClass } from "../Section/sectionShared";
+import { fmtInr, fmtNumber, fmtRange } from "../moneyFeatures/walletLabels";
+import { ListActions } from "../../ui/ListActions";
 
-const formatEarningValue = (slab) => {
-  const pointsPercentage = Number(slab?.points_percentage ?? 0);
-  return pointsPercentage > 0
-    ? `${pointsPercentage}% points`
-    : `${Number(slab?.points ?? 0)} points`;
-};
-
-const formatRechargeBonusValue = (bonus) => {
-  const bonusPercentage = Number(bonus?.bonus_percentage ?? 0);
-  return bonusPercentage > 0
-    ? `+${bonusPercentage}% cash bonus`
-    : `+₹${Number(bonus?.cashToAdd ?? 0)} cash bonus`;
-};
+/** The saved rule as [when, value] rows under the name of each part. */
+const ruleGroups = (rule) => [
+  {
+    title: "Earning points",
+    rows: (rule.earning_rules?.slabs || []).map((slab) => [
+      `Order of ${fmtRange(slab.min_price, slab.max_price)}`,
+      Number(slab.points_percentage) > 0
+        ? `${slab.points_percentage}% of the order as points`
+        : `${fmtNumber(slab.points)} points`,
+    ]),
+  },
+  {
+    title: "Limits",
+    rows: [
+      ["Smallest order that earns points", fmtInr(rule.order_rules?.eligible_for_rewards_min_order_value)],
+      [
+        "Most points on one order",
+        rule.limits?.max_points_earned_per_order
+          ? `${fmtNumber(rule.limits.max_points_earned_per_order)} points`
+          : "No limit",
+      ],
+    ],
+  },
+  {
+    title: "Using points",
+    rows: [
+      ["Fewest points a customer can use", `${fmtNumber(rule.redemption_rules?.min_points_required)} points`],
+      ["Value of 1 point", fmtInr(rule.redemption_rules?.point_value_in_currency)],
+    ],
+  },
+  {
+    title: "Expiry",
+    rows: [
+      [
+        "Points are valid for",
+        rule.expiry_rules?.expiry_days ? `${fmtNumber(rule.expiry_rules.expiry_days)} days` : "No expiry",
+      ],
+    ],
+  },
+  {
+    title: "Recharge bonus",
+    rows: (rule.recharge_bonus_rules || []).map((bonus) => [
+      `Recharge of ${fmtRange(bonus.min_amount, bonus.max_amount)}`,
+      Number(bonus.bonus_percentage) > 0
+        ? `${bonus.bonus_percentage}% extra cash`
+        : `${fmtInr(bonus.cashToAdd)} extra cash`,
+    ]),
+  },
+];
 
 const RewardRules = () => {
   const navigate = useNavigate();
@@ -69,7 +108,7 @@ const RewardRules = () => {
       setRewardRule(null);
     } catch (err) {
       console.error("Delete failed:", err);
-      alert("Failed to delete reward rule");
+      toast.error("Failed to delete reward rule");
     } finally {
       setDeleting(false);
     }
@@ -85,30 +124,23 @@ const RewardRules = () => {
       <div className={pageToolbar}>
         <div className="mr-auto min-w-0">
           <h1 className="text-base font-bold tracking-tight text-stone-900 sm:text-lg">
-            {rewardRule ? "Reward rule" : "Reward rules"}
+            Reward rules
           </h1>
-          {!loading && rewardRule ? (
-            <p className="mt-0.5 text-[11px] text-stone-500">
-              Active points, redemption, and bonus configuration
-            </p>
-          ) : !loading && !rewardRule ? (
-            <p className="mt-0.5 text-[11px] text-stone-500">
-              Configure how users earn and redeem points
-            </p>
-          ) : null}
         </div>
         {!loading && !rewardRule ? (
-          <button
-            type="button"
-            onClick={() => navigate(ap("rewards/create"))}
-            className={btnPrimary}
-          >
-            <Plus className="h-3.5 w-3.5" aria-hidden />
-            Create
-          </button>
+          <ListActions>
+            <button
+              type="button"
+              onClick={() => navigate(ap("rewards/create"))}
+              className={btnPrimary}
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden />
+              Create
+            </button>
+          </ListActions>
         ) : null}
         {!loading && rewardRule ? (
-          <div className="flex shrink-0 items-center gap-1.5">
+          <ListActions>
             <button
               type="button"
               onClick={handleEdit}
@@ -126,21 +158,21 @@ const RewardRules = () => {
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden />
             </button>
-          </div>
+          </ListActions>
         ) : null}
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-white py-14 text-[11px] text-stone-500 shadow-sm">
+        <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-white py-14 text-[12px] text-stone-500 shadow-sm">
           <Loader2 className="h-4 w-4 animate-spin text-brand-600" aria-hidden />
           Loading reward rules…
         </div>
       ) : null}
 
       {!loading && !rewardRule ? (
-        <div className="rounded-xl border border-border bg-white px-4 py-12 text-center shadow-sm">
+        <div className="list-empty px-4 py-12 text-center">
           <p className="text-sm font-semibold text-stone-900">No reward rules</p>
-          <p className="mx-auto mt-1 max-w-sm text-[11px] text-stone-500">
+          <p className="mx-auto mt-1 max-w-sm text-[12px] text-stone-500">
             Create one rule to configure how users earn and redeem points.
           </p>
           <button
@@ -155,112 +187,31 @@ const RewardRules = () => {
       ) : null}
 
       {!loading && rewardRule ? (
-        <div className="space-y-3">
-          <FormSection title="Order & limits" hint="Minimum order and earning caps.">
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <div>
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-stone-500">
-                  Min order value
-                </p>
-                <p className="mt-0.5 text-sm font-semibold text-stone-900">
-                  ₹{rewardRule.order_rules?.eligible_for_rewards_min_order_value ?? 0}
-                </p>
-              </div>
-              <div>
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-stone-500">
-                  Max points per order
-                </p>
-                <p className="mt-0.5 text-sm font-semibold text-stone-900">
-                  {rewardRule.limits?.max_points_earned_per_order ?? "—"}
-                </p>
-              </div>
-            </div>
-          </FormSection>
-
-          <FormSection title="Expiry rules">
-            <p className="text-[11px] text-stone-700">
-              Points expire after{" "}
-              <span className="font-semibold text-stone-900">
-                {rewardRule.expiry_rules?.expiry_days ?? "—"} days
-              </span>{" "}
-              using{" "}
-              <span className="font-semibold text-stone-900">
-                {rewardRule.expiry_rules?.expiry_strategy || "FIFO"}
-              </span>
-              .
-            </p>
-          </FormSection>
-
-          <FormSection title="Redemption rules">
-            <p className="text-[11px] text-stone-700">
-              Minimum{" "}
-              <span className="font-semibold text-stone-900">
-                {rewardRule.redemption_rules?.min_points_required ?? 0} points
-              </span>{" "}
-              to redeem{" "}
-              <span className="font-semibold text-stone-900">
-                ₹{rewardRule.redemption_rules?.point_value_in_currency ?? 0}
-              </span>{" "}
-              per point.
-            </p>
-          </FormSection>
-
-          <FormSection
-            title="Earning slabs"
-            hint={
-              rewardRule.earning_rules?.slabs?.length
-                ? `${rewardRule.earning_rules.slabs.length} slab(s)`
-                : "None configured"
-            }
-          >
-            {rewardRule.earning_rules?.slabs?.length > 0 ? (
-              <div className="space-y-1.5">
-                {rewardRule.earning_rules.slabs.map((slab, index) => (
-                  <div
-                    key={index}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-canvas-muted/50 px-2.5 py-2 text-[11px]"
-                  >
-                    <span className="font-medium text-stone-800">
-                      <span className="mr-2 text-[10px] text-stone-500">#{index + 1}</span>
-                      ₹{slab.min_price} – ₹{slab.max_price || "∞"}
-                    </span>
-                    <span className="font-semibold text-brand-700">{formatEarningValue(slab)}</span>
-                  </div>
+        <div className={tableScrollShell}>
+          <table className="w-full text-left text-[12px]">
+            <thead className={tableHeadClass}>
+              <tr>
+                <th className={`${thClass} w-1/4`}>Rule</th>
+                <th className={thClass}>When</th>
+                <th className={thClass}>Value</th>
+              </tr>
+            </thead>
+            {ruleGroups(rewardRule).map(({ title, rows }) => (
+              <tbody key={title} className="border-t border-border">
+                {(rows.length ? rows : [["Not set", "—"]]).map(([when, value], index, all) => (
+                  <tr key={when}>
+                    {index === 0 ? (
+                      <th scope="rowgroup" rowSpan={all.length} className="!align-top text-[13px] font-semibold text-stone-900">
+                        {title}
+                      </th>
+                    ) : null}
+                    <td className="text-stone-700">{when}</td>
+                    <td className="font-semibold text-stone-900 tabular-nums">{value}</td>
+                  </tr>
                 ))}
-              </div>
-            ) : (
-              <p className="text-[11px] text-stone-500">No earning slabs configured.</p>
-            )}
-          </FormSection>
-
-          <FormSection
-            title="Recharge bonus"
-            hint={
-              rewardRule.recharge_bonus_rules?.length
-                ? `${rewardRule.recharge_bonus_rules.length} tier(s)`
-                : "None configured"
-            }
-          >
-            {rewardRule.recharge_bonus_rules?.length > 0 ? (
-              <div className="space-y-1.5">
-                {rewardRule.recharge_bonus_rules.map((bonus, index) => (
-                  <div
-                    key={index}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-canvas-muted/50 px-2.5 py-2 text-[11px]"
-                  >
-                    <span className="font-medium text-stone-800">
-                      ₹{bonus.min_amount} – ₹{bonus.max_amount || "∞"}
-                    </span>
-                    <span className="font-semibold text-emerald-700">
-                      {formatRechargeBonusValue(bonus)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="text-[11px] text-stone-500">No recharge bonus configured.</p>
-            )}
-          </FormSection>
+              </tbody>
+            ))}
+          </table>
         </div>
       ) : null}
     </div>

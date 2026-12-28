@@ -1,7 +1,8 @@
 ﻿// SubcategoryForm.jsx - Reusable form component for Create/Edit Subcategory
+import toast from "react-hot-toast";
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Image as ImageIcon, Upload, X } from "lucide-react";
+import { Image as ImageIcon, Upload, X } from "lucide-react";
 import {
   createSubcategory,
   updateSubcategory,
@@ -14,6 +15,8 @@ import {
   parseSubcategoryFromApiResponse,
   resolveSubcategoryIconUrl,
 } from "../../utils/subcategoryDisplay";
+import { formStickyFooter } from "../Section/sectionShared";
+import { Crumbs } from "../../ui/Crumbs";
 
 function normalizeSubcategoryList(res) {
   const data = res?.data?.data || res?.data || res || {};
@@ -117,14 +120,14 @@ const SubcategoryForm = () => {
             });
           } else {
             console.error("Subcategory not found for id:", id);
-            alert(
+            toast.error(
               "Subcategory not found. It may have been deleted or moved. Returning to list."
             );
             navigate(backUrl);
           }
         } catch (err) {
           console.error("Error loading subcategory:", err);
-          alert(
+          toast.error(
             err?.response?.data?.message ||
               "Failed to load subcategory details. Returning to list."
           );
@@ -234,28 +237,15 @@ const SubcategoryForm = () => {
 
   return (
     <div className="w-full text-stone-900">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+      <div className="w-full">
         {/* Header with Back Button and Title on Right */}
-        <div className="flex items-center justify-between mb-8">
-          <button
-          onClick={() => navigate(-1)}
-            className="flex items-center gap-2 text-sm font-medium text-stone-600 hover:text-stone-900 transition-colors group"
-          >
-            <ArrowLeft size={18} className="group-hover:-translate-x-1 transition-transform" />
-            <span>Back</span>
-          </button>
-          <div className="text-right">
-            <h1 className="text-2xl sm:text-3xl font-bold text-stone-900">
-              {isEdit ? "Edit Subcategory" : "Create Subcategory"}
-            </h1>
-            <p className="mt-1 text-sm text-stone-500">
-              {isEdit ? "Update subcategory information" : "Add a new subcategory"}
-            </p>
-          </div>
-        </div>
+        <Crumbs
+          title={isEdit ? "Edit Subcategory" : "Create Subcategory"}
+          onBack={() => navigate(-1)}
+        />
 
         {/* Form Card */}
-        <div className="bg-white rounded-xl shadow-sm border border-border p-6 sm:p-8">
+        <>
           <form onSubmit={handleSubmit} className="space-y-6">
             {backendErrors.length > 0 && (
               <div className="p-4 bg-red-50 border border-red-200 text-red-800 rounded-lg text-sm">
@@ -310,8 +300,7 @@ const SubcategoryForm = () => {
                 <span className="text-stone-500 font-normal ml-1">(optional)</span>
               </label>
               <p className="mb-2 text-xs text-stone-500">
-                Small icon for navigation (SVG, PNG, etc.). Sent as multipart field{" "}
-                <span className="font-mono text-stone-600">icon</span>.
+                Small icon for the menu (SVG or PNG).
               </p>
 
               {form.iconPreview && (
@@ -534,7 +523,7 @@ const SubcategoryForm = () => {
             </div>
 
             {/* Buttons */}
-            <div className="flex gap-3 pt-6 border-t border-border">
+            <div className={formStickyFooter}>
               <button
                 type="button"
                 onClick={() => navigate(backUrl)}
@@ -551,7 +540,7 @@ const SubcategoryForm = () => {
               </button>
             </div>
           </form>
-        </div>
+        </>
       </div>
     </div>
   );

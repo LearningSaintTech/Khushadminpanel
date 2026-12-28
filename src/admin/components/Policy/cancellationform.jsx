@@ -1,3 +1,4 @@
+import toast from "react-hot-toast";
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
@@ -5,7 +6,7 @@ import {
   updateCancellation,
   getSingleCancellation,
 } from "../../apis/CancellationPolicyapi";
-import { Save, ArrowLeft, AlertCircle, Plus, Trash, Loader2 } from "lucide-react";
+import { Save, AlertCircle, Plus, Trash, Loader2 } from "lucide-react";
 import { useAdminPanelBasePath } from "../../../context/AdminPanelBasePathContext";
 import {
   btnOutline,
@@ -15,9 +16,9 @@ import {
   FormSection,
   formPageWrap,
   formStickyFooter,
-  formToolbar,
   alertDanger,
 } from "./policyShared";
+import { Crumbs } from "../../ui/Crumbs";
 
 const CancellationPolicyForm = () => {
   const { id } = useParams();
@@ -118,10 +119,10 @@ const CancellationPolicyForm = () => {
       setLoading(true);
       if (isEdit) {
         await updateCancellation(id, payload);
-        alert("Policy updated successfully!");
+        toast.success("Policy updated successfully!");
       } else {
         await createCancellation(payload);
-        alert("Policy created successfully!");
+        toast.success("Policy created successfully!");
       }
       navigate(ap("cancellation"));
     } catch (err) {
@@ -134,16 +135,11 @@ const CancellationPolicyForm = () => {
   if (fetching) {
     return (
       <div className={formPageWrap}>
-        <div className={formToolbar}>
-          <button type="button" onClick={goBack} className={btnOutline}>
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-            Back
-          </button>
-          <h1 className="mr-auto min-w-0 text-base font-bold tracking-tight sm:text-lg">
-            Edit cancellation policy
-          </h1>
-        </div>
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-white py-12 text-[11px] text-stone-500 shadow-sm">
+        <Crumbs
+          title="Edit cancellation policy"
+          onBack={goBack}
+        />
+        <div className="list-empty flex items-center justify-center gap-2 py-12 text-[12px] text-stone-500">
           <Loader2 className="h-4 w-4 animate-spin text-brand-600" aria-hidden />
           Loading…
         </div>
@@ -153,18 +149,10 @@ const CancellationPolicyForm = () => {
 
   return (
     <div className={formPageWrap}>
-      <div className={formToolbar}>
-        <button type="button" onClick={goBack} className={btnOutline} title="Back">
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-          Back
-        </button>
-        <h1 className="mr-auto min-w-0 text-base font-bold tracking-tight sm:text-lg">
-          {isEdit ? "Edit cancellation policy" : "Create cancellation policy"}
-        </h1>
-        <button type="button" onClick={() => navigate(ap("cancellation"))} className={btnOutline}>
-          Close
-        </button>
-      </div>
+      <Crumbs
+        title={isEdit ? "Edit cancellation policy" : "Create cancellation policy"}
+        onBack={goBack}
+      />
 
       <form onSubmit={handleSubmit} className="space-y-3">
         {error ? (
@@ -204,7 +192,7 @@ const CancellationPolicyForm = () => {
               className={fieldClass}
               placeholder="Changed mind, Wrong size"
             />
-            <p className="mt-1 text-[10px] text-stone-500">Separate reasons with commas</p>
+            <p className="mt-1 text-[12px] text-stone-500">Separate reasons with commas</p>
           </Field>
         </FormSection>
 
@@ -216,7 +204,7 @@ const CancellationPolicyForm = () => {
             <button
               type="button"
               onClick={addPolicy}
-              className="inline-flex items-center gap-1 rounded-lg border border-brand-200 bg-brand-50 px-2.5 py-1 text-[11px] font-medium text-brand-700 transition hover:bg-brand-100"
+              className="inline-flex items-center gap-1 rounded-lg border border-brand-200 bg-brand-50 px-2.5 py-1 text-[12px] font-medium text-brand-700 transition hover:bg-brand-100"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden />
               Add rule
@@ -241,7 +229,7 @@ const CancellationPolicyForm = () => {
               <button
                 type="button"
                 onClick={() => removePolicy(index)}
-                className="inline-flex shrink-0 items-center justify-center rounded-lg border border-danger/30 bg-danger-bg px-2.5 py-1.5 text-[11px] font-semibold text-danger transition hover:bg-danger/10"
+                className="inline-flex shrink-0 items-center justify-center rounded-lg border border-danger/30 bg-danger-bg px-2.5 py-1.5 text-[12px] font-semibold text-danger transition hover:bg-danger/10"
                 title="Remove"
               >
                 <Trash className="h-3.5 w-3.5" aria-hidden />

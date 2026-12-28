@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
-import { ArrowLeft, Loader2, Trash2 } from "lucide-react";
+import { Loader2, Trash2 } from "lucide-react";
 import { useAdminPanelBasePath } from "../../../../context/AdminPanelBasePathContext";
 import { getSupportAgents } from "../../../apis/SupportAgentapi";
 import {
@@ -32,6 +32,7 @@ import {
 import { SupportMediaBlock } from "../SupportChatMessage";
 import ConversationPanel from "../desk/ConversationPanel";
 import { CustomerHistoryCard, HandoffCard } from "../desk/TicketSideCards";
+import { Crumbs } from "../../../ui/Crumbs";
 
 export default function SupportTicketDetail() {
   const { id } = useParams();
@@ -162,10 +163,7 @@ export default function SupportTicketDetail() {
   return (
     <div className="flex h-[calc(100vh-4rem)] flex-col p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <button type="button" className={`${btnSecondary} flex items-center gap-1.5`} onClick={() => navigate(ap("support-tickets"))}>
-          <ArrowLeft size={14} />
-          Back
-        </button>
+        <Crumbs title={ticket.ticketNumber} onBack={() => navigate(ap("support-tickets"))} />
         <div className="flex flex-wrap items-center gap-2">
           <ChannelBadge channel={ticket.channel} />
           <TicketStatusBadge status={ticket.status} />
@@ -179,11 +177,11 @@ export default function SupportTicketDetail() {
       <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
         <div className="space-y-3 overflow-y-auto">
           <div className="rounded-xl border border-border bg-white p-4 shadow-sm">
-            <p className="font-mono text-[10px] text-stone-500">{ticket.ticketNumber}</p>
+            <p className="font-mono text-[12px] text-stone-500">{ticket.ticketNumber}</p>
             <h1 className="mt-1 text-base font-semibold text-stone-900">{ticket.subject}</h1>
-            <p className="mt-2 whitespace-pre-wrap text-[11px] text-stone-600">{ticket.description || "—"}</p>
+            <p className="mt-2 whitespace-pre-wrap text-[12px] text-stone-600">{ticket.description || "—"}</p>
             <SupportMediaBlock images={ticket.images} videos={ticket.videos} className="mt-2" />
-            <dl className="mt-4 grid grid-cols-2 gap-2 text-[11px]">
+            <dl className="mt-4 grid grid-cols-2 gap-2 text-[12px]">
               <div>
                 <dt className="text-stone-400">Issue type</dt>
                 <dd className="font-medium">{ticket.issueType?.replace(/_/g, " ") || "—"}</dd>
@@ -209,7 +207,7 @@ export default function SupportTicketDetail() {
               {order && (
                 <div className="col-span-2">
                   <dt className="text-stone-400">Order</dt>
-                  <dd className="font-mono text-[10px]">
+                  <dd className="font-mono text-[12px]">
                     {ticket.orderCode || (typeof order === "object" ? order.orderId || order._id : order)}
                     {item ? (
                       <span className="ml-1 font-sans text-stone-600">
@@ -227,7 +225,7 @@ export default function SupportTicketDetail() {
           <HandoffCard ticket={ticket} />
 
           <div className="rounded-xl border border-border bg-white p-4 shadow-sm">
-            <h2 className="text-[11px] font-semibold uppercase tracking-wide text-stone-500">Actions</h2>
+            <h2 className="text-[12px] font-semibold uppercase tracking-wide text-stone-500">Actions</h2>
             <div className="mt-3 space-y-2">
               <select
                 className={`${inputClass} w-full`}
@@ -274,8 +272,8 @@ export default function SupportTicketDetail() {
 
           {history.length > 0 && (
             <div className="rounded-xl border border-border bg-white p-4 shadow-sm">
-              <h2 className="text-[11px] font-semibold uppercase tracking-wide text-stone-500">History</h2>
-              <ul className="mt-2 max-h-48 space-y-2 overflow-y-auto text-[10px] text-stone-600">
+              <h2 className="text-[12px] font-semibold uppercase tracking-wide text-stone-500">History</h2>
+              <ul className="mt-2 max-h-48 space-y-2 overflow-y-auto text-[12px] text-stone-600">
                 {history.map((h, i) => (
                   <li key={h._id || i} className="border-l-2 border-brand-200 pl-2">
                     <span className="font-medium">{String(h.action || h.type || "").replace(/_/g, " ")}</span>

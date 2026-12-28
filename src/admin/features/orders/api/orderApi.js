@@ -73,37 +73,6 @@ const orderEndpoints = {
     params.set("view", view || "item");
     return `/admin/orders/analytics/sidebar-counts?${params.toString()}`;
   },
-  GET_STATUS_ANALYTICS: ({
-    view = "order",
-    search = "",
-    startDate = "",
-    endDate = "",
-    deliveryType = "",
-    paymentStatus = "",
-    paymentMode = "",
-    itemStatusConsistency = "",
-    city = "",
-    exchangeOnly = false,
-    returnOnly = false,
-    shippingProvider = "",
-  } = {}) => {
-    const params = new URLSearchParams();
-    params.set("view", view || "order");
-    if (search) params.set("search", search);
-    if (startDate) params.set("startDate", startDate);
-    if (endDate) params.set("endDate", endDate);
-    if (deliveryType) params.set("deliveryType", deliveryType);
-    if (paymentStatus) params.set("paymentStatus", paymentStatus);
-    if (paymentMode) params.set("paymentMode", paymentMode);
-    if (city) params.set("city", city);
-    if (shippingProvider) params.set("shippingProvider", shippingProvider);
-    if (itemStatusConsistency) {
-      params.set("itemStatusConsistency", itemStatusConsistency);
-    }
-    if (exchangeOnly) params.set("exchangeOnly", "true");
-    if (returnOnly) params.set("returnOnly", "true");
-    return `/admin/orders/analytics/status-counts?${params.toString()}`;
-  },
   GET_INVOICE: (orderId, itemId) =>
   `/order/invoice/${orderId}/${itemId}`,
 
@@ -168,7 +137,6 @@ const orderEndpoints = {
   BULK_PROCESSING: `/admin/orders/bulk/processing`,
 
   /** Admin cancel item(s) with policy reasons */
-  CANCEL_ORDER_ITEMS: (orderId) => `/admin/orders/${orderId}/cancel`,
 
   // Delivery assignment (orderId + itemId flow before marking SHIPPED)
   ASSIGNMENT_VIEW: (orderId) => `/admin/orders/${orderId}/assignment-view`,
@@ -180,7 +148,6 @@ const orderEndpoints = {
   DELIVERY_AGENTS_LIST: (page = 1, limit = 100) =>
     `/admin/panels/delivery-agent/list?page=${page}&limit=${limit}`,
 
-  EXCHANGE_DETAILS: (exchangeId) => `/exchangeUser/${exchangeId}`,
   APPROVE_EXCHANGE: (exchangeId) => `/exchangeUser/approve/${exchangeId}`,
   APPROVE_EXCHANGE_ALT: (exchangeId) => `/exchangeUser/${exchangeId}/approve`,
   APPROVE_RETURN: (returnId) => `/return-user/admin/${returnId}/approve`,
@@ -342,10 +309,6 @@ export const getAdminOrderSidebarCounts = ({ view = "item" } = {}) => {
   return apiConnector("GET", orderEndpoints.GET_SIDEBAR_COUNTS({ view }));
 };
 
-export const getOrderStatusAnalytics = (params = {}) => {
-  return apiConnector("GET", orderEndpoints.GET_STATUS_ANALYTICS(params));
-};
-
 // ✅ Get All Order Items (item-based list)
 export const getOrderItems = (page, limit, search, orderStatus, itemStatus, startDate, endDate, deliveryType, paymentStatus, paymentMode, city = "", exchangeOnly = false, returnOnly = false, shippingProvider = "", searchExact = false, paymentFilters = "", requestConfig = {}) => {
   return apiConnector(
@@ -442,11 +405,6 @@ export const updateWholeOrderStatus = (orderId, data) => {
   );
 };
 
-/** Admin cancel order item(s) — policy reasons required */
-export const cancelOrderItems = (orderId, body) => {
-  return apiConnector("PATCH", orderEndpoints.CANCEL_ORDER_ITEMS(orderId), body);
-};
-
 // ✅ Delivery assignment APIs (run before marking item as SHIPPED)
 export const getAssignmentView = (orderId) => {
   return apiConnector("GET", orderEndpoints.ASSIGNMENT_VIEW(orderId));
@@ -527,13 +485,6 @@ export const downloadOrderInvoicePdf = (orderId, itemId) => {
 // ===============================
 // ADD THIS FUNCTION
 // ===============================
-export const getExchangeDetails = (exchangeId) => {
-  return apiConnector(
-    "GET",
-    orderEndpoints.EXCHANGE_DETAILS(exchangeId)
-  );
-};
-
 export const approveExchange = (exchangeId) => {
   const primaryUrl = orderEndpoints.APPROVE_EXCHANGE(exchangeId);
   const fallbackUrl = orderEndpoints.APPROVE_EXCHANGE_ALT(exchangeId);

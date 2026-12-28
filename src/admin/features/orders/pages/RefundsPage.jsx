@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import React, { useCallback, useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import {
   RefreshCw,
@@ -25,10 +25,13 @@ import {
   PaginationBar,
   tableScrollShell,
   fieldClass,
-  labelClass,
   btnPrimary,
   btnOutline,
 } from "../../../components/notifications/notificationsShared";
+import { FilterChips } from "../../../ui/FilterChips";
+import { ListActions } from "../../../ui/ListActions";
+import { ListWithPanel, RecordPanel } from "../../../ui/RecordPanel";
+import { rowPanelProps } from "../../../ui/rowPanel";
 
 function getErr(err, fallback) {
   return (
@@ -68,7 +71,7 @@ function StatusBadge({ status }) {
   };
   return (
     <span
-      className={`inline-flex rounded-md border px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
+      className={`inline-flex rounded-md border px-1.5 py-0.5 text-[12px] font-semibold uppercase ${
         map[s] || "bg-canvas-muted text-stone-700 border-border"
       }`}
     >
@@ -100,6 +103,15 @@ function formatWhen(iso) {
   }
 }
 
+const REFUND_CHIPS = [
+  { key: "", label: "All" },
+  { key: "REQUESTED", label: "To approve" },
+  { key: "PROCESSING", label: "Processing" },
+  { key: "NEEDS_MANUAL", label: "Needs manual payout" },
+  { key: "FAILED", label: "Failed" },
+  { key: "COMPLETED", label: "Done" },
+];
+
 export default function RefundsPage() {
   const basePath = useAdminPanelBasePath();
   const { canMutate } = useModuleAccess();
@@ -118,10 +130,13 @@ export default function RefundsPage() {
     totalPages: 1,
   });
   const [loading, setLoading] = useState(true);
-  const [status, setStatus] = useState("");
+  const [searchParams] = useSearchParams();
+  const [status, setStatus] = useState(searchParams.get("status") || "");
   const [destination, setDestination] = useState("");
-  const [orderId, setOrderId] = useState("");
+  const [orderId, setOrderId] = useState(searchParams.get("orderId") || "");
   const [actionId, setActionId] = useState(null);
+  /** Refund shown beside the list. */
+  const [panelId, setPanelId] = useState(searchParams.get("id"));
 
   const fetchList = useCallback(
     async (page = 1) => {
@@ -224,90 +239,86 @@ export default function RefundsPage() {
     }
   };
 
-  const summary = useMemo(() => {
-    const counts = { COMPLETED: 0, FAILED: 0, NEEDS_MANUAL: 0, REQUESTED: 0 };
-    for (const row of items) {
-      const s = String(row.status || "").toUpperCase();
-      if (counts[s] != null) counts[s] += 1;
-    }
-    return counts;
-  }, [items]);
+  const panelRow = items.find((row) => row._id === panelId);
+  const renderPanel = () => {
+    if (!panelRow) return null;
+    const row = panelRow;
+    const st = String(row.status || "").toUpperCase();
+    return (
+      <RecordPanel
+        title={`₹${Number(row.amount || 0).toLocaleString("en-IN")} refund`}
+        subtitle={row.orderId}
+        onClose={() => setPanelId(null)}
+        footer={
+          <Link className={btnOutline} to={ap(`orders?orderId=${encodeURIComponent(row.orderId || "")}`)}>
+            Open order
+          </Link>
+        }
+        sections={[
+          {
+            title: "Refund",
+            rows: [
+              ["Status", <StatusBadge key="status" status={row.status} />],
+              ["Goes to", row.resolvedDestination || row.destination],
+              ["Paid by", row.paymentMode],
+              ["Source", row.source],
+              ["Created", formatWhen(row.createdAt)],
+            ],
+          },
+          { title: "Reason", text: row.reason },
+          { title: "Why it failed", text: row.failureReason },
+          {
+            title: "People",
+            rows: [
+              ["Requested by", [row.requestedByRole, shortId(row.requestedBy)].filter(Boolean).join(" ")],
+              ["Approved by", row.approvedBy ? shortId(row.approvedBy) : st === "REQUESTED" ? "Needs a second person" : ""],
+              ["Approved", row.approvedAt ? formatWhen(row.approvedAt) : ""],
+            ],
+          },
+          {
+            title: "References",
+            rows: [
+              ["Return", row.returnId ? String(row.returnId) : ""],
+              ["Razorpay refund", row.razorpayRefundId],
+              ["Razorpay payment", row.razorpayPaymentId],
+              ["Wallet entry", row.walletTransactionId ? String(row.walletTransactionId) : ""],
+            ],
+          },
+        ]}
+      />
+    );
+  };
 
   return (
     <div className="text-stone-900">
-      <PageToolbar
-        icon={HandCoins}
-        title="Refunds"
-        subtitle="Support requests land as REQUESTED. Approve for Razorpay/wallet auto-pay, or Other source then Mark done."
-      >
-        <button
-          type="button"
-          className={btnOutline}
-          onClick={() => fetchList(pagination.page || 1)}
-          disabled={loading}
-        >
-          <RefreshCw size={12} className={loading ? "animate-spin" : ""} />
-          Refresh
-        </button>
-      </PageToolbar>
+      <h1 className="sr-only">Refunds</h1>
 
       {!canAct ? (
-        <div className="mb-2 rounded-xl border border-warning/30 bg-warning/10 px-3 py-2 text-[11px] text-stone-800">
+        <div className="mb-2 rounded-xl border border-warning/30 bg-warning/10 px-3 py-2 text-[12px] text-stone-800">
           View-only Refunds — Approve / Mark done are disabled.
         </div>
       ) : null}
 
-      <div className="mb-2 flex flex-wrap gap-1.5 text-[10px] text-stone-600">
-        <span className="inline-flex items-center gap-1 rounded-md border border-sky-200 bg-sky-50 px-2 py-0.5">
-          Pending: {summary.REQUESTED}
-        </span>
-        <span className="inline-flex items-center gap-1 rounded-md border border-success/30 bg-success-bg px-2 py-0.5 text-success">
-          <CheckCircle2 size={10} /> Done: {summary.COMPLETED}
-        </span>
-        <span className="inline-flex items-center gap-1 rounded-md border border-violet-200 bg-violet-50 px-2 py-0.5">
-          Manual: {summary.NEEDS_MANUAL}
-        </span>
-        <span className="inline-flex items-center gap-1 rounded-md border border-danger/30 bg-danger-bg px-2 py-0.5 text-danger">
-          <AlertCircle size={10} /> Failed: {summary.FAILED}
-        </span>
-      </div>
-
       <form
         onSubmit={onSearch}
-        className="mb-2 flex flex-wrap items-end gap-2 rounded-xl border border-border bg-white p-1.5 shadow-sm"
+        className="list-bar flex flex-wrap items-center gap-2"
       >
-        <div>
-          <label className={labelClass}>Order ID</label>
-          <input
-            className={`${fieldClass} w-44`}
-            value={orderId}
-            onChange={(e) => setOrderId(e.target.value)}
-            placeholder="ORD-…"
-          />
-        </div>
-        <div>
-          <label className={labelClass}>Status</label>
+        <input
+          className={`${fieldClass} !w-52`}
+          value={orderId}
+          onChange={(e) => setOrderId(e.target.value)}
+          placeholder="Order ID"
+          aria-label="Order ID"
+        />
+        <FilterChips options={REFUND_CHIPS} value={status} onChange={setStatus} label="Status" />
+        <div className="ml-auto">
           <select
-            className={fieldClass}
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-          >
-            <option value="">All</option>
-            <option value="REQUESTED">REQUESTED</option>
-            <option value="PROCESSING">PROCESSING</option>
-            <option value="COMPLETED">COMPLETED</option>
-            <option value="FAILED">FAILED</option>
-            <option value="NEEDS_MANUAL">NEEDS_MANUAL</option>
-          </select>
-        </div>
-        <div>
-          <label className={labelClass}>Destination</label>
-          <select
+            aria-label="Destination"
             className={fieldClass}
             value={destination}
             onChange={(e) => setDestination(e.target.value)}
           >
-            <option value="">All</option>
+            <option value="">All destinations</option>
             <option value="RAZORPAY">Razorpay</option>
             <option value="WALLET">Wallet</option>
             <option value="OTHER">Other source</option>
@@ -317,6 +328,17 @@ export default function RefundsPage() {
           <Search size={12} />
           Search
         </button>
+        <ListActions>
+          <button
+            type="button"
+            className={btnOutline}
+            onClick={() => fetchList(pagination.page || 1)}
+            disabled={loading}
+          >
+            <RefreshCw size={12} className={loading ? "animate-spin" : ""} />
+            Refresh
+          </button>
+        </ListActions>
       </form>
 
       {loading ? (
@@ -324,9 +346,10 @@ export default function RefundsPage() {
       ) : items.length === 0 ? (
         <EmptyBlock message="No refund requests yet. Send one from Support Room → Refund." />
       ) : (
+        <ListWithPanel panel={renderPanel()}>
         <div className={tableScrollShell}>
-          <table className="w-full min-w-[860px] text-left text-[11px]">
-            <thead className="sticky top-0 z-10 border-b border-border bg-canvas-muted text-[10px] font-semibold uppercase tracking-wide text-stone-500">
+          <table className="w-full text-left text-[12px]">
+            <thead className="sticky top-0 z-10 border-b border-border bg-canvas-muted text-[12px] font-semibold uppercase tracking-wide text-stone-500">
               <tr>
                 <th className="px-2 py-1.5">Created</th>
                 <th className="px-2 py-1.5">Order</th>
@@ -334,8 +357,6 @@ export default function RefundsPage() {
                 <th className="px-2 py-1.5">Channel</th>
                 <th className="px-2 py-1.5">Status</th>
                 <th className="px-2 py-1.5">Reason</th>
-                <th className="px-2 py-1.5">Requested / approved</th>
-                <th className="px-2 py-1.5">Refs</th>
                 <th className="px-2 py-1.5">Actions</th>
               </tr>
             </thead>
@@ -351,20 +372,27 @@ export default function RefundsPage() {
                 const canManual =
                   String(dest).toUpperCase() === "OTHER" && st === "NEEDS_MANUAL";
                 return (
-                  <tr key={row._id} className="align-top hover:bg-brand-50/20">
-                    <td className="whitespace-nowrap px-2 py-1.5 text-[10px] text-stone-600">
+                  <tr
+                    key={row._id}
+                    {...rowPanelProps({
+                      open: panelId === row._id,
+                      onToggle: () => setPanelId((id) => (id === row._id ? null : row._id)),
+                      label: `Show refund for order ${row.orderId || ""}`,
+                    })}
+                  >
+                    <td className="whitespace-nowrap px-2 py-1.5 text-[12px] text-stone-600">
                       {formatWhen(row.createdAt)}
                     </td>
                     <td className="px-2 py-1.5">
                       <Link
                         to={ap(
-                          `orders?search=${encodeURIComponent(row.orderId || "")}`
+                          `orders?orderId=${encodeURIComponent(row.orderId || "")}`
                         )}
-                        className="font-mono text-[11px] text-brand-700 hover:underline"
+                        className="font-mono text-[12px] text-brand-700 hover:underline"
                       >
                         {row.orderId}
                       </Link>
-                      <div className="mt-0.5 text-[10px] text-stone-400">
+                      <div className="mt-0.5 text-[12px] text-stone-400">
                         {row.source || "—"} · pay {row.paymentMode || "—"}
                       </div>
                     </td>
@@ -372,53 +400,24 @@ export default function RefundsPage() {
                       ₹{Number(row.amount || 0).toLocaleString("en-IN")}
                     </td>
                     <td className="px-2 py-1.5">
-                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-stone-700">
+                      <span className="inline-flex items-center gap-1 text-[12px] font-medium text-stone-700">
                         <DestIcon dest={dest} />
                         {dest}
                       </span>
                     </td>
                     <td className="px-2 py-1.5">
                       <StatusBadge status={row.status} />
+                      {st === "REQUESTED" ? (
+                        <p className="mt-0.5 text-[12px] text-amber-700">Needs a second person</p>
+                      ) : null}
                       {row.failureReason ? (
-                        <p className="mt-1 max-w-[160px] text-[10px] text-danger">
+                        <p className="mt-1 max-w-[160px] text-[12px] text-danger">
                           {row.failureReason}
                         </p>
                       ) : null}
                     </td>
                     <td className="max-w-[200px] px-2 py-1.5 text-stone-600">
                       <span className="line-clamp-3">{row.reason}</span>
-                    </td>
-                    <td className="px-2 py-1.5 text-[10px] text-stone-600">
-                      <div title={row.requestedBy ? String(row.requestedBy) : ""}>
-                        <span className="text-stone-400">By </span>
-                        {row.requestedByRole || "—"} {shortId(row.requestedBy)}
-                      </div>
-                      {row.approvedBy ? (
-                        <div className="mt-0.5" title={String(row.approvedBy)}>
-                          <span className="text-stone-400">OK </span>
-                          {shortId(row.approvedBy)}
-                          {row.approvedAt ? (
-                            <span className="text-stone-400"> · {formatWhen(row.approvedAt)}</span>
-                          ) : null}
-                        </div>
-                      ) : st === "REQUESTED" ? (
-                        <div className="mt-0.5 text-amber-700">Needs a second person</div>
-                      ) : null}
-                      {row.returnId ? (
-                        <div className="mt-0.5 text-stone-400">Return {shortId(row.returnId)}</div>
-                      ) : null}
-                    </td>
-                    <td className="px-2 py-1.5 font-mono text-[10px] text-stone-500">
-                      {row.razorpayRefundId ? <div>rz: {row.razorpayRefundId}</div> : null}
-                      {row.razorpayPaymentId ? <div>pay: {row.razorpayPaymentId}</div> : null}
-                      {row.walletTransactionId ? (
-                        <div>wallet: …{String(row.walletTransactionId).slice(-8)}</div>
-                      ) : null}
-                      {!row.razorpayRefundId &&
-                      !row.walletTransactionId &&
-                      !row.razorpayPaymentId
-                        ? "—"
-                        : null}
                     </td>
                     <td className="px-2 py-1.5">
                       <div className="flex flex-col gap-1">
@@ -453,7 +452,7 @@ export default function RefundsPage() {
                           </button>
                         ) : null}
                         {!canApprove && !canRetry && !canManual ? (
-                          <span className="text-[10px] text-stone-400">—</span>
+                          <span className="text-[12px] text-stone-400">—</span>
                         ) : null}
                       </div>
                     </td>
@@ -463,6 +462,7 @@ export default function RefundsPage() {
             </tbody>
           </table>
         </div>
+        </ListWithPanel>
       )}
 
       <PaginationBar

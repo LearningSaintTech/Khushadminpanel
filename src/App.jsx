@@ -18,7 +18,7 @@ function App() {
       <SubadminPreferredPathRedirect />
       <NotificationSocketConnector />
       <Toaster
-        position="top-center"
+        position="bottom-center"
         toastOptions={{
           duration: 4000,
           style: { fontSize: "14px" },

@@ -38,7 +38,7 @@ export default function ComingSoonListCell({ item, onSave, compact = false }) {
 
   return (
     <div
-      className={`flex flex-col gap-1.5 min-w-[10.5rem] ${compact ? "text-[10px]" : "text-xs"}`}
+      className={`flex flex-col gap-1.5 min-w-[10.5rem] ${compact ? "text-[12px]" : "text-xs"}`}
       onClick={(e) => e.stopPropagation()}
     >
       <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
@@ -57,7 +57,7 @@ export default function ComingSoonListCell({ item, onSave, compact = false }) {
         value={launchDate}
         onChange={(e) => setLaunchDate(e.target.value)}
         className={`w-full rounded border border-black/20 bg-white px-1.5 py-1 ${
-          compact ? "text-[10px]" : "text-xs"
+          compact ? "text-[12px]" : "text-xs"
         }`}
         title="Launch date"
       />
@@ -66,7 +66,7 @@ export default function ComingSoonListCell({ item, onSave, compact = false }) {
         onClick={handleSave}
         disabled={!dirty || saving}
         className={`self-start rounded border px-2 py-0.5 font-medium transition-colors disabled:opacity-40 ${
-          compact ? "text-[10px]" : "text-xs"
+          compact ? "text-[12px]" : "text-xs"
         } border-amber-200 text-amber-900 hover:bg-amber-600 hover:text-white`}
       >
         {saving ? "Saving…" : "Save"}

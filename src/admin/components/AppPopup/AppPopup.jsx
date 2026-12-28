@@ -1,8 +1,10 @@
+import toast from "react-hot-toast";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Pencil, Trash2 } from "lucide-react";
 import { deleteAppPopup, getAppPopups, updateAppPopup } from "../../apis/appPopupApi";
 import { useAdminPanelBasePath } from "../../../context/AdminPanelBasePathContext";
+import { ListActions } from "../../ui/ListActions";
 
 const AppPopup = () => {
   const navigate = useNavigate();
@@ -47,7 +49,7 @@ const AppPopup = () => {
       await fetchPopups();
     } catch (error) {
       console.error("Delete popup error:", error);
-      alert(error?.message || "Failed to delete popup");
+      toast.error(error?.message || "Failed to delete popup");
     }
   };
 
@@ -62,18 +64,18 @@ const AppPopup = () => {
       );
     } catch (error) {
       console.error("Toggle popup status error:", error);
-      alert(error?.message || "Failed to update popup status");
+      toast.error(error?.message || "Failed to update popup status");
     } finally {
       setTogglingId(null);
     }
   };
 
   const inputClass =
-    "shrink-0 rounded-lg border border-border bg-white px-2.5 py-1.5 text-[11px] outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100";
+    "shrink-0 rounded-lg border border-border bg-white px-2.5 py-1.5 text-[12px] outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100";
 
   return (
     <div className="text-stone-900">
-      <div className="mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-white p-1.5 shadow-sm">
+      <div className="list-bar flex flex-wrap items-center gap-2">
         <h1 className="mr-auto min-w-0 shrink-0 text-base font-bold tracking-tight sm:text-lg">
           App Popups
         </h1>
@@ -90,48 +92,37 @@ const AppPopup = () => {
           <option value="true">Active</option>
           <option value="false">Inactive</option>
         </select>
-        <select
-          className={`${inputClass} min-w-[108px]`}
-          value={limit}
-          onChange={(e) => {
-            setPage(1);
-            setLimit(parseInt(e.target.value, 10) || 20);
-          }}
-          title="Rows per page"
-        >
-          <option value={10}>10 / page</option>
-          <option value={20}>20 / page</option>
-          <option value={50}>50 / page</option>
-        </select>
-        <button
-          type="button"
-          onClick={() => navigate(ap("app-popup/create"))}
-          className="inline-flex shrink-0 items-center justify-center rounded-full bg-brand-600 px-3 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-brand-700"
-        >
-          Create
-        </button>
+        <ListActions>
+          <button
+            type="button"
+            onClick={() => navigate(ap("app-popup/create"))}
+            className="inline-flex shrink-0 items-center justify-center rounded-lg bg-brand-600 px-3 py-1.5 text-[12px] font-semibold text-white transition-colors hover:bg-brand-700"
+          >
+            Create
+          </button>
+        </ListActions>
       </div>
 
-      <div className="max-h-[calc(100vh-14rem)] overflow-auto overscroll-contain rounded-xl border border-border bg-white shadow-sm [-webkit-overflow-scrolling:touch]">
-        <table className="w-full text-[11px]">
+      <div className="list-table overflow-auto [-webkit-overflow-scrolling:touch]">
+        <table className="w-full text-[12px]">
           <thead className="sticky top-0 z-10 bg-canvas-muted/90 shadow-[0_1px_0_0_var(--color-border)]">
             <tr>
-              <th className="w-10 px-2 py-2 text-center text-[10px] font-semibold uppercase tracking-wide text-stone-500">
+              <th className="w-10 px-2 py-2 text-center text-[12px] font-semibold uppercase tracking-wide text-stone-500">
                 #
               </th>
-              <th className="px-2 py-2 text-left text-[10px] font-semibold uppercase tracking-wide text-stone-500">
+              <th className="px-2 py-2 text-left text-[12px] font-semibold uppercase tracking-wide text-stone-500">
                 Title
               </th>
-              <th className="px-2 py-2 text-left text-[10px] font-semibold uppercase tracking-wide text-stone-500">
+              <th className="px-2 py-2 text-left text-[12px] font-semibold uppercase tracking-wide text-stone-500">
                 Popup ID
               </th>
-              <th className="hidden px-2 py-2 text-left text-[10px] font-semibold uppercase tracking-wide text-stone-500 md:table-cell">
+              <th className="hidden px-2 py-2 text-left text-[12px] font-semibold uppercase tracking-wide text-stone-500 md:table-cell">
                 Description
               </th>
-              <th className="px-2 py-2 text-left text-[10px] font-semibold uppercase tracking-wide text-stone-500">
+              <th className="px-2 py-2 text-left text-[12px] font-semibold uppercase tracking-wide text-stone-500">
                 Status
               </th>
-              <th className="px-2 py-2 text-right text-[10px] font-semibold uppercase tracking-wide text-stone-500">
+              <th className="px-2 py-2 text-right text-[12px] font-semibold uppercase tracking-wide text-stone-500">
                 Actions
               </th>
             </tr>
@@ -152,19 +143,19 @@ const AppPopup = () => {
             ) : (
               popups.map((popup, idx) => (
                 <tr key={popup._id} className="border-t border-border/80 hover:bg-brand-50/30">
-                  <td className="px-2 py-2 text-center text-[10px] text-stone-500">
+                  <td className="px-2 py-2 text-center text-[12px] text-stone-500">
                     {rowIndexBase + idx + 1}
                   </td>
                   <td className="max-w-[160px] truncate px-2 py-2 font-medium text-stone-900">
                     {popup.title}
                   </td>
-                  <td className="px-2 py-2 font-mono text-[10px] text-stone-600">{popup.popupId}</td>
+                  <td className="px-2 py-2 font-mono text-[12px] text-stone-600">{popup.popupId}</td>
                   <td className="hidden max-w-[200px] truncate px-2 py-2 text-stone-600 md:table-cell">
                     {popup.description || "—"}
                   </td>
                   <td className="px-2 py-2 whitespace-nowrap">
                     <span
-                      className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                      className={`inline-flex rounded-full px-2 py-0.5 text-[12px] font-semibold ${
                         popup.isActive
                           ? "bg-success-bg text-success"
                           : "bg-canvas-muted text-stone-600"
@@ -218,23 +209,37 @@ const AppPopup = () => {
         </table>
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
+      <div className="list-foot flex flex-wrap items-center justify-end gap-2">
+        <select
+          className={`${inputClass} min-w-[108px]`}
+          value={limit}
+          onChange={(e) => {
+            setPage(1);
+            setLimit(parseInt(e.target.value, 10) || 20);
+          }}
+          title="Rows per page"
+          aria-label="Rows per page"
+        >
+          <option value={10}>10 / page</option>
+          <option value={20}>20 / page</option>
+          <option value={50}>50 / page</option>
+        </select>
         <button
           type="button"
           disabled={page === 1 || loading}
           onClick={() => setPage((p) => p - 1)}
-          className="rounded-lg border border-border px-2.5 py-1 text-[11px] text-stone-700 transition-colors hover:bg-brand-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-lg border border-border px-2.5 py-1 text-[12px] text-stone-700 transition-colors hover:bg-brand-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
         >
           Prev
         </button>
-        <span className="rounded-lg bg-canvas-muted px-2.5 py-1 text-[11px] text-stone-700">
+        <span className="rounded-lg bg-canvas-muted px-2.5 py-1 text-[12px] text-stone-700">
           Page {page} / {totalPages || 1}
         </span>
         <button
           type="button"
           disabled={page === totalPages || loading}
           onClick={() => setPage((p) => p + 1)}
-          className="rounded-lg border border-border px-2.5 py-1 text-[11px] text-stone-700 transition-colors hover:bg-brand-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-lg border border-border px-2.5 py-1 text-[12px] text-stone-700 transition-colors hover:bg-brand-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
         >
           Next
         </button>

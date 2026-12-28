@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
-  ArrowLeft,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -43,6 +42,7 @@ import {
   variantMediaUrl,
 } from "../../../utils/variantMedia.js";
 import { useAdminPanelBasePath } from "../../../context/AdminPanelBasePathContext";
+import { ListActions } from "../../ui/ListActions";
 import {
   alertDanger,
   btnIconEdit,
@@ -124,7 +124,7 @@ function CatalogSyncControls({
       </span>
       {pending ? (
         <select
-          className="w-full rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 outline-none transition focus:border-indigo-300 focus:ring-2 focus:ring-indigo-100 disabled:opacity-50"
+          className="w-full rounded-md border border-slate-200 bg-white px-2 py-1 text-[12px] font-medium text-slate-700 outline-none transition focus:border-indigo-300 focus:ring-2 focus:ring-indigo-100 disabled:opacity-50"
           disabled={busy}
           defaultValue=""
           onChange={(e) => {
@@ -245,6 +245,15 @@ const getSkuIds = (item) => {
   return [...new Set(skus)];
 };
 
+async function copyTextToClipboard(text, done) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast.success(done);
+  } catch {
+    toast.error("Could not copy");
+  }
+}
+
 const DesignerInventory = () => {
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -256,10 +265,10 @@ const DesignerInventory = () => {
   const [rows, setRows] = useState([]);
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(20);
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useState(params.get("status") || "");
   const [listedFilter, setListedFilter] = useState("");
-  const [catalogSyncFilter, setCatalogSyncFilter] = useState("");
-  const [search, setSearch] = useState("");
+  const [catalogSyncFilter, setCatalogSyncFilter] = useState(params.get("sync") || "");
+  const [search, setSearch] = useState(params.get("search") || "");
   const [pagination, setPagination] = useState({ totalPages: 1, total: 0 });
   const [loading, setLoading] = useState(false);
   const [exportingType, setExportingType] = useState("");
@@ -864,24 +873,13 @@ const DesignerInventory = () => {
   return (
     <div className="text-stone-900">
       <form
-        className={`${pageToolbar} flex-nowrap items-center overflow-x-auto overflow-y-visible`}
+        className={pageToolbar}
         onSubmit={(e) => e.preventDefault()}
       >
-        <button
-          type="button"
-          onClick={() =>
-            window.history.length > 1 ? navigate(-1) : navigate(ap("designer"))
-          }
-          className={btnOutline}
-          title="Back"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-          Back
-        </button>
-        <h1 className="shrink-0 whitespace-nowrap text-base font-bold tracking-tight sm:text-lg">
+        <h1 className="shrink-0">
           Designer inventory
         </h1>
-        <div className="relative min-w-[140px] flex-1 sm:max-w-[220px]">
+        <div className="relative w-[170px]">
           <Search
             className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-stone-400"
             aria-hidden
@@ -898,7 +896,7 @@ const DesignerInventory = () => {
           />
         </div>
         <select
-          className={`${inputClass} w-[124px] shrink-0`}
+          className={`${inputClass} w-[108px]`}
           value={status}
           onChange={(e) => {
             setPage(1);
@@ -913,7 +911,7 @@ const DesignerInventory = () => {
           <option value="archived">archived</option>
         </select>
         <select
-          className={`${inputClass} w-[116px] shrink-0`}
+          className={`${inputClass} w-[106px]`}
           value={listedFilter}
           onChange={(e) => {
             setPage(1);
@@ -925,7 +923,7 @@ const DesignerInventory = () => {
           <option value="false">Not listed</option>
         </select>
         <select
-          className={`${inputClass} w-[148px] shrink-0`}
+          className={`${inputClass} w-[136px]`}
           value={catalogSyncFilter}
           onChange={(e) => {
             setPage(1);
@@ -935,29 +933,7 @@ const DesignerInventory = () => {
           <option value="">All catalog sync</option>
           <option value="pending">Pending sync</option>
         </select>
-        <button
-          type="button"
-          className={btnPrimary}
-          onClick={() => setSyncCatalogOpen(true)}
-          title="Import main catalog items missing on designer panel"
-        >
-          Sync from catalog
-        </button>
-        <select
-          className={`${inputClass} w-[108px] shrink-0`}
-          value={limit}
-          onChange={(e) => {
-            setPage(1);
-            setLimit(parseInt(e.target.value, 10) || 20);
-          }}
-          title="Rows per page"
-        >
-          {LIMIT_OPTIONS.map((n) => (
-            <option key={n} value={n}>
-              {n} / page
-            </option>
-          ))}
-        </select>
+        <ListActions>
         <div className="relative shrink-0">
           <button
             type="button"
@@ -969,7 +945,7 @@ const DesignerInventory = () => {
           >
             <Columns3 className="h-3.5 w-3.5 shrink-0" aria-hidden />
             Columns
-            <span className="rounded-full bg-brand-100 px-1.5 py-0.5 text-[10px] font-semibold text-brand-900">
+            <span className="rounded-full bg-brand-100 px-1.5 py-0.5 text-[12px] font-semibold text-brand-900">
               {visibleColumnKeys.length}
             </span>
             <ChevronDown
@@ -990,7 +966,7 @@ const DesignerInventory = () => {
                 aria-label="Visible columns"
                 className="fixed z-50 flex max-h-[min(70vh,22rem)] w-[min(20rem,calc(100vw-1.5rem))] flex-col rounded-xl border border-border bg-white p-2 shadow-xl left-1/2 top-[max(5rem,12vh)] -translate-x-1/2"
               >
-                <p className="shrink-0 px-1.5 pb-1.5 text-[11px] font-semibold text-stone-700">
+                <p className="shrink-0 px-1.5 pb-1.5 text-[12px] font-semibold text-stone-700">
                   Visible columns
                 </p>
                 <div className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain">
@@ -1035,7 +1011,7 @@ const DesignerInventory = () => {
                 <div className="mt-2 flex shrink-0 items-center justify-between border-t border-border pt-2">
                   <button
                     type="button"
-                    className="text-[11px] font-medium text-brand-700 hover:text-brand-900"
+                    className="text-[12px] font-medium text-brand-700 hover:text-brand-900"
                     onClick={() => {
                       const next = DESIGNER_INV_TABLE_COLUMNS.map((c) => c.key);
                       setVisibleColumnKeys(next);
@@ -1046,7 +1022,7 @@ const DesignerInventory = () => {
                   </button>
                   <button
                     type="button"
-                    className="text-[11px] font-medium text-stone-700 hover:text-stone-900"
+                    className="text-[12px] font-medium text-stone-700 hover:text-stone-900"
                     onClick={() => {
                       const next = defaultDesignerInvVisibleKeys();
                       setVisibleColumnKeys(next);
@@ -1060,55 +1036,49 @@ const DesignerInventory = () => {
             </>
           ) : null}
         </div>
-        <button
-          type="button"
-          className={`${btnOutline} !text-success`}
+        <select
+          value=""
+          onChange={(e) => onExport(e.target.value)}
           disabled={exportingType !== ""}
-          onClick={() => onExport("csv")}
+          className={`${inputClass} w-[96px]`}
+          aria-label="Export"
         >
-          {exportingType === "csv" ? "Exporting…" : "CSV"}
-        </button>
-        <button
-          type="button"
-          className={`${btnOutline} !text-brand-700`}
-          disabled={exportingType !== ""}
-          onClick={() => onExport("excel")}
-        >
-          {exportingType === "excel" ? "Exporting…" : "Excel"}
-        </button>
-        <button
-          type="button"
-          className={`${btnOutline} !text-danger`}
-          disabled={exportingType !== ""}
-          onClick={() => onExport("pdf")}
-        >
-          {exportingType === "pdf" ? "Exporting…" : "PDF"}
-        </button>
-        <button
-          type="button"
-          className={btnOutline}
-          disabled={
-            exportingType !== "" ||
-            regeneratingAll ||
-            regeneratingSelected ||
-            selectedRowIds.length === 0
-          }
-          onClick={onRegenerateSelectedSkuIds}
-          title="Regenerate SKU IDs only for selected rows"
-        >
-          {regeneratingSelected
-            ? `Regen… (${selectedRegenProgress.done}/${selectedRegenProgress.total})`
-            : `Regen selected${selectedRowIds.length ? ` (${selectedRowIds.length})` : ""}`}
-        </button>
-        <button
-          type="button"
-          className={btnOutline}
+          <option value="" hidden>
+            {exportingType ? "Exporting…" : "Export"}
+          </option>
+          <option value="csv">CSV</option>
+          <option value="excel">Excel</option>
+          <option value="pdf">PDF</option>
+        </select>
+        <select
+          value=""
+          onChange={(e) => (e.target.value === "all" ? onRegenerateAllSkuIds() : onRegenerateSelectedSkuIds())}
           disabled={exportingType !== "" || regeneratingAll || regeneratingSelected}
-          onClick={onRegenerateAllSkuIds}
-          title="Regenerate all SKU IDs for the current filters"
+          className={`${inputClass} w-[126px]`}
+          aria-label="Make new SKU IDs"
+          title="Make new SKU IDs"
         >
-          {regeneratingAll ? "Regenerating…" : "Regen all SKUs"}
+          <option value="" hidden>
+            {regeneratingSelected
+              ? `Working ${selectedRegenProgress.done}/${selectedRegenProgress.total}`
+              : regeneratingAll
+                ? "Working…"
+                : "New SKU IDs"}
+          </option>
+          <option value="selected" disabled={selectedRowIds.length === 0}>
+            {selectedRowIds.length ? `For ${selectedRowIds.length} selected` : "For selected rows (none ticked)"}
+          </option>
+          <option value="all">For all in this list</option>
+        </select>
+        <button
+          type="button"
+          className={btnPrimary}
+          onClick={() => setSyncCatalogOpen(true)}
+          title="Import main catalog items missing on designer panel"
+        >
+          Sync from catalog
         </button>
+        </ListActions>
       </form>
 
       {error ? <div className={`${alertDanger} mb-2 whitespace-pre-wrap`}>{error}</div> : null}
@@ -1116,11 +1086,11 @@ const DesignerInventory = () => {
       {/* Card layout: small / split viewports (incl. narrow MacBook) */}
       <div className="space-y-3 lg:hidden">
         {loading ? (
-          <div className="flex justify-center rounded-xl border border-border bg-white py-10 text-gray-500">
+          <div className="list-empty flex justify-center py-10 text-gray-500">
             Loading...
           </div>
         ) : rows.length === 0 ? (
-          <div className="rounded-xl border border-border bg-white py-10 text-center text-sm text-gray-500">
+          <div className="list-empty py-10 text-center text-sm text-gray-500">
             No records.
           </div>
         ) : (
@@ -1192,7 +1162,7 @@ const DesignerInventory = () => {
                     <div className="truncate font-medium text-gray-900">
                       {String(r.metaTitle || "").trim() || "—"}
                     </div>
-                    <div className="mt-0.5 line-clamp-2 break-words text-[11px] text-gray-500">
+                    <div className="mt-0.5 line-clamp-2 break-words text-[12px] text-gray-500">
                       {Array.isArray(r.metaTags) && r.metaTags.length > 0 ? r.metaTags.join(", ") : ""}
                     </div>
                   </dd>
@@ -1215,7 +1185,7 @@ const DesignerInventory = () => {
                 </div>
                 <div className="min-w-0 sm:col-span-2">
                   <dt className="font-medium text-gray-500">SKU IDs</dt>
-                  <dd className="mt-0.5 break-all text-[11px] text-gray-700">
+                  <dd className="mt-0.5 break-all text-[12px] text-gray-700">
                     {getSkuIds(r).length ? getSkuIds(r).join(", ") : "—"}
                   </dd>
                 </div>
@@ -1271,7 +1241,7 @@ const DesignerInventory = () => {
                 {String(r.status || "").toLowerCase() === "submitted" ? (
                   <button
                     type="button"
-                    className="rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-1 text-[11px] font-medium text-emerald-800 hover:bg-emerald-100 disabled:opacity-50"
+                    className="rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-1 text-[12px] font-medium text-emerald-800 hover:bg-emerald-100 disabled:opacity-50"
                     disabled={busyStatusId === r._id}
                     onClick={() => quickApprove(r)}
                   >
@@ -1286,7 +1256,7 @@ const DesignerInventory = () => {
 
       {/* Wide table: lg+ (full-width laptop / desktop) */}
       <div className={`hidden lg:block ${tableScrollShell}`}>
-          <table className="w-full min-w-[84rem] table-auto text-[11px] xl:min-w-0">
+          <table className="w-full min-w-[84rem] table-auto text-[12px] xl:min-w-0">
             <thead className={tableHeadClass}>
               <tr>
                 <th className={`${thClass} w-10 text-center`}>
@@ -1368,23 +1338,23 @@ const DesignerInventory = () => {
                         className="h-3.5 w-3.5 rounded border-gray-300 text-indigo-600"
                       />
                     </td>
-                    <td className="px-2 py-2 align-top text-center text-[11px] tabular-nums text-gray-500">
+                    <td className="px-2 py-2 align-top text-center text-[12px] tabular-nums text-gray-500">
                       {(page - 1) * limit + idx + 1}
                     </td>
                     {visibleColumnKeys.includes("style") && (
                       <td className="min-w-0 px-2 py-2 align-top">
                         <div className="truncate font-semibold text-gray-900">{r.StyleNumber || "-"}</div>
-                        <div className="truncate text-[10px] text-gray-500">{r.employeeId || "-"}</div>
+                        <div className="truncate text-[12px] text-gray-500">{r.employeeId || "-"}</div>
                       </td>
                     )}
                     {visibleColumnKeys.includes("designer") && (
                       <td className="min-w-0 px-2 py-2 align-top text-gray-700">
-                        <span className="line-clamp-2 break-words text-[11px]">{r.designerName}</span>
+                        <span className="line-clamp-2 break-words text-[12px]">{r.designerName}</span>
                       </td>
                     )}
                     {visibleColumnKeys.includes("product") && (
                       <td className="min-w-0 px-2 py-2 align-top text-gray-700">
-                        <span className="line-clamp-3 break-words text-[11px]">
+                        <span className="line-clamp-3 break-words text-[12px]">
                           {r.productType || "—"}
                           {r.productTypeCode ? (
                             <span className="text-gray-500"> [{r.productTypeCode}]</span>
@@ -1415,7 +1385,7 @@ const DesignerInventory = () => {
                     )}
                     {visibleColumnKeys.includes("seo") && (
                       <td
-                        className="min-w-0 max-w-[9rem] px-2 py-2 align-top text-[11px] text-gray-700 xl:max-w-none"
+                        className="min-w-0 max-w-[9rem] px-2 py-2 align-top text-[12px] text-gray-700 xl:max-w-none"
                         title={[
                           r.metaTitle && `Title: ${r.metaTitle}`,
                           r.metaDescription && `Meta: ${r.metaDescription}`,
@@ -1427,17 +1397,17 @@ const DesignerInventory = () => {
                         <div className="font-medium text-gray-900 line-clamp-1">
                           {String(r.metaTitle || "").trim() || "—"}
                         </div>
-                        <div className="mt-0.5 text-[11px] text-gray-500 line-clamp-2 break-words">
+                        <div className="mt-0.5 text-[12px] text-gray-500 line-clamp-2 break-words">
                           {Array.isArray(r.metaTags) && r.metaTags.length > 0 ? r.metaTags.join(", ") : ""}
                         </div>
                       </td>
                     )}
                     {visibleColumnKeys.includes("price") && (
                       <td className="px-2 py-2 align-top text-gray-700">
-                        <div className="text-[11px] tabular-nums">
+                        <div className="text-[12px] tabular-nums">
                           <span className="text-gray-500">MRP:</span> {Number(r.mrp ?? 0)}
                         </div>
-                        <div className="text-[11px] tabular-nums">
+                        <div className="text-[12px] tabular-nums">
                           <span className="text-gray-500">Disc:</span> {Number(r.discountPrice ?? 0)}
                         </div>
                       </td>
@@ -1445,7 +1415,7 @@ const DesignerInventory = () => {
                     {visibleColumnKeys.includes("gender") && (
                       <td className="px-2 py-2 align-top">
                         <span
-                          className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-medium capitalize ${getGenderClasses(r.gender)}`}
+                          className={`inline-flex rounded-full px-2 py-0.5 text-[12px] font-medium capitalize ${getGenderClasses(r.gender)}`}
                         >
                           {r.gender || "-"}
                         </span>
@@ -1462,13 +1432,13 @@ const DesignerInventory = () => {
                             <div className="flex min-w-0 items-start gap-1.5">
                               <div className="min-w-0 flex-1">
                                 <div
-                                  className="truncate text-[11px] text-gray-700 xl:max-w-[14rem] xl:whitespace-normal xl:break-words"
+                                  className="truncate text-[12px] text-gray-700 xl:max-w-[14rem] xl:whitespace-normal xl:break-words"
                                   title={full || undefined}
                                 >
                                   {preview || "—"}
                                 </div>
                                 {more > 0 ? (
-                                  <div className="text-[11px] text-gray-500">+{more} more</div>
+                                  <div className="text-[12px] text-gray-500">+{more} more</div>
                                 ) : null}
                               </div>
                               {skus.length > 0 ? (
@@ -1495,7 +1465,7 @@ const DesignerInventory = () => {
                     {visibleColumnKeys.includes("status") && (
                       <td className="px-2 py-2 align-top whitespace-nowrap">
                         <span
-                          className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-medium ${getStatusClasses(r.status)}`}
+                          className={`inline-flex rounded-full px-2 py-0.5 text-[12px] font-medium ${getStatusClasses(r.status)}`}
                         >
                           {r.status}
                         </span>
@@ -1515,7 +1485,7 @@ const DesignerInventory = () => {
                     {visibleColumnKeys.includes("listed") && (
                       <td className="px-2 py-2 align-top whitespace-nowrap">
                         <select
-                          className="min-w-[7.5rem] rounded-md border border-teal-200 bg-teal-50 px-1.5 py-1 text-[11px] font-medium text-teal-900 outline-none transition focus:border-teal-300 focus:ring-2 focus:ring-teal-100 disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="min-w-[7.5rem] rounded-md border border-teal-200 bg-teal-50 px-1.5 py-1 text-[12px] font-medium text-teal-900 outline-none transition focus:border-teal-300 focus:ring-2 focus:ring-teal-100 disabled:opacity-50 disabled:cursor-not-allowed"
                           disabled={busyListedId === r._id}
                           value={listedSelectValue(r)}
                           onChange={(e) => handleListedSelect(r, e)}
@@ -1547,7 +1517,7 @@ const DesignerInventory = () => {
                             <Pencil className="h-3.5 w-3.5" aria-hidden />
                           </button>
                           <select
-                            className="min-w-[7rem] rounded-md border border-indigo-200 bg-indigo-50 px-1.5 py-1 text-[11px] font-medium text-indigo-900 outline-none transition focus:border-indigo-300 focus:ring-2 focus:ring-indigo-100 disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="min-w-[7rem] rounded-md border border-indigo-200 bg-indigo-50 px-1.5 py-1 text-[12px] font-medium text-indigo-900 outline-none transition focus:border-indigo-300 focus:ring-2 focus:ring-indigo-100 disabled:opacity-50 disabled:cursor-not-allowed"
                             disabled={busyStatusId === r._id}
                             value={r.status}
                             onChange={(e) => onChangeStatus(r, e.target.value)}
@@ -1561,7 +1531,7 @@ const DesignerInventory = () => {
                           {String(r.status || "").toLowerCase() === "submitted" ? (
                             <button
                               type="button"
-                              className="rounded-md border border-emerald-300 bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-900 hover:bg-emerald-100 disabled:opacity-50"
+                              className="rounded-md border border-emerald-300 bg-emerald-50 px-2 py-1 text-[12px] font-semibold text-emerald-900 hover:bg-emerald-100 disabled:opacity-50"
                               disabled={busyStatusId === r._id}
                               onClick={() => quickApprove(r)}
                               title="Approve"
@@ -1579,8 +1549,8 @@ const DesignerInventory = () => {
           </table>
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[11px] text-stone-500">
+      <div className="list-foot flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[12px] text-stone-500">
           {loading ? (
             "Loading…"
           ) : total === 0 ? (
@@ -1595,7 +1565,23 @@ const DesignerInventory = () => {
             </>
           )}
         </p>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
+        <select
+          className={`${inputClass} w-[108px] shrink-0`}
+          value={limit}
+          onChange={(e) => {
+            setPage(1);
+            setLimit(parseInt(e.target.value, 10) || 20);
+          }}
+          title="Rows per page"
+          aria-label="Rows per page"
+        >
+          {LIMIT_OPTIONS.map((n) => (
+            <option key={n} value={n}>
+              {n} / page
+            </option>
+          ))}
+        </select>
           <button
             type="button"
             disabled={page <= 1 || loading}
@@ -1670,7 +1656,7 @@ const DesignerInventory = () => {
                   <h2 className="truncate text-[13px] font-semibold text-gray-900">
                     Inventory Details
                   </h2>
-                  <p className="mt-0.5 truncate text-[11px] text-gray-500">
+                  <p className="mt-0.5 truncate text-[12px] text-gray-500">
                     {selectedItem.StyleNumber || "—"} · {selectedItem.designerName || "—"}
                   </p>
                 </div>
@@ -1695,7 +1681,7 @@ const DesignerInventory = () => {
                       key={key}
                       type="button"
                       onClick={() => setSelectedItemTab(key)}
-                      className={`rounded-full border px-3 py-1 text-[11px] font-medium transition-colors ${
+                      className={`rounded-full border px-3 py-1 text-[12px] font-medium transition-colors ${
                         selectedItemTab === key
                           ? "border-indigo-200 bg-indigo-50 text-indigo-800"
                           : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
@@ -1721,11 +1707,11 @@ const DesignerInventory = () => {
                   </div>
 
                   <div className="rounded-lg border border-indigo-100 bg-indigo-50/50 p-3">
-                    <p className="mb-2 text-[11px] font-semibold text-indigo-900">Admin actions</p>
+                    <p className="mb-2 text-[12px] font-semibold text-indigo-900">Admin actions</p>
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
-                        className="inline-flex items-center gap-1 rounded-md border border-indigo-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-indigo-900 hover:bg-indigo-50"
+                        className="inline-flex items-center gap-1 rounded-md border border-indigo-300 bg-white px-2.5 py-1 text-[12px] font-semibold text-indigo-900 hover:bg-indigo-50"
                         onClick={() => {
                           const itemId = selectedItem?._id;
                           if (!itemId) return;
@@ -1737,10 +1723,10 @@ const DesignerInventory = () => {
                         <Pencil className="h-3.5 w-3.5" aria-hidden />
                         Edit details & images
                       </button>
-                      <label className="text-[11px] text-gray-700">
+                      <label className="text-[12px] text-gray-700">
                         Status
                         <select
-                          className="ml-1 rounded-md border border-indigo-200 bg-white px-2 py-1 text-[11px] font-medium text-indigo-900 disabled:opacity-50"
+                          className="ml-1 rounded-md border border-indigo-200 bg-white px-2 py-1 text-[12px] font-medium text-indigo-900 disabled:opacity-50"
                           disabled={busyStatusId === selectedItem._id}
                           value={selectedItem.status || "draft"}
                           onChange={(e) => onChangeStatus(selectedItem, e.target.value)}
@@ -1752,10 +1738,10 @@ const DesignerInventory = () => {
                           <option value="archived">archived</option>
                         </select>
                       </label>
-                      <label className="text-[11px] text-gray-700">
+                      <label className="text-[12px] text-gray-700">
                         Listed
                         <select
-                          className="ml-1 rounded-md border border-teal-200 bg-white px-2 py-1 text-[11px] font-medium text-teal-900 disabled:opacity-50"
+                          className="ml-1 rounded-md border border-teal-200 bg-white px-2 py-1 text-[12px] font-medium text-teal-900 disabled:opacity-50"
                           disabled={busyListedId === selectedItem._id}
                           value={listedSelectValue(selectedItem)}
                           onChange={(e) => handleListedSelect(selectedItem, e)}
@@ -1767,7 +1753,7 @@ const DesignerInventory = () => {
                       {String(selectedItem.status || "").toLowerCase() === "submitted" ? (
                         <button
                           type="button"
-                          className="rounded-md border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-900 hover:bg-emerald-100 disabled:opacity-50"
+                          className="rounded-md border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[12px] font-semibold text-emerald-900 hover:bg-emerald-100 disabled:opacity-50"
                           disabled={busyStatusId === selectedItem._id}
                           onClick={() => quickApprove(selectedItem)}
                         >
@@ -1776,16 +1762,16 @@ const DesignerInventory = () => {
                       ) : null}
                     </div>
                     {!canAdminListItem(selectedItem) && !selectedItem.isListed ? (
-                      <p className="mt-2 text-[11px] text-amber-800">
+                      <p className="mt-2 text-[12px] text-amber-800">
                         Approve this item before setting Listed to Yes.
                       </p>
                     ) : null}
                   </div>
 
                   <div className="rounded-lg border border-slate-200 bg-slate-50/90 p-3">
-                    <p className="mb-2 text-[11px] font-semibold text-slate-900">Store categories</p>
+                    <p className="mb-2 text-[12px] font-semibold text-slate-900">Store categories</p>
                     {subcategoryLabelsLoading ? (
-                      <p className="text-[11px] text-gray-500">Loading names…</p>
+                      <p className="text-[12px] text-gray-500">Loading names…</p>
                     ) : null}
                     <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                       <div>
@@ -1859,7 +1845,7 @@ const DesignerInventory = () => {
                   />
 
                   <div className="rounded-lg border border-slate-200 bg-slate-50/90 p-3">
-                    <p className="mb-2 text-[11px] font-semibold text-slate-900">SEO</p>
+                    <p className="mb-2 text-[12px] font-semibold text-slate-900">SEO</p>
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                       <div className="sm:col-span-2">
                         <span className="font-medium text-gray-700">Meta title:</span>{" "}
@@ -1887,7 +1873,7 @@ const DesignerInventory = () => {
               {selectedItemTab === "production" ? (
                 <div className="space-y-3">
                   <div className="rounded-xl border border-border bg-gray-50 p-2.5">
-                    <p className="mb-2 text-[11px] font-semibold text-emerald-700">Fabric</p>
+                    <p className="mb-2 text-[12px] font-semibold text-emerald-700">Fabric</p>
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                       <div><span className="font-medium">Name:</span> {selectedItem.fabric?.name || "-"}</div>
                       <div><span className="font-medium">GSM:</span> {selectedItem.fabric?.gsm ?? 0}</div>
@@ -1899,7 +1885,7 @@ const DesignerInventory = () => {
                   </div>
 
                   <div className="rounded-xl border border-border bg-gray-50 p-2.5">
-                    <p className="mb-2 text-[11px] font-semibold text-indigo-700">Costing</p>
+                    <p className="mb-2 text-[12px] font-semibold text-indigo-700">Costing</p>
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                       <div><span className="font-medium">Trim:</span> {selectedItem.costs?.trimCost ?? 0}</div>
                       <div><span className="font-medium">Stitching:</span> {selectedItem.costs?.stitchingCost ?? 0}</div>
@@ -1910,7 +1896,7 @@ const DesignerInventory = () => {
                   </div>
 
                   <div className="rounded-xl border border-border bg-gray-50 p-2.5">
-                    <p className="mb-2 text-[11px] font-semibold text-cyan-700">Size chart</p>
+                    <p className="mb-2 text-[12px] font-semibold text-cyan-700">Size chart</p>
                     <DesignerSizeChartReadonlyTables
                       item={selectedItem}
                       showMeasureImages
@@ -1919,7 +1905,7 @@ const DesignerInventory = () => {
                   </div>
 
                   <div className="rounded-xl border border-border bg-gray-50 p-2.5">
-                    <p className="mb-2 text-[11px] font-semibold text-teal-700">Care</p>
+                    <p className="mb-2 text-[12px] font-semibold text-teal-700">Care</p>
                     <p className="whitespace-pre-wrap break-words text-gray-800">
                       {selectedItem.care?.description || "-"}
                     </p>
@@ -1929,7 +1915,7 @@ const DesignerInventory = () => {
                         {selectedItem.care.instructions.map((inst, idx) => (
                           <li
                             key={`care-${idx}`}
-                            className="rounded-md border border-gray-200 bg-white p-2 text-[11px] text-gray-700"
+                            className="rounded-md border border-gray-200 bg-white p-2 text-[12px] text-gray-700"
                           >
                             <div className="flex items-center gap-2">
                               {resolveCareIconSrc(inst) ? (
@@ -1954,7 +1940,7 @@ const DesignerInventory = () => {
                         ))}
                       </ul>
                     ) : (
-                      <p className="mt-1 text-[11px] text-gray-500">No care instructions.</p>
+                      <p className="mt-1 text-[12px] text-gray-500">No care instructions.</p>
                     )}
                   </div>
                 </div>
@@ -1970,7 +1956,7 @@ const DesignerInventory = () => {
                       return (
                         <>
                           <div className="flex items-center justify-between gap-2">
-                            <p className="text-[11px] font-semibold text-amber-700">
+                            <p className="text-[12px] font-semibold text-amber-700">
                               All SKU IDs
                               <span className="ml-1 text-gray-500">({skus.length})</span>
                             </p>
@@ -1978,14 +1964,14 @@ const DesignerInventory = () => {
                               type="button"
                               disabled={!has}
                               onClick={() => copyTextToClipboard(text, "SKU IDs copied")}
-                              className="rounded-md border border-amber-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-amber-900 hover:bg-amber-50 disabled:opacity-50"
+                              className="rounded-md border border-amber-200 bg-white px-2.5 py-1 text-[12px] font-semibold text-amber-900 hover:bg-amber-50 disabled:opacity-50"
                               title="Copy all SKUs"
                             >
                               Copy
                             </button>
                           </div>
                           {!has ? (
-                            <p className="mt-2 text-[11px] text-gray-500">No SKUs.</p>
+                            <p className="mt-2 text-[12px] text-gray-500">No SKUs.</p>
                           ) : (
                             <>
                               <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
@@ -1995,13 +1981,13 @@ const DesignerInventory = () => {
                                     className="flex items-center justify-between gap-2 rounded-lg border border-border bg-white px-2 py-1"
                                     title={sku}
                                   >
-                                    <span className="min-w-0 truncate font-mono text-[11px] text-gray-800">
+                                    <span className="min-w-0 truncate font-mono text-[12px] text-gray-800">
                                       {sku}
                                     </span>
                                     <button
                                       type="button"
                                       onClick={() => copyTextToClipboard(sku, "SKU copied")}
-                                      className="shrink-0 rounded border border-gray-200 bg-gray-50 px-2 py-0.5 text-[10px] font-semibold text-gray-700 hover:bg-gray-100"
+                                      className="shrink-0 rounded border border-gray-200 bg-gray-50 px-2 py-0.5 text-[12px] font-semibold text-gray-700 hover:bg-gray-100"
                                       title="Copy SKU"
                                     >
                                       Copy
@@ -2010,7 +1996,7 @@ const DesignerInventory = () => {
                                 ))}
                               </div>
                               <div className="mt-2 max-h-48 overflow-y-auto rounded-lg border border-border bg-white p-2">
-                                <pre className="whitespace-pre-wrap break-words font-mono text-[11px] text-gray-700">
+                                <pre className="whitespace-pre-wrap break-words font-mono text-[12px] text-gray-700">
 {text}
                                 </pre>
                               </div>
@@ -2026,7 +2012,7 @@ const DesignerInventory = () => {
               {selectedItemTab === "variants" ? (
                 <div className="space-y-2">
                   <div className="rounded-xl border border-border bg-white p-2.5">
-                    <p className="mb-2 text-[11px] font-semibold text-violet-700">
+                    <p className="mb-2 text-[12px] font-semibold text-violet-700">
                       Variants and Sizes
                       <span className="ml-1 text-gray-500">
                         ({(selectedItem.variants || []).length})
@@ -2049,12 +2035,12 @@ const DesignerInventory = () => {
                                     ({variant?.color?.hex || "-"})
                                   </span>
                                 </div>
-                                <div className="mt-0.5 text-[11px] text-gray-500">
+                                <div className="mt-0.5 text-[12px] text-gray-500">
                                   Media: {imgs.length}
                                   {withMedia.length ? ` · ${withMedia.length} with URL` : ""}
                                 </div>
                               </div>
-                              <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+                              <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[12px] font-semibold text-slate-700">
                                 Sizes: {(variant?.sizes || []).length}
                               </span>
                             </div>
@@ -2081,7 +2067,7 @@ const DesignerInventory = () => {
                                               preload="metadata"
                                               className="h-20 w-20 rounded-lg object-cover hover:opacity-90"
                                             />
-                                            <span className="pointer-events-none absolute bottom-0.5 right-0.5 rounded bg-black/70 px-1 text-[9px] font-medium text-white">
+                                            <span className="pointer-events-none absolute bottom-0.5 right-0.5 rounded bg-black/70 px-1 text-[12px] font-medium text-white">
                                               Video
                                             </span>
                                           </>
@@ -2099,10 +2085,10 @@ const DesignerInventory = () => {
                                 </div>
                               </div>
                             ) : (
-                              <p className="mt-2 text-[11px] text-gray-400">No media URLs for this variant.</p>
+                              <p className="mt-2 text-[12px] text-gray-400">No media URLs for this variant.</p>
                             )}
                             <div className="mt-2 overflow-x-auto rounded-lg border border-border">
-                              <table className="w-full min-w-[520px] border-collapse text-[11px]">
+                              <table className="w-full min-w-[520px] border-collapse text-[12px]">
                                 <thead className="bg-slate-50">
                                   <tr className="border-b border-slate-200 text-left text-slate-600">
                                     <th className="px-2 py-1.5 font-semibold">Size</th>
@@ -2123,14 +2109,14 @@ const DesignerInventory = () => {
                                       </td>
                                       <td className="px-2 py-1.5">
                                         <div className="flex items-center justify-between gap-2">
-                                          <span className="min-w-0 truncate font-mono text-[11px]">
+                                          <span className="min-w-0 truncate font-mono text-[12px]">
                                             {s?.sku || "—"}
                                           </span>
                                           {s?.sku ? (
                                             <button
                                               type="button"
                                               onClick={() => copyTextToClipboard(s.sku, "SKU copied")}
-                                              className="shrink-0 rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-700 hover:bg-slate-100"
+                                              className="shrink-0 rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-[12px] font-semibold text-slate-700 hover:bg-slate-100"
                                               title="Copy SKU"
                                             >
                                               Copy
@@ -2144,7 +2130,7 @@ const DesignerInventory = () => {
                                       <td className="px-2 py-1.5 tabular-nums">
                                         {s?.producedQty ?? "—"}
                                       </td>
-                                      <td className="px-2 py-1.5 font-mono text-[11px] text-slate-600">
+                                      <td className="px-2 py-1.5 font-mono text-[12px] text-slate-600">
                                         {s?.barcode || "—"}
                                       </td>
                                     </tr>

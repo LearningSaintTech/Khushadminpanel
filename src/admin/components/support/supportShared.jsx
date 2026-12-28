@@ -1,14 +1,14 @@
 export const inputClass =
-  "shrink-0 rounded-lg border border-border bg-white px-2.5 py-1.5 text-[11px] text-stone-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100";
+  "shrink-0 rounded-lg border border-border bg-white px-2.5 py-1.5 text-[12px] text-stone-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100";
 
 export const btnPrimary =
-  "rounded-lg bg-brand-600 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-brand-700 disabled:opacity-60";
+  "rounded-lg bg-brand-600 px-3 py-1.5 text-[12px] font-semibold text-white transition hover:bg-brand-700 disabled:opacity-60";
 
 export const btnSecondary =
-  "rounded-lg border border-border px-3 py-1.5 text-[11px] font-medium text-stone-700 transition hover:bg-canvas-muted disabled:opacity-60";
+  "rounded-lg border border-border px-3 py-1.5 text-[12px] font-medium text-stone-700 transition hover:bg-canvas-muted disabled:opacity-60";
 
 export const tableShell =
-  "max-h-[calc(100vh-14rem)] overflow-auto overscroll-contain rounded-xl border border-border bg-white shadow-sm";
+  "list-table overflow-auto";
 
 export const unwrapData = (res) => res?.data ?? res;
 
@@ -51,7 +51,7 @@ export function TicketStatusBadge({ status }) {
   const s = String(status || "").toUpperCase();
   return (
     <span
-      className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+      className={`inline-flex rounded-full px-2 py-0.5 text-[12px] font-semibold uppercase tracking-wide ${
         STATUS_STYLES[s] || "bg-stone-100 text-stone-600"
       }`}
     >
@@ -64,7 +64,7 @@ export function PriorityBadge({ priority }) {
   const p = String(priority || "").toUpperCase();
   return (
     <span
-      className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+      className={`inline-flex rounded-full px-2 py-0.5 text-[12px] font-semibold ${
         PRIORITY_STYLES[p] || "bg-stone-100 text-stone-600"
       }`}
     >
@@ -99,7 +99,7 @@ const CHANNEL_STYLES = {
 export function ChannelBadge({ channel }) {
   const c = String(channel || "WEB").toUpperCase();
   return (
-    <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${CHANNEL_STYLES[c] || CHANNEL_STYLES.WEB}`}>
+    <span className={`inline-flex rounded-full px-2 py-0.5 text-[12px] font-semibold ${CHANNEL_STYLES[c] || CHANNEL_STYLES.WEB}`}>
       {c === "CONTACT_FORM" ? "Contact form" : c.charAt(0) + c.slice(1).toLowerCase()}
     </span>
   );
@@ -135,7 +135,7 @@ export function CsatStars({ rating }) {
   const r = Number(rating) || 0;
   if (!r) return null;
   return (
-    <span className="text-[11px] text-amber-500" title={`Customer rating ${r}/5`}>
+    <span className="text-[12px] text-amber-500" title={`Customer rating ${r}/5`}>
       {"★".repeat(r)}
       <span className="text-stone-300">{"★".repeat(Math.max(0, 5 - r))}</span>
     </span>

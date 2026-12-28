@@ -15,6 +15,7 @@ import {
   tableScrollShell,
   thClass,
 } from "./policyShared";
+import { ListActions } from "../../ui/ListActions";
 
 const LIMIT_OPTIONS = [10, 20, 50, 100];
 
@@ -98,31 +99,18 @@ export default function PolicyManagement() {
           placeholder="Search on this page…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="min-w-[120px] flex-1 rounded-lg border border-border bg-white px-2.5 py-1.5 text-[11px] text-stone-900 outline-none transition placeholder:text-stone-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 sm:min-w-[140px] sm:max-w-[220px]"
+          className="min-w-[120px] flex-1 rounded-lg border border-border bg-white px-2.5 py-1.5 text-[12px] text-stone-900 outline-none transition placeholder:text-stone-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 sm:min-w-[140px] sm:max-w-[220px]"
         />
-        <select
-          value={limit}
-          onChange={(e) => {
-            setLimit(parseInt(e.target.value, 10) || 20);
-            setCurrentPage(1);
-          }}
-          className="w-[108px] shrink-0 rounded-lg border border-border bg-white px-2.5 py-1.5 text-[11px] text-stone-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
-          title="Items per page"
-        >
-          {LIMIT_OPTIONS.map((opt) => (
-            <option key={opt} value={opt}>
-              {opt} / page
-            </option>
-          ))}
-        </select>
-        <button type="button" onClick={() => navigate(ap("usp/create"))} className={btnPrimary}>
-          <Plus className="h-3.5 w-3.5" aria-hidden />
-          Create
-        </button>
+        <ListActions>
+          <button type="button" onClick={() => navigate(ap("usp/create"))} className={btnPrimary}>
+            <Plus className="h-3.5 w-3.5" aria-hidden />
+            Create
+          </button>
+        </ListActions>
       </form>
 
       <div className={tableScrollShell}>
-        <table className="min-w-[800px] w-full divide-y divide-border text-[11px]">
+        <table className="min-w-[800px] w-full divide-y divide-border text-[12px]">
           <thead className={tableHeadClass}>
             <tr>
               <th className={`${thClass} w-10 text-center`}>#</th>
@@ -153,7 +141,7 @@ export default function PolicyManagement() {
             ) : (
               filteredPolicies.map((item, idx) => (
                 <tr key={item._id} className="hover:bg-canvas-muted/50">
-                  <td className="px-2 py-2 text-center text-[10px] font-semibold text-stone-500">
+                  <td className="px-2 py-2 text-center text-[12px] font-semibold text-stone-500">
                     {(currentPage - 1) * limit + idx + 1}
                   </td>
                   <td className="px-2 py-2">
@@ -164,7 +152,7 @@ export default function PolicyManagement() {
                         className="h-10 w-10 rounded-lg border border-border object-cover"
                       />
                     ) : (
-                      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-canvas-muted text-[10px] text-stone-400">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-canvas-muted text-[12px] text-stone-400">
                         —
                       </div>
                     )}
@@ -173,7 +161,7 @@ export default function PolicyManagement() {
                     <p className="line-clamp-2 font-medium text-stone-800">{item.text}</p>
                   </td>
                   <td className="px-2 py-2 capitalize">
-                    <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-semibold text-brand-700">
+                    <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[12px] font-semibold text-brand-700">
                       {item.policyType}
                     </span>
                   </td>
@@ -182,7 +170,7 @@ export default function PolicyManagement() {
                   </td>
                   <td className="px-2 py-2">
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                      className={`rounded-full px-2 py-0.5 text-[12px] font-semibold ${
                         item.isActive ? badgeActive : "bg-danger-bg text-danger"
                       }`}
                     >
@@ -214,12 +202,28 @@ export default function PolicyManagement() {
         </table>
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[11px] text-stone-500">
+      <div className="list-foot flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[12px] text-stone-500">
           Page {currentPage} of {totalPages}
           {totalPolicies > 0 ? ` (${totalPolicies} total)` : ""}
         </p>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
+        <select
+          value={limit}
+          onChange={(e) => {
+            setLimit(parseInt(e.target.value, 10) || 20);
+            setCurrentPage(1);
+          }}
+          className="w-[108px] shrink-0 rounded-lg border border-border bg-white px-2.5 py-1.5 text-[12px] text-stone-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+          title="Items per page"
+          aria-label="Items per page"
+        >
+          {LIMIT_OPTIONS.map((opt) => (
+            <option key={opt} value={opt}>
+              {opt} / page
+            </option>
+          ))}
+        </select>
           <button
             type="button"
             onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}

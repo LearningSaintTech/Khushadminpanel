@@ -107,7 +107,7 @@ function OptionChips({ options }) {
         <span
           key={`${o.value || o.label}-${i}`}
           title={o.url || o.value}
-          className="rounded-full border border-stone-300 bg-white px-2 py-0.5 text-[10px] text-stone-700"
+          className="rounded-full border border-stone-300 bg-white px-2 py-0.5 text-[12px] text-stone-700"
         >
           {o.label}
         </span>
@@ -131,7 +131,7 @@ export function SupportChatMessageBubble({ msg }) {
   if (isSystem) {
     return (
       <div className="flex justify-center">
-        <div className={`max-w-[90%] bg-stone-100 px-3 py-1 text-center text-[10px] text-stone-600 ${options.length ? "rounded-xl" : "rounded-full"}`}>
+        <div className={`max-w-[90%] bg-stone-100 px-3 py-1 text-center text-[12px] text-stone-600 ${options.length ? "rounded-xl" : "rounded-full"}`}>
           {text || "System update"}
           <span className="ml-1 text-stone-500">{formatDt(msg.createdAt)}</span>
           {options.length ? <div className="flex justify-center"><OptionChips options={options} /></div> : null}
@@ -143,13 +143,13 @@ export function SupportChatMessageBubble({ msg }) {
   if (isNote) {
     return (
       <div className="flex justify-center">
-        <div className="w-[90%] rounded-lg border border-dashed border-amber-300 bg-amber-50 px-3 py-2 text-[11px] text-amber-900">
-          <p className="mb-0.5 text-[9px] font-semibold uppercase tracking-wide text-amber-700">
+        <div className="w-[90%] rounded-lg border border-dashed border-amber-300 bg-amber-50 px-3 py-2 text-[12px] text-amber-900">
+          <p className="mb-0.5 text-[12px] font-semibold uppercase tracking-wide text-amber-700">
             Internal note · not sent to customer
           </p>
           {text ? <p className="whitespace-pre-wrap">{text}</p> : null}
           <SupportMediaBlock images={images} videos={videos} />
-          <p className="mt-1 text-[9px] text-amber-600">{formatDt(msg.createdAt)}</p>
+          <p className="mt-1 text-[12px] text-amber-600">{formatDt(msg.createdAt)}</p>
         </div>
       </div>
     );
@@ -164,21 +164,21 @@ export function SupportChatMessageBubble({ msg }) {
         <Icon size={13} />
       </span>
       <div className={`flex max-w-[75%] flex-col ${right ? "items-end" : "items-start"}`}>
-        <p className={`mb-0.5 px-1 text-[10px] font-semibold ${label}`}>{name}</p>
-        <div className={`rounded-xl px-3 py-2 text-[11px] ${bubble}`}>
+        <p className={`mb-0.5 px-1 text-[12px] font-semibold ${label}`}>{name}</p>
+        <div className={`rounded-xl px-3 py-2 text-[12px] ${bubble}`}>
           {text ? <p className="whitespace-pre-wrap break-words">{text}</p> : null}
           <SupportMediaBlock images={images} videos={videos} />
           <OptionChips options={options} />
           {!text && !images.length && !videos.length && !options.length ? (
             <p className="whitespace-pre-wrap italic opacity-70">Empty message</p>
           ) : null}
-          <p className={`mt-1 text-[9px] ${meta}`}>
+          <p className={`mt-1 text-[12px] ${meta}`}>
             {formatDt(msg.createdAt)}
             {msg.channel && msg.channel !== "WEB" ? ` · ${String(msg.channel).toLowerCase()}` : ""}
             {delivery ? ` · ${delivery}` : ""}
           </p>
           {msg.delivery?.status === "failed" && msg.delivery?.error ? (
-            <p className="mt-0.5 text-[9px] text-red-200">{msg.delivery.error}</p>
+            <p className="mt-0.5 text-[12px] text-red-200">{msg.delivery.error}</p>
           ) : null}
         </div>
       </div>

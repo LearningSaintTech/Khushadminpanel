@@ -245,8 +245,10 @@ axiosInstance.interceptors.response.use(
     ) {
       const role = normalizeRole(appStore.getState()?.global?.role);
       const msg = String(base.message || "");
+      // The bell loads on every page by itself; staff without it did nothing wrong.
+      const fromBell = /\/notification\/(list|unread-count)/.test(String(originalConfig?.url || ""));
       // Refund maker-checker refusals carry their own message; the page shows it.
-      if (role === "SUBADMIN" && !/approv|raised this refund|refund/i.test(msg)) {
+      if (role === "SUBADMIN" && !fromBell && !/approv|raised this refund|refund/i.test(msg)) {
         toast.error(
           /view-only/i.test(msg)
             ? "View-only access: you cannot change data in this module"

@@ -23,9 +23,10 @@ import toast from "react-hot-toast";
 import { getAllNews, deleteNews } from "../../apis/NewsApi";
 import { useAdminPanelBasePath } from "../../../context/AdminPanelBasePathContext";
 import NewsPressSection from "./NewsPressSection";
+import { ListActions } from "../../ui/ListActions";
 
 const inputClass =
-  "shrink-0 rounded-lg border border-border bg-white px-2.5 py-1.5 text-[11px] outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100";
+  "shrink-0 rounded-lg border border-border bg-white px-2.5 py-1.5 text-[12px] outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100";
 
 export default function News() {
   const navigate = useNavigate();
@@ -154,9 +155,9 @@ export default function News() {
   };
 
   return (
-    <div className="space-y-3 text-stone-900 pb-10">
+    <div className="text-stone-900">
       {/* Top Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-white p-2.5 shadow-sm">
+      <div className="list-bar flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 mr-auto min-w-0">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
             <Newspaper size={18} />
@@ -166,11 +167,11 @@ export default function News() {
               <h1 className="text-sm sm:text-base font-bold tracking-tight text-stone-900">
                 News & Media Coverage
               </h1>
-              <span className="rounded-full bg-brand-50 border border-brand-100 px-2 py-0.2 text-[10px] font-bold text-brand-700">
+              <span className="rounded-full bg-brand-50 border border-brand-100 px-2 py-0.2 text-[12px] font-bold text-brand-700">
                 {stats.total}
               </span>
             </div>
-            <p className="text-[10px] text-stone-500 hidden sm:block">
+            <p className="text-[12px] text-stone-500 hidden sm:block">
               Manage press mentions, newspaper logos, and external media links
             </p>
           </div>
@@ -181,7 +182,8 @@ export default function News() {
           <button
             type="button"
             onClick={() => setViewMode("table")}
-            className={`flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-medium transition ${
+            aria-label="Table view"
+            className={`flex items-center gap-1 rounded-md px-2.5 py-1 text-[12px] font-medium transition ${
               viewMode === "table"
                 ? "bg-white text-stone-900 shadow-xs"
                 : "text-stone-500 hover:text-stone-900"
@@ -193,7 +195,8 @@ export default function News() {
           <button
             type="button"
             onClick={() => setViewMode("storefront")}
-            className={`flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-medium transition ${
+            aria-label="Storefront live preview"
+            className={`flex items-center gap-1 rounded-md px-2.5 py-1 text-[12px] font-medium transition ${
               viewMode === "storefront"
                 ? "bg-white text-brand-700 shadow-xs"
                 : "text-stone-500 hover:text-stone-900"
@@ -205,18 +208,20 @@ export default function News() {
         </div>
 
         {/* Action Button */}
-        <button
-          type="button"
-          onClick={() => navigate(ap("news/create"))}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-brand-600 px-3.5 py-1.5 text-[11px] font-semibold text-white shadow-sm transition hover:bg-brand-700 active:scale-95"
-        >
-          <Plus size={14} />
-          <span>Create News</span>
-        </button>
+        <ListActions>
+          <button
+            type="button"
+            onClick={() => navigate(ap("news/create"))}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-brand-600 px-3.5 py-1.5 text-[12px] font-semibold text-white shadow-sm transition hover:bg-brand-700 active:scale-95"
+          >
+            <Plus size={14} />
+            <span>Create News</span>
+          </button>
+        </ListActions>
       </div>
 
       {/* Filters Strip */}
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-white p-2 shadow-sm">
+      <div className="list-bar flex flex-wrap items-center gap-2">
         {/* Search */}
         <div className="relative flex-1 min-w-[160px] max-w-xs">
           <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-stone-400" />
@@ -242,17 +247,6 @@ export default function News() {
           <option value="false">Inactive Only</option>
         </select>
 
-        {/* Limit */}
-        <select
-          value={limit}
-          onChange={(e) => setLimit(parseInt(e.target.value, 10) || 10)}
-          className={`${inputClass} min-w-[100px] ml-auto`}
-          title="Rows per page"
-        >
-          <option value={10}>10 / page</option>
-          <option value={20}>20 / page</option>
-          <option value={50}>50 / page</option>
-        </select>
       </div>
 
       {/* Main Content Area */}
@@ -265,7 +259,7 @@ export default function News() {
                 Customer Storefront Preview
               </h2>
             </div>
-            <span className="text-[10px] text-stone-500">
+            <span className="text-[12px] text-stone-500">
               Only items with <span className="font-semibold text-success">Active</span> status will be shown to public users
             </span>
           </div>
@@ -280,32 +274,32 @@ export default function News() {
         </div>
       ) : (
         /* Table View */
-        <div className="max-h-[calc(100vh-14rem)] overflow-auto overscroll-contain rounded-xl border border-border bg-white shadow-sm [-webkit-overflow-scrolling:touch]">
-          <table className="w-full text-[11px]">
+        <div className="list-table overflow-auto [-webkit-overflow-scrolling:touch]">
+          <table className="w-full text-[12px]">
             <thead className="sticky top-0 z-10 bg-canvas-muted/90 shadow-[0_1px_0_0_var(--color-border)]">
               <tr>
-                <th className="w-10 px-2.5 py-2 text-center text-[10px] font-semibold uppercase tracking-wide text-stone-500">
+                <th className="w-10 px-2.5 py-2 text-center text-[12px] font-semibold uppercase tracking-wide text-stone-500">
                   #
                 </th>
-                <th className="w-20 px-2.5 py-2 text-left text-[10px] font-semibold uppercase tracking-wide text-stone-500">
+                <th className="w-20 px-2.5 py-2 text-left text-[12px] font-semibold uppercase tracking-wide text-stone-500">
                   Logo
                 </th>
-                <th className="px-2.5 py-2 text-left text-[10px] font-semibold uppercase tracking-wide text-stone-500">
+                <th className="px-2.5 py-2 text-left text-[12px] font-semibold uppercase tracking-wide text-stone-500">
                   Publication / Media Name
                 </th>
-                <th className="px-2.5 py-2 text-left text-[10px] font-semibold uppercase tracking-wide text-stone-500">
+                <th className="px-2.5 py-2 text-left text-[12px] font-semibold uppercase tracking-wide text-stone-500">
                   Press Links
                 </th>
-                <th className="w-20 px-2.5 py-2 text-center text-[10px] font-semibold uppercase tracking-wide text-stone-500">
+                <th className="w-20 px-2.5 py-2 text-center text-[12px] font-semibold uppercase tracking-wide text-stone-500">
                   Sort Order
                 </th>
-                <th className="w-20 px-2.5 py-2 text-center text-[10px] font-semibold uppercase tracking-wide text-stone-500">
+                <th className="w-20 px-2.5 py-2 text-center text-[12px] font-semibold uppercase tracking-wide text-stone-500">
                   Status
                 </th>
-                <th className="w-28 px-2.5 py-2 text-center text-[10px] font-semibold uppercase tracking-wide text-stone-500">
+                <th className="w-28 px-2.5 py-2 text-center text-[12px] font-semibold uppercase tracking-wide text-stone-500">
                   Created
                 </th>
-                <th className="w-24 px-2.5 py-2 text-right text-[10px] font-semibold uppercase tracking-wide text-stone-500">
+                <th className="w-24 px-2.5 py-2 text-right text-[12px] font-semibold uppercase tracking-wide text-stone-500">
                   Actions
                 </th>
               </tr>
@@ -330,7 +324,7 @@ export default function News() {
                       <p className="text-xs font-semibold text-stone-700">
                         {search || statusFilter ? "No news items match your filters" : "No news items created yet"}
                       </p>
-                      <p className="text-[11px] text-stone-400 mt-0.5">
+                      <p className="text-[12px] text-stone-400 mt-0.5">
                         {search
                           ? "Try searching with a different publication title or clearing filters."
                           : "Add your first press or media coverage logo and article links."}
@@ -339,7 +333,7 @@ export default function News() {
                         <button
                           type="button"
                           onClick={() => navigate(ap("news/create"))}
-                          className="mt-3 inline-flex items-center gap-1 rounded-full bg-brand-600 px-3.5 py-1.5 text-[11px] font-semibold text-white shadow-xs hover:bg-brand-700 transition"
+                          className="mt-3 inline-flex items-center gap-1 rounded-lg bg-brand-600 px-3.5 py-1.5 text-[12px] font-semibold text-white shadow-xs hover:bg-brand-700 transition"
                         >
                           <Plus size={13} /> Create First News Item
                         </button>
@@ -354,7 +348,7 @@ export default function News() {
                     className="border-t border-border/80 hover:bg-brand-50/20 transition-colors"
                   >
                     {/* Index */}
-                    <td className="px-2.5 py-2 text-center text-[10px] text-stone-500 font-mono">
+                    <td className="px-2.5 py-2 text-center text-[12px] text-stone-500 font-mono">
                       {rowIndexBase + idx + 1}
                     </td>
 
@@ -387,7 +381,7 @@ export default function News() {
                         {item.name}
                       </div>
                       {item.logoKey && (
-                        <div className="text-[9px] text-stone-400 font-mono truncate max-w-[200px]" title={item.logoKey}>
+                        <div className="text-[12px] text-stone-400 font-mono truncate max-w-[200px]" title={item.logoKey}>
                           {item.logoKey}
                         </div>
                       )}
@@ -403,7 +397,7 @@ export default function News() {
                               href={linkUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 rounded-md border border-stone-200 bg-stone-50 px-2 py-0.5 text-[10px] font-medium text-stone-700 hover:bg-brand-50 hover:text-brand-700 hover:border-brand-200 transition"
+                              className="inline-flex items-center gap-1 rounded-md border border-stone-200 bg-stone-50 px-2 py-0.5 text-[12px] font-medium text-stone-700 hover:bg-brand-50 hover:text-brand-700 hover:border-brand-200 transition"
                               title={linkUrl}
                             >
                               <Globe size={11} className="text-stone-400" />
@@ -415,13 +409,13 @@ export default function News() {
                           ))}
                         </div>
                       ) : (
-                        <span className="text-[10px] text-stone-400 italic">No links</span>
+                        <span className="text-[12px] text-stone-400 italic">No links</span>
                       )}
                     </td>
 
                     {/* Sort Order */}
                     <td className="px-2.5 py-2 text-center">
-                      <span className="inline-flex items-center justify-center rounded-md bg-stone-100 px-2 py-0.5 text-[10px] font-bold text-stone-700">
+                      <span className="inline-flex items-center justify-center rounded-md bg-stone-100 px-2 py-0.5 text-[12px] font-bold text-stone-700">
                         {item.sortOrder !== undefined ? item.sortOrder : 0}
                       </span>
                     </td>
@@ -429,18 +423,18 @@ export default function News() {
                     {/* Status */}
                     <td className="px-2.5 py-2 text-center">
                       {item.isActive ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-success-bg px-2 py-0.5 text-[10px] font-bold text-success">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-success-bg px-2 py-0.5 text-[12px] font-bold text-success">
                           <CheckCircle2 size={11} /> Active
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-bold text-stone-500">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-stone-100 px-2 py-0.5 text-[12px] font-bold text-stone-500">
                           <XCircle size={11} /> Inactive
                         </span>
                       )}
                     </td>
 
                     {/* Created Date */}
-                    <td className="px-2.5 py-2 text-center text-[10px] text-stone-500 whitespace-nowrap">
+                    <td className="px-2.5 py-2 text-center text-[12px] text-stone-500 whitespace-nowrap">
                       {item.createdAt ? new Date(item.createdAt).toLocaleDateString() : "—"}
                     </td>
 
@@ -482,19 +476,30 @@ export default function News() {
       )}
 
       {/* Pagination Footer */}
-      {viewMode === "table" && totalPages > 1 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-white px-3 py-2 text-[11px] shadow-sm">
+      {totalCount > 0 && (
+        <div className="list-foot flex flex-wrap items-center justify-between gap-2 text-[12px]">
           <span className="text-stone-500">
             Showing <span className="font-semibold text-stone-800">{filteredNews.length}</span> of{" "}
             <span className="font-semibold text-stone-800">{totalCount}</span> items (Page {currentPage} of {totalPages})
           </span>
 
           <div className="flex items-center gap-1">
+        <select
+          value={limit}
+          onChange={(e) => setLimit(parseInt(e.target.value, 10) || 10)}
+          className={`${inputClass} min-w-[100px]`}
+          title="Rows per page"
+          aria-label="Rows per page"
+        >
+          <option value={10}>10 / page</option>
+          <option value={20}>20 / page</option>
+          <option value={50}>50 / page</option>
+        </select>
             <button
               type="button"
               disabled={currentPage <= 1}
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              className="rounded-lg border border-border px-2.5 py-1 text-[11px] font-medium text-stone-700 hover:bg-canvas-muted disabled:opacity-40"
+              className="rounded-lg border border-border px-2.5 py-1 text-[12px] font-medium text-stone-700 hover:bg-canvas-muted disabled:opacity-40"
             >
               Previous
             </button>
@@ -503,7 +508,7 @@ export default function News() {
               type="button"
               disabled={currentPage >= totalPages}
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              className="rounded-lg border border-border px-2.5 py-1 text-[11px] font-medium text-stone-700 hover:bg-canvas-muted disabled:opacity-40"
+              className="rounded-lg border border-border px-2.5 py-1 text-[12px] font-medium text-stone-700 hover:bg-canvas-muted disabled:opacity-40"
             >
               Next
             </button>
@@ -583,14 +588,14 @@ export default function News() {
                       href={link}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-medium text-stone-700 bg-stone-50 border border-stone-200/80 hover:bg-brand-50 hover:text-brand-700 transition"
+                      className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[12px] font-medium text-stone-700 bg-stone-50 border border-stone-200/80 hover:bg-brand-50 hover:text-brand-700 transition"
                     >
                       <span className="truncate max-w-[280px]">{link}</span>
                       <ExternalLink size={12} className="shrink-0 text-stone-400" />
                     </a>
                   ))
                 ) : (
-                  <p className="text-[10px] text-stone-400 italic">No links</p>
+                  <p className="text-[12px] text-stone-400 italic">No links</p>
                 )}
               </div>
             </div>

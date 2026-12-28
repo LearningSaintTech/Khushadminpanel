@@ -186,7 +186,7 @@ function SizeColorFields({
         </div>
       </div>
       {currentLabel ? (
-        <p className="text-[11px] text-stone-500">Ordered as: {currentLabel}</p>
+        <p className="text-[12px] text-stone-500">Ordered as: {currentLabel}</p>
       ) : null}
     </div>
   );
@@ -470,7 +470,7 @@ export default function ExchangeAction({ order, onDone }) {
             type="button"
             onClick={() => setMode(tab.id)}
             className={`rounded-lg px-3 py-1.5 ${
-              mode === tab.id ? "bg-stone-900 text-white" : "bg-stone-100 text-stone-700"
+              mode === tab.id ? "bg-brand-600 text-white" : "bg-stone-100 text-stone-700"
             }`}
           >
             {tab.label}
@@ -497,7 +497,7 @@ export default function ExchangeAction({ order, onDone }) {
                   onChange={() => setIntent("requested")}
                 />
                 <span className="text-sm font-medium">Requested</span>
-                <span className="block text-[11px] text-stone-500 mt-0.5">
+                <span className="block text-[12px] text-stone-500 mt-0.5">
                   Create exchange only — approve later like a customer request.
                 </span>
               </label>
@@ -515,7 +515,7 @@ export default function ExchangeAction({ order, onDone }) {
                   onChange={() => setIntent("schedule")}
                 />
                 <span className="text-sm font-medium">Schedule</span>
-                <span className="block text-[11px] text-stone-500 mt-0.5">
+                <span className="block text-[12px] text-stone-500 mt-0.5">
                   Create → approve → book reverse pickup with shipping partner (Orders flow).
                 </span>
               </label>
@@ -546,7 +546,7 @@ export default function ExchangeAction({ order, onDone }) {
               })}
             </select>
             {selectedItem ? (
-              <p className="mt-1 text-[11px] text-stone-500">{inferPickupHint(selectedItem)}</p>
+              <p className="mt-1 text-[12px] text-stone-500">{inferPickupHint(selectedItem)}</p>
             ) : null}
           </div>
           <div>
@@ -595,7 +595,7 @@ export default function ExchangeAction({ order, onDone }) {
               );
             })}
           </select>
-          <p className="mt-1 text-[11px] text-stone-500">
+          <p className="mt-1 text-[12px] text-stone-500">
             Uses the same approve + shipping-partner booking path as Orders.
           </p>
         </div>
@@ -648,7 +648,7 @@ export default function ExchangeAction({ order, onDone }) {
 
       {(mode === "create" && intent === "schedule") || mode === "scheduleExisting" ? (
         <div className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 space-y-2">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-stone-500">
+          <p className="text-[12px] font-semibold uppercase tracking-wide text-stone-500">
             Shipping partner options
           </p>
           <label className="flex items-center gap-2 text-sm text-stone-700">
@@ -691,7 +691,7 @@ export default function ExchangeAction({ order, onDone }) {
       <button
         type="submit"
         disabled={saving}
-        className="rounded-lg bg-stone-900 px-4 py-2 text-sm font-medium text-white hover:bg-stone-800 disabled:opacity-50"
+        className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
       >
         {saving
           ? "Saving…"

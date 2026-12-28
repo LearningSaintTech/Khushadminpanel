@@ -22,6 +22,9 @@ import {
   tableScrollShell,
   thClass,
 } from "./designerShared";
+import { ListActions } from "../../ui/ListActions";
+import { ListWithPanel, RecordPanel } from "../../ui/RecordPanel";
+import { rowPanelProps } from "../../ui/rowPanel";
 
 const LIMIT_OPTIONS = [10, 20, 50, 100];
 
@@ -114,42 +117,80 @@ const DesignerList = () => {
           />
           <input
             type="search"
-            className="w-full rounded-lg border border-border bg-white py-1.5 pl-8 pr-2.5 text-[11px] outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+            className="w-full rounded-lg border border-border bg-white py-1.5 pl-8 pr-2.5 text-[12px] outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
             placeholder="Search name / email / phone…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
-        <select
-          className="w-[108px] shrink-0 rounded-lg border border-border bg-white px-2.5 py-1.5 text-[11px] outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
-          value={limit}
-          onChange={(e) => setLimit(parseInt(e.target.value, 10) || 20)}
-          title="Rows per page"
-        >
-          {LIMIT_OPTIONS.map((n) => (
-            <option key={n} value={n}>
-              {n} / page
-            </option>
-          ))}
-        </select>
-        <button type="button" onClick={() => navigate(ap("designer/create"))} className={btnPrimary}>
-          <Plus className="h-3.5 w-3.5" aria-hidden />
-          Create
-        </button>
-        <button
-          type="button"
-          onClick={() => navigate(ap("designer/inventory?syncCatalog=1"))}
-          className={btnOutline}
-          title="Import catalog items not yet on designer panel"
-        >
-          Sync catalog
-        </button>
+        <ListActions>
+          <button type="button" onClick={() => navigate(ap("designer/create"))} className={btnPrimary}>
+            <Plus className="h-3.5 w-3.5" aria-hidden />
+            Create
+          </button>
+        </ListActions>
+        <ListActions>
+          <button
+            type="button"
+            onClick={() => navigate(ap("designer/inventory?syncCatalog=1"))}
+            className={btnOutline}
+            title="Import catalog items not yet on designer panel"
+          >
+            Sync catalog
+          </button>
+        </ListActions>
       </form>
 
       {error ? <div className={alertDanger}>{error}</div> : null}
 
+      <ListWithPanel
+        panel={
+          selectedDesigner ? (
+            <RecordPanel
+              title={selectedDesigner.name || "Designer"}
+              subtitle={`${selectedDesigner.countryCode || ""} ${selectedDesigner.phoneNumber || ""}`.trim()}
+              onClose={() => setSelectedDesigner(null)}
+              footer={
+                <>
+                  <button
+                    type="button"
+                    className={btnPrimary}
+                    onClick={() => navigate(ap(`designer/inventory?designerId=${selectedDesigner._id}`))}
+                  >
+                    View inventory
+                  </button>
+                  <button
+                    type="button"
+                    className={btnOutline}
+                    onClick={() => navigate(ap(`designer/edit/${selectedDesigner._id}`))}
+                  >
+                    Edit
+                  </button>
+                </>
+              }
+              sections={[
+                {
+                  title: "Contact",
+                  rows: [
+                    ["Phone", `${selectedDesigner.countryCode || ""} ${selectedDesigner.phoneNumber || ""}`.trim()],
+                    ["Phone verified", selectedDesigner.isNumberVerified ? "Yes" : "No"],
+                    ["Email", selectedDesigner.email],
+                    ["City", selectedDesigner.city],
+                    ["Status", selectedDesigner.isActive ? "Active" : "Inactive"],
+                  ],
+                },
+                { title: "Address", text: selectedDesigner.address },
+                {
+                  title: "Inventory",
+                  text: "Open the inventory to review submissions, approve them and list them on the catalog.",
+                },
+              ]}
+            />
+          ) : null
+        }
+      >
       <div className={tableScrollShell}>
-        <table className="min-w-[900px] w-full text-[11px]">
+        <table className="w-full text-[12px]">
           <thead className={tableHeadClass}>
             <tr>
               <th className={`${thClass} w-10 text-center`}>#</th>
@@ -187,8 +228,15 @@ const DesignerList = () => {
               </tr>
             ) : (
               rows.map((d, idx) => (
-                <tr key={d._id} className="hover:bg-canvas-muted/50">
-                  <td className="px-2 py-2 text-center text-[10px] font-semibold text-stone-500">
+                <tr
+                  key={d._id}
+                  {...rowPanelProps({
+                    open: selectedDesigner?._id === d._id,
+                    onToggle: () => setSelectedDesigner((open) => (open?._id === d._id ? null : d)),
+                    label: `Show designer ${d.name || ""}`,
+                  })}
+                >
+                  <td className="px-2 py-2 text-center text-[12px] font-semibold text-stone-500">
                     {rowIndexBase + idx + 1}
                   </td>
                   <td className="px-2 py-2 font-medium text-stone-900">{d.name}</td>
@@ -199,7 +247,7 @@ const DesignerList = () => {
                   <td className="px-2 py-2 text-stone-700">{d.city || "—"}</td>
                   <td className="px-2 py-2 text-center">
                     <span
-                      className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                      className={`inline-flex rounded-full px-2 py-0.5 text-[12px] font-semibold ${
                         d.isActive ? "bg-success-bg text-success" : "bg-canvas-muted text-stone-600"
                       }`}
                     >
@@ -208,7 +256,7 @@ const DesignerList = () => {
                   </td>
                   <td className="px-2 py-2 text-center">
                     <span
-                      className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                      className={`inline-flex rounded-full px-2 py-0.5 text-[12px] font-semibold ${
                         d.isNumberVerified
                           ? "bg-brand-50 text-brand-700"
                           : "bg-warning/10 text-warning"
@@ -249,7 +297,7 @@ const DesignerList = () => {
                       type="button"
                       disabled={busyId === d._id}
                       onClick={() => onToggle(d._id)}
-                      className={`${btnOutline} ml-1.5 !px-2 !py-1 text-[10px]`}
+                      className={`${btnOutline} ml-1.5 !px-2 !py-1 text-[12px]`}
                     >
                       {busyId === d._id ? "…" : d.isActive ? "Off" : "On"}
                     </button>
@@ -260,9 +308,10 @@ const DesignerList = () => {
           </tbody>
         </table>
       </div>
+      </ListWithPanel>
 
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[11px] text-stone-500">
+      <div className="list-foot flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[12px] text-stone-500">
           {loading ? (
             "Loading…"
           ) : total === 0 ? (
@@ -277,7 +326,20 @@ const DesignerList = () => {
             </>
           )}
         </p>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
+        <select
+          className="w-[108px] shrink-0 rounded-lg border border-border bg-white px-2.5 py-1.5 text-[12px] outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+          value={limit}
+          onChange={(e) => setLimit(parseInt(e.target.value, 10) || 20)}
+          title="Rows per page"
+          aria-label="Rows per page"
+        >
+          {LIMIT_OPTIONS.map((n) => (
+            <option key={n} value={n}>
+              {n} / page
+            </option>
+          ))}
+        </select>
           <button
             type="button"
             disabled={page <= 1 || loading}
@@ -297,74 +359,6 @@ const DesignerList = () => {
         </div>
       </div>
 
-      {selectedDesigner ? (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
-          role="presentation"
-          onClick={() => setSelectedDesigner(null)}
-        >
-          <div
-            className="w-full max-w-2xl rounded-xl border border-border bg-white p-4 shadow-xl"
-            role="dialog"
-            aria-modal="true"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <h2 className="text-sm font-bold text-stone-900">Designer details</h2>
-              <button type="button" onClick={() => setSelectedDesigner(null)} className={btnOutline}>
-                Close
-              </button>
-            </div>
-            <p className="mb-3 rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-[11px] text-brand-800">
-              Open <strong>Inventory</strong> to review submissions, approve status, and list on
-              catalog.
-            </p>
-            <div className="grid grid-cols-1 gap-2 text-[11px] sm:grid-cols-2">
-              <div>
-                <span className="font-medium text-stone-500">Name:</span> {selectedDesigner.name || "—"}
-              </div>
-              <div>
-                <span className="font-medium text-stone-500">Phone:</span>{" "}
-                {selectedDesigner.countryCode} {selectedDesigner.phoneNumber || "—"}
-              </div>
-              <div>
-                <span className="font-medium text-stone-500">Email:</span>{" "}
-                {selectedDesigner.email || "—"}
-              </div>
-              <div>
-                <span className="font-medium text-stone-500">City:</span>{" "}
-                {selectedDesigner.city || "—"}
-              </div>
-              <div className="sm:col-span-2">
-                <span className="font-medium text-stone-500">Address:</span>{" "}
-                {selectedDesigner.address || "—"}
-              </div>
-            </div>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <button
-                type="button"
-                className={btnPrimary}
-                onClick={() => {
-                  setSelectedDesigner(null);
-                  navigate(ap(`designer/inventory?designerId=${selectedDesigner._id}`));
-                }}
-              >
-                View inventory
-              </button>
-              <button
-                type="button"
-                className={btnOutline}
-                onClick={() => {
-                  setSelectedDesigner(null);
-                  navigate(ap(`designer/edit/${selectedDesigner._id}`));
-                }}
-              >
-                Edit
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
     </div>
   );
 };

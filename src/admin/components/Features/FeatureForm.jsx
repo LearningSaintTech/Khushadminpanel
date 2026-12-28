@@ -1,23 +1,25 @@
+import toast from "react-hot-toast";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, ImageIcon, Loader2, Save } from "lucide-react";
+import { ImageIcon, Loader2, Save } from "lucide-react";
 import {
   createFeature,
   updateFeature,
   getFeatures,
 } from "../../apis/Featureapi";
 import { useAdminPanelBasePath } from "../../../context/AdminPanelBasePathContext";
+import { Crumbs } from "../../ui/Crumbs";
 
 const fieldClass =
-  "w-full rounded-lg border border-border bg-white px-2.5 py-1.5 text-[11px] text-stone-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:cursor-not-allowed disabled:bg-canvas-muted disabled:text-stone-500";
-const labelClass = "mb-1 block text-[10px] font-semibold uppercase tracking-wide text-stone-500";
+  "w-full rounded-lg border border-border bg-white px-2.5 py-1.5 text-[12px] text-stone-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:cursor-not-allowed disabled:bg-canvas-muted disabled:text-stone-500";
+const labelClass = "mb-1 block text-[12px] font-semibold uppercase tracking-wide text-stone-500";
 
 function FormSection({ title, hint, children }) {
   return (
     <section className="rounded-xl border border-border bg-white p-3 shadow-sm">
-      <div className="mb-2.5 border-b border-border pb-2">
+      <div className="box-head">
         <h2 className="text-xs font-semibold text-stone-900">{title}</h2>
-        {hint ? <p className="mt-0.5 text-[10px] text-stone-500">{hint}</p> : null}
+        {hint ? <p className="mt-0.5 text-[12px] text-stone-500">{hint}</p> : null}
       </div>
       <div className="space-y-2.5">{children}</div>
     </section>
@@ -119,7 +121,7 @@ const FeatureForm = () => {
       navigate(ap("features"));
     } catch (err) {
       console.error("Error saving feature:", err);
-      alert(err?.response?.data?.message || "Failed to save feature");
+      toast.error(err?.response?.data?.message || "Failed to save feature");
     } finally {
       setLoading(false);
     }
@@ -127,36 +129,19 @@ const FeatureForm = () => {
 
   return (
     <div className="mx-auto max-w-4xl text-stone-900">
-      <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex min-w-0 items-center gap-2">
-          <button
-            type="button"
-            onClick={() => navigate(ap("features"))}
-            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-border bg-white px-2.5 py-1.5 text-[11px] font-semibold text-stone-700 transition-colors hover:bg-canvas-muted"
-            title="Back to list"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Back
-          </button>
-          <div className="min-w-0">
-            <h1 className="truncate text-base font-bold tracking-tight sm:text-lg">
-              {isEdit ? "Edit feature" : "Create feature"}
-            </h1>
-            <p className="truncate text-[11px] text-stone-500">
-              {isEdit ? "Update feature details and icon" : "Add a new site feature"}
-            </p>
-          </div>
-        </div>
-      </div>
+      <Crumbs
+        title={isEdit ? "Edit feature" : "Create feature"}
+        onBack={() => navigate(ap("features"))}
+      />
 
       {loadError ? (
-        <div className="mb-3 rounded-xl border border-danger/30 bg-danger-bg px-3 py-2 text-[11px] text-danger">
+        <div className="mb-3 rounded-xl border border-danger/30 bg-danger-bg px-3 py-2 text-[12px] text-danger">
           {loadError}
         </div>
       ) : null}
 
       {loadingFeature ? (
-        <div className="mb-3 flex items-center gap-2 rounded-xl border border-border bg-canvas-muted px-3 py-3 text-[11px] text-stone-600">
+        <div className="mb-3 flex items-center gap-2 rounded-xl border border-border bg-canvas-muted px-3 py-3 text-[12px] text-stone-600">
           <Loader2 className="h-4 w-4 animate-spin text-brand-600" />
           Loading feature…
         </div>
@@ -203,10 +188,10 @@ const FeatureForm = () => {
             ) : null}
             <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-border bg-canvas-muted/50 px-3 py-6 transition hover:border-brand-400 hover:bg-brand-50/30">
               <ImageIcon className="mb-2 h-6 w-6 text-stone-400" />
-              <span className="text-[11px] font-medium text-stone-700">
+              <span className="text-[12px] font-medium text-stone-700">
                 {form.iconPreview ? "Change icon" : "Upload icon"}
               </span>
-              <span className="mt-1 text-[10px] text-stone-500">Up to 5MB</span>
+              <span className="mt-1 text-[12px] text-stone-500">Up to 5MB</span>
               <input
                 type="file"
                 name="icon"
@@ -219,18 +204,18 @@ const FeatureForm = () => {
           </FormSection>
         </div>
 
-        <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center justify-end gap-2 rounded-xl border border-border bg-white/95 px-3 py-2.5 shadow-sm backdrop-blur-sm">
+        <div className="form-foot flex flex-wrap items-center justify-end gap-2">
           <button
             type="button"
             onClick={() => navigate(ap("features"))}
-            className="rounded-lg border border-border px-4 py-1.5 text-[11px] font-semibold text-stone-700 transition-colors hover:bg-canvas-muted"
+            className="rounded-lg border border-border px-4 py-1.5 text-[12px] font-semibold text-stone-700 transition-colors hover:bg-canvas-muted"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={loading || loadingFeature}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-1.5 text-[12px] font-semibold text-white transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {loading ? (
               <>

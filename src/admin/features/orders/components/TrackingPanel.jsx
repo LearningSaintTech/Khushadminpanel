@@ -65,13 +65,13 @@ export default function TrackingPanel({
         <dl className="grid gap-2 text-sm sm:grid-cols-2">
           {display?.providerLabel ? (
             <div>
-              <dt className="text-[10px] uppercase text-stone-500">Provider</dt>
+              <dt className="text-[12px] uppercase text-stone-500">Provider</dt>
               <dd className="font-medium text-stone-800">{display.providerLabel}</dd>
             </div>
           ) : null}
           {display?.forwardAwb ? (
             <div>
-              <dt className="text-[10px] uppercase text-stone-500">Forward AWB</dt>
+              <dt className="text-[12px] uppercase text-stone-500">Forward AWB</dt>
               <dd>
                 <CopyableAwb value={display.forwardAwb} />
               </dd>
@@ -79,7 +79,7 @@ export default function TrackingPanel({
           ) : null}
           {display?.reverseAwb ? (
             <div>
-              <dt className="text-[10px] uppercase text-stone-500">Reverse AWB</dt>
+              <dt className="text-[12px] uppercase text-stone-500">Reverse AWB</dt>
               <dd>
                 <CopyableAwb value={display.reverseAwb} />
               </dd>
@@ -87,7 +87,7 @@ export default function TrackingPanel({
           ) : null}
           {!display?.forwardAwb && display?.awb ? (
             <div>
-              <dt className="text-[10px] uppercase text-stone-500">AWB</dt>
+              <dt className="text-[12px] uppercase text-stone-500">AWB</dt>
               <dd>
                 <CopyableAwb value={display.awb} />
               </dd>
@@ -95,7 +95,7 @@ export default function TrackingPanel({
           ) : null}
           {display?.trackingUrl ? (
             <div className="sm:col-span-2">
-              <dt className="text-[10px] uppercase text-stone-500">Track</dt>
+              <dt className="text-[12px] uppercase text-stone-500">Track</dt>
               <dd>
                 <SafeExternalLink
                   href={display.trackingUrl}
@@ -108,7 +108,7 @@ export default function TrackingPanel({
           ) : null}
           {display?.lastScanLabel ? (
             <div className="sm:col-span-2">
-              <dt className="text-[10px] uppercase text-stone-500">Last scan</dt>
+              <dt className="text-[12px] uppercase text-stone-500">Last scan</dt>
               <dd className="text-stone-700">{display.lastScanLabel}</dd>
             </div>
           ) : null}

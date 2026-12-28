@@ -1,4 +1,5 @@
 ﻿// src/admin/components/Subcategories/Subcategories.jsx
+import toast from "react-hot-toast";
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { ZoomIn, X, Search, Plus, ArrowLeft, Edit } from "lucide-react";
@@ -105,7 +106,7 @@ export default function Subcategories() {
         prev.map((s) => (s._id === id ? { ...s, isActive: !s.isActive } : s)),
       );
     } catch (err) {
-      alert("Failed to toggle active status");
+      toast.error("Failed to toggle active status");
     }
   };
 
@@ -120,7 +121,7 @@ export default function Subcategories() {
         ),
       );
     } catch (err) {
-      alert("Failed to toggle navbar visibility");
+      toast.error("Failed to toggle navbar visibility");
     }
   };
 
@@ -305,7 +306,7 @@ export default function Subcategories() {
                               className="h-full w-full object-contain p-0.5"
                             />
                           ) : (
-                            <div className="h-full w-full flex items-center justify-center text-stone-400 text-[10px]">
+                            <div className="h-full w-full flex items-center justify-center text-stone-400 text-[12px]">
                               —
                             </div>
                           )}

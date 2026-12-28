@@ -1,21 +1,7 @@
 import { apiConnector } from "../services/Apiconnector";
 
-const ANALYTICS_API = {
-  EVENTS: "/analytics/events",
-};
-//ss  
-export const getEventAnalytics = (params = {}) => {
-  return apiConnector("GET", ANALYTICS_API.EVENTS, null, {}, params);
-};
+/** One page of ready-made numbers. `page`: overview, funnel, traffic, products, customers, marketing, payments, delivery, stock. */
+export const getAnalyticsPage = (page, params) => apiConnector("GET", `/analytics/insights/${page}`, null, {}, params);
 
-export const getAnalyticsSummary = (params = {}) => {
-  return apiConnector("GET", `${ANALYTICS_API.EVENTS}/summary`, null, {}, params);
-};
-
-export const deleteEventById = (id) => {
-  return apiConnector("DELETE", `${ANALYTICS_API.EVENTS}/${id}`);
-};
-
-export const deleteEventsByFilters = (params = {}) => {
-  return apiConnector("DELETE", ANALYTICS_API.EVENTS, null, {}, params);
-};
+/** The raw events of one day, 50 at a time. */
+export const getAnalyticsEventLog = (params) => apiConnector("GET", "/analytics/insights/event-log", null, {}, params);

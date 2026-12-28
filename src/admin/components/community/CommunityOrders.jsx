@@ -1,313 +1,210 @@
-import { useCallback, useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import toast from "react-hot-toast";
-import { Loader2, ShoppingBag } from "lucide-react";
-import { useAdminPanelBasePath } from "../../../context/AdminPanelBasePathContext";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { getCommunityOrder, getCommunityOrderSummary, listCommunityOrders } from "../../apis/CommunityOrdersapi";
+import { PaginationBar } from "../notifications/notificationsShared";
 import {
-  CommunityBackLink,
-  DetailDrawer,
-  DetailSection,
-  PageHeader,
-  Pagination,
-  StatCard,
-  apiMessage,
   authorLabel,
-  btnOutline,
   communityPageMeta,
   fmtDate,
   fmtInr,
-  inputClass,
-  pageToolbar,
-  shortId,
-  statusPill,
   tableHeadClass,
   tableScrollShell,
   thClass,
   unwrapCommunityData,
 } from "./communityShared";
+import { Facts, ListBar, RecordPage, RecordSection, Status, TableMessage } from "./communityUi";
+import { useList, usePanelPath, useRecord, useUrlFilters } from "./communityHooks";
 
-function orderFilters(params) {
-  const keys = ["contentType", "contentAuthorId", "contentId", "itemStatus", "paymentStatus", "paymentMode", "from", "to", "search"];
-  const query = {};
-  keys.forEach((key) => {
-    const value = params.get(key);
-    if (value) query[key] = value;
-  });
-  return query;
+const PAGE_SIZE = 20;
+const FILTER_KEYS = ["contentType", "contentAuthorId", "contentId", "itemStatus", "paymentStatus", "paymentMode", "from", "to", "search"];
+const TYPES = [
+  { id: "", label: "Posts and reels" },
+  { id: "post", label: "Posts" },
+  { id: "reel", label: "Reels" },
+];
+const words = (value) => {
+  const text = value.replace(/_/g, " ").toLowerCase();
+  return text[0].toUpperCase() + text.slice(1);
+};
+const ITEM_STATUSES = [
+  { id: "", label: "Any status" },
+  ...[
+    "CREATED", "CONFIRMED", "STITCHING", "PROCESSING", "SHIPPED", "OUT_FOR_DELIVERY", "RTO_IN_TRANSIT", "DELIVERED",
+    "CANCELLED", "RETURN_REQUESTED", "RETURN_APPROVED", "RETURN_PICKUP_SCHEDULED", "RETURNED", "REFUNDED",
+    "EXCHANGE_REQUESTED", "EXCHANGE_APPROVED", "EXCHANGE_REJECTED", "EXCHANGE_PICKUP_SCHEDULED", "EXCHANGE_OUT_FOR_PICKUP",
+    "EXCHANGE_PICKED", "EXCHANGE_RECEIVED", "EXCHANGE_PROCESSING", "EXCHANGE_SHIPPED", "EXCHANGE_OUT_FOR_DELIVERY",
+    "EXCHANGE_DELIVERED", "EXCHANGE_COMPLETED",
+  ].map((id) => ({ id, label: words(id) })),
+];
+const PAYMENT_STATUSES = [
+  { id: "", label: "Any payment" },
+  ...["PENDING", "SUCCESS", "FAILED", "COLLECTED"].map((id) => ({ id, label: words(id) })),
+];
+
+const fetchList = async (query) => communityPageMeta(await listCommunityOrders(query));
+const fetchRecord = async (id) => unwrapCommunityData(await getCommunityOrder(id));
+
+function OrderRecord({ id, onClose }) {
+  const ap = usePanelPath();
+  const { record, loading, error } = useRecord(id, fetchRecord);
+  const place = [record?.address?.city, record?.address?.state].filter(Boolean).join(", ");
+  return (
+    <RecordPage title="Order" detail={record?.orderId} loading={loading} error={error} onClose={onClose}>
+      {record ? (
+        <>
+          <RecordSection title="Order">
+            <Facts
+              items={[
+                ["Buyer", authorLabel(record.buyer, record.buyer?.userId)],
+                ["Deliver to", record.address?.name || "—"],
+                ["Phone", record.address?.phone || "—"],
+                ["Place", place || "—"],
+                ["Paid by", record.payment?.mode || "—"],
+                ["Payment", <Status key="payment" value={record.payment?.status} />],
+                ["Order total", record.orderTotal != null ? fmtInr(record.orderTotal) : "—"],
+              ]}
+            />
+          </RecordSection>
+          <RecordSection title="Bought from a post or reel">
+            {(record.lines || []).length ? (
+              <ul className="divide-y divide-border">
+                {record.lines.map((line, i) => (
+                  <li key={`${line.itemId}-${i}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2 first:pt-0">
+                    <span className="mr-auto font-medium">{line.name || line.sku || "Item"} × {line.quantity}</span>
+                    <Status value={line.status} />
+                    <span>{fmtInr(line.revenue)}</span>
+                    <Link className="text-brand-700 hover:underline" to={ap(`community/content?id=${line.contentId}`)}>
+                      Open the {line.contentType || "post"}
+                    </Link>
+                    <Link className="text-brand-700 hover:underline" to={ap(`community/users?id=${line.contentAuthorId}`)}>Creator</Link>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="text-stone-500">None</p>}
+          </RecordSection>
+          <RecordSection title="Everything in the order">
+            <ul className="space-y-1.5">
+              {(record.allItems || []).map((line, i) => (
+                <li key={`${line.sku || line.itemId}-${i}`} className="flex items-center justify-between gap-3">
+                  <span>{line.name || line.sku || "Item"} × {line.quantity}</span>
+                  <span className="text-stone-500">{line.fromCommunity ? "From a post or reel" : "From the shop"}</span>
+                </li>
+              ))}
+            </ul>
+          </RecordSection>
+        </>
+      ) : null}
+    </RecordPage>
+  );
 }
 
-const CommunityOrders = () => {
-  const basePath = useAdminPanelBasePath();
-  const ap = (s) => `${basePath}/${String(s || "").replace(/^\/+/, "")}`.replace(/\/+/g, "/");
-  const [params, setParams] = useSearchParams();
-  const page = Math.max(Number(params.get("page")) || 1, 1);
-  const orderId = params.get("orderId") || "";
-  const filters = orderFilters(params);
-
+export default function CommunityOrders() {
+  const url = useUrlFilters();
   const [summary, setSummary] = useState(null);
-  const [items, setItems] = useState([]);
-  const [meta, setMeta] = useState({ totalPages: 0, total: 0 });
-  const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState(params.get("search") || "");
-  const [detail, setDetail] = useState(null);
-  const [detailLoading, setDetailLoading] = useState(false);
-
-  const setFilter = (key, value) => {
-    const next = new URLSearchParams(params);
-    if (!value) next.delete(key);
-    else next.set(key, value);
-    if (key !== "page" && key !== "orderId") next.delete("page");
-    setParams(next);
-  };
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [sumRes, listRes] = await Promise.all([
-        getCommunityOrderSummary({ ...filters, top: 8 }),
-        listCommunityOrders({ ...filters, page, limit: 20 }),
-      ]);
-      setSummary(unwrapCommunityData(sumRes));
-      const pageMeta = communityPageMeta(listRes);
-      setItems(pageMeta.items);
-      setMeta(pageMeta);
-    } catch (err) {
-      toast.error(apiMessage(err));
-      setItems([]);
-      setSummary(null);
-    } finally {
-      setLoading(false);
-    }
-  }, [page, params]); // eslint-disable-line react-hooks/exhaustive-deps
+  const filters = {};
+  FILTER_KEYS.forEach((key) => {
+    if (url.get(key)) filters[key] = url.get(key);
+  });
+  const filterKey = JSON.stringify(filters);
+  const list = useList(fetchList, { ...filters, page: url.page, limit: PAGE_SIZE });
 
   useEffect(() => {
-    load();
-  }, [load]);
-
-  useEffect(() => {
-    if (!orderId) {
-      setDetail(null);
-      return undefined;
-    }
-    let cancelled = false;
-    setDetailLoading(true);
-    getCommunityOrder(orderId)
+    let stale = false;
+    getCommunityOrderSummary({ ...JSON.parse(filterKey), top: 1 })
       .then((res) => {
-        if (!cancelled) setDetail(unwrapCommunityData(res));
+        if (!stale) setSummary(unwrapCommunityData(res));
       })
-      .catch((err) => {
-        if (!cancelled) {
-          toast.error(apiMessage(err));
-          setDetail(null);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setDetailLoading(false);
+      .catch(() => {
+        if (!stale) setSummary(null);
       });
     return () => {
-      cancelled = true;
+      stale = true;
     };
-  }, [orderId]);
+  }, [filterKey]);
+
+  const id = url.get("id") || url.get("orderId");
+  if (id) return <OrderRecord key={id} id={id} onClose={url.close} />;
 
   const totals = summary?.totals;
-
   return (
     <div className="text-stone-900">
-      <PageHeader
-        icon={ShoppingBag}
-        title="Community orders"
-        subtitle="Orders whose items were added from a post or reel. This list is read-only."
-        onRefresh={load}
-        loading={loading}
-        backLink={<CommunityBackLink to={ap("community")} />}
+      <ListBar
+        title="Orders from posts and reels"
+        search={{
+          value: url.get("search"),
+          placeholder: "Order ID, phone or name",
+          onSearch: (search) => (search === url.get("search") ? list.reload() : url.apply({ search })),
+        }}
+        onApply={url.apply}
+        fields={[
+          { key: "contentType", label: "Bought from", type: "select", options: TYPES, value: url.get("contentType") },
+          { key: "paymentStatus", label: "Payment", type: "select", options: PAYMENT_STATUSES, value: url.get("paymentStatus").toUpperCase() },
+          { key: "itemStatus", label: "Item status", type: "select", wide: true, options: ITEM_STATUSES, value: url.get("itemStatus").toUpperCase() },
+          { key: "from", label: "From", type: "date", value: url.get("from") },
+          { key: "to", label: "To", type: "date", value: url.get("to") },
+          { key: "contentId", type: "link", value: url.get("contentId"), chip: "One post" },
+          { key: "contentAuthorId", type: "link", value: url.get("contentAuthorId"), chip: "One creator" },
+        ]}
       />
-
-      <div className="mb-2 grid grid-cols-2 gap-2 lg:grid-cols-4">
-        <StatCard label="Gross" value={totals ? fmtInr(totals.grossRevenue) : "—"} sub="Every attributed line" accent="brand" />
-        <StatCard label="Net" value={totals ? fmtInr(totals.netRevenue) : "—"} sub="Excludes cancelled, refunded, returned" accent="violet" />
-        <StatCard label="Delivered" value={totals ? fmtInr(totals.deliveredRevenue) : "—"} sub="Delivered and completed exchanges" accent="success" />
-        <StatCard label="Units" value={totals?.units ?? "—"} sub={`${totals?.orders ?? "—"} orders`} />
-      </div>
-
-      <div className={pageToolbar}>
-        <select className={inputClass} value={params.get("contentType") || ""} onChange={(e) => setFilter("contentType", e.target.value)}>
-          <option value="">Posts and reels</option>
-          <option value="post">Posts</option>
-          <option value="reel">Reels</option>
-        </select>
-        <input className={inputClass} placeholder="Line status" value={params.get("itemStatus") || ""} onChange={(e) => setFilter("itemStatus", e.target.value.trim())} />
-        <input className={inputClass} placeholder="Payment status" value={params.get("paymentStatus") || ""} onChange={(e) => setFilter("paymentStatus", e.target.value.trim())} />
-        <input className={inputClass} type="date" value={params.get("from") || ""} onChange={(e) => setFilter("from", e.target.value)} />
-        <input className={inputClass} type="date" value={params.get("to") || ""} onChange={(e) => setFilter("to", e.target.value)} />
-        <form
-          className="flex min-w-[12rem] flex-1 gap-1"
-          onSubmit={(e) => {
-            e.preventDefault();
-            setFilter("search", search.trim());
-          }}
-        >
-          <input className={`${inputClass} min-w-0 flex-1`} value={search} placeholder="Order id, phone, or name" onChange={(e) => setSearch(e.target.value)} />
-          <button type="submit" className={btnOutline}>Search</button>
-        </form>
-      </div>
-
-      {(params.get("contentId") || params.get("contentAuthorId")) ? (
-        <p className="mb-2 text-[11px] text-stone-600">
-          Filtered from a post or creator.{" "}
-          <button
-            type="button"
-            className="font-medium text-brand-700 hover:underline"
-            onClick={() => {
-              const next = new URLSearchParams(params);
-              next.delete("contentId");
-              next.delete("contentAuthorId");
-              next.delete("page");
-              setParams(next);
-            }}
-          >
-            Clear
-          </button>
-        </p>
+      {totals ? (
+        <div className="list-bar flex flex-wrap items-center gap-x-6 gap-y-1 text-[13px] text-stone-600">
+          <span>Gross <b className="font-semibold text-stone-900">{fmtInr(totals.grossRevenue)}</b></span>
+          <span>Net after cancels and returns <b className="font-semibold text-stone-900">{fmtInr(totals.netRevenue)}</b></span>
+          <span>Delivered <b className="font-semibold text-stone-900">{fmtInr(totals.deliveredRevenue)}</b></span>
+          <span>Pieces <b className="font-semibold text-stone-900">{totals.units ?? 0}</b></span>
+          {(summary.byType || []).map((row) => (
+            <span key={row.contentType}>
+              Net from {row.contentType}s <b className="font-semibold text-stone-900">{fmtInr(row.netRevenue)}</b>
+            </span>
+          ))}
+        </div>
       ) : null}
-
       <div className={tableScrollShell}>
-        <table className="min-w-full text-left text-[11px]">
+        <table className="w-full min-w-[760px] text-left text-[12px]">
           <thead className={tableHeadClass}>
             <tr>
               <th className={thClass}>Order</th>
               <th className={thClass}>Buyer</th>
+              <th className={thClass}>Status</th>
               <th className={thClass}>Payment</th>
-              <th className={thClass}>Attributed</th>
+              <th className={thClass}>Pieces from posts</th>
+              <th className={thClass}>Amount from posts</th>
               <th className={thClass}>Placed</th>
             </tr>
           </thead>
           <tbody>
-            {loading ? (
-              <tr>
-                <td colSpan={5} className="px-3 py-10 text-center text-stone-500">
-                  <Loader2 className="mx-auto h-4 w-4 animate-spin text-brand-600" />
+            {list.loading || !list.items.length ? (
+              <TableMessage columns={7} loading={list.loading}>{list.error || "No orders match these filters"}</TableMessage>
+            ) : list.items.map((row) => (
+              <tr key={row._id || row.orderId} className="cursor-pointer border-b border-border/70" onClick={() => url.open(row.orderId || row._id)}>
+                <td><button type="button" className="font-medium text-stone-900 hover:underline">{row.orderId}</button></td>
+                <td>
+                  <p>{authorLabel(row.buyer, row.buyer?.userId)}</p>
+                  {row.address?.city ? <p className="text-[12px] text-stone-500">{row.address.city}</p> : null}
                 </td>
+                <td><Status value={row.status} /></td>
+                <td>
+                  <p>{row.payment?.mode || "—"}</p>
+                  {row.payment?.status ? <p className="text-[12px] text-stone-500">{words(row.payment.status)}</p> : null}
+                </td>
+                <td>{row.attributedUnits || 0}</td>
+                <td>{fmtInr(row.attributedRevenue)}</td>
+                <td className="whitespace-nowrap text-stone-600">{fmtDate(row.createdAt)}</td>
               </tr>
-            ) : items.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="px-3 py-10 text-center text-stone-500">No community orders match</td>
-              </tr>
-            ) : (
-              items.map((row) => (
-                <tr
-                  key={row._id || row.orderId}
-                  className="cursor-pointer border-b border-border/70 hover:bg-canvas-muted/30"
-                  onClick={() => setFilter("orderId", row.orderId || row._id)}
-                >
-                  <td className="px-3 py-2">
-                    <p className="font-medium text-stone-800">{row.orderId}</p>
-                    <span className={statusPill(row.status)}>{row.status || "—"}</span>
-                  </td>
-                  <td className="px-3 py-2">
-                    <p>{authorLabel(row.buyer, row.buyer?.userId)}</p>
-                    <p className="text-[10px] text-stone-500">{row.address?.city || row.address?.name || "—"}</p>
-                  </td>
-                  <td className="px-3 py-2 text-stone-600">
-                    {row.payment?.mode || "—"} · {row.payment?.status || "—"}
-                  </td>
-                  <td className="px-3 py-2">
-                    {row.attributedItems || 0} lines · {row.attributedUnits || 0} units
-                    <br />
-                    {fmtInr(row.attributedRevenue)}
-                  </td>
-                  <td className="px-3 py-2 text-stone-600">{fmtDate(row.createdAt)}</td>
-                </tr>
-              ))
-            )}
+            ))}
           </tbody>
         </table>
-        <Pagination page={page} totalPages={meta.totalPages || 1} disabled={loading} onPage={(n) => setFilter("page", String(n))} />
       </div>
-
-      {summary?.byType?.length ? (
-        <div className="mt-2 grid grid-cols-1 gap-2 lg:grid-cols-2">
-          <div className="rounded-xl border border-border bg-white p-2.5 text-[11px] shadow-sm">
-            <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-stone-500">By type</p>
-            {summary.byType.map((row) => (
-              <p key={row.contentType} className="flex justify-between py-0.5">
-                <span className="capitalize">{row.contentType}</span>
-                <span>{fmtInr(row.netRevenue)} net · {row.orders} orders</span>
-              </p>
-            ))}
-          </div>
-          <div className="rounded-xl border border-border bg-white p-2.5 text-[11px] shadow-sm">
-            <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-stone-500">Top content</p>
-            {(summary.byContent || []).map((row) => (
-              <p key={row.contentId} className="flex justify-between gap-2 py-0.5">
-                <Link className="truncate text-brand-700 hover:underline" to={ap(`community/content?id=${row.contentId}`)}>
-                  {row.contentType} {shortId(row.contentId)}
-                </Link>
-                <span className="shrink-0">{fmtInr(row.netRevenue)}</span>
-              </p>
-            ))}
-          </div>
-        </div>
-      ) : null}
-
-      {orderId ? (
-        <DetailDrawer
-          title={detail?.orderId || "Order"}
-          subtitle={orderId}
-          onClose={() => setFilter("orderId", "")}
-        >
-          {detailLoading && !detail ? (
-            <div className="flex justify-center py-10">
-              <Loader2 className="h-5 w-5 animate-spin text-brand-600" />
-            </div>
-          ) : detail ? (
-            <>
-              <DetailSection title="Order">
-                <p>{authorLabel(detail.buyer, detail.buyer?.userId)} · {detail.address?.name || "—"} · {detail.address?.phone || "—"}</p>
-                <p className="mt-1 text-stone-500">
-                  {detail.address?.city || ""} {detail.address?.state || ""} · {detail.payment?.mode || "—"} · {detail.payment?.status || "—"}
-                </p>
-                <p className="mt-1">Order total {detail.orderTotal != null ? fmtInr(detail.orderTotal) : "—"}</p>
-              </DetailSection>
-              <DetailSection title="From the community">
-                {(detail.lines || []).length === 0 ? <p className="text-stone-500">No matching lines</p> : (
-                  <ul className="space-y-2">
-                    {detail.lines.map((line, i) => (
-                      <li key={`${line.itemId}-${i}`} className="rounded-md border border-border bg-white p-2">
-                        <p className="font-medium">{line.name || line.sku || "Item"} · qty {line.quantity}</p>
-                        <p className="text-stone-500">{fmtInr(line.revenue)} · <span className={statusPill(line.status)}>{line.status}</span></p>
-                        <p className="mt-1">
-                          <Link className="text-brand-700 hover:underline" to={ap(`community/content?id=${line.contentId}`)}>
-                            Open {line.contentType}
-                          </Link>
-                          {" · "}
-                          <Link className="text-brand-700 hover:underline" to={ap(`community/users?userId=${line.contentAuthorId}`)}>
-                            Creator
-                          </Link>
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </DetailSection>
-              <DetailSection title="Every line on the order">
-                <ul className="space-y-1">
-                  {(detail.allItems || []).map((line, i) => (
-                    <li key={`${line.sku || line.itemId}-${i}`} className="flex justify-between gap-2">
-                      <span>{line.name || "Item"} × {line.quantity}</span>
-                      <span className={line.fromCommunity ? statusPill("published") : statusPill("draft")}>
-                        {line.fromCommunity ? "community" : "shop"}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </DetailSection>
-            </>
-          ) : null}
-        </DetailDrawer>
-      ) : null}
+      <PaginationBar
+        page={url.page}
+        totalPages={list.totalPages}
+        total={list.total}
+        shown={list.items.length}
+        pageSize={PAGE_SIZE}
+        noun="orders"
+        disabled={list.loading}
+        onPage={url.setPage}
+      />
     </div>
   );
-};
-
-export default CommunityOrders;
+}

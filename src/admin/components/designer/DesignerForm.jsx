@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { createDesigner, getDesignerById, updateDesigner } from "../../apis/Designerapi";
-import { ArrowLeft, Loader2, Save } from "lucide-react";
+import { Loader2, Save } from "lucide-react";
 import { useAdminPanelBasePath } from "../../../context/AdminPanelBasePathContext";
 import {
   alertDanger,
@@ -12,8 +12,8 @@ import {
   FormSection,
   formPageWrap,
   formStickyFooter,
-  formToolbar,
-} from "./designerShared";
+  } from "./designerShared";
+import { Crumbs } from "../../ui/Crumbs";
 
 const FIELD_LABELS = {
   name: "Name",
@@ -117,14 +117,11 @@ const DesignerForm = () => {
   if (loadingDesigner) {
     return (
       <div className={formPageWrap}>
-        <div className={formToolbar}>
-          <button type="button" onClick={goBack} className={btnOutline}>
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-            Back
-          </button>
-          <h1 className="mr-auto text-base font-bold sm:text-lg">Edit designer</h1>
-        </div>
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-white py-12 text-[11px] text-stone-500 shadow-sm">
+        <Crumbs
+          title="Edit designer"
+          onBack={goBack}
+        />
+        <div className="list-empty flex items-center justify-center gap-2 py-12 text-[12px] text-stone-500">
           <Loader2 className="h-4 w-4 animate-spin text-brand-600" aria-hidden />
           Loading…
         </div>
@@ -134,18 +131,10 @@ const DesignerForm = () => {
 
   return (
     <div className={formPageWrap}>
-      <div className={formToolbar}>
-        <button type="button" onClick={goBack} className={btnOutline} title="Back">
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-          Back
-        </button>
-        <h1 className="mr-auto min-w-0 text-base font-bold tracking-tight sm:text-lg">
-          {isEdit ? "Edit designer" : "Create designer"}
-        </h1>
-        <button type="button" onClick={() => navigate(ap("designer"))} className={btnOutline}>
-          Close
-        </button>
-      </div>
+      <Crumbs
+        title={isEdit ? "Edit designer" : "Create designer"}
+        onBack={goBack}
+      />
 
       <form onSubmit={onSubmit} className="space-y-3">
         {error ? <div className={alertDanger}>{error}</div> : null}
@@ -217,7 +206,7 @@ const DesignerForm = () => {
             </Field>
           </div>
           <div className="flex flex-wrap gap-4">
-            <label className="inline-flex items-center gap-2 text-[11px] font-medium text-stone-700">
+            <label className="inline-flex items-center gap-2 text-[12px] font-medium text-stone-700">
               <input
                 type="checkbox"
                 name="isActive"
@@ -227,7 +216,7 @@ const DesignerForm = () => {
               />
               Active
             </label>
-            <label className="inline-flex items-center gap-2 text-[11px] font-medium text-stone-700">
+            <label className="inline-flex items-center gap-2 text-[12px] font-medium text-stone-700">
               <input
                 type="checkbox"
                 name="isNumberVerified"

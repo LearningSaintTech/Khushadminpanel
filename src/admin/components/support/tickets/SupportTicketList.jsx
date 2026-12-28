@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import { AlertTriangle, Loader2, Search, UserPlus, Wifi, Zap } from "lucide-react";
 import { useAdminPanelBasePath } from "../../../../context/AdminPanelBasePathContext";
@@ -37,7 +37,8 @@ export default function SupportTicketList() {
   const ap = (suffix) =>
     `${basePath}/${String(suffix || "").replace(/^\/+/, "")}`.replace(/\/+/g, "/");
 
-  const [tab, setTab] = useState("all");
+  const [searchParams] = useSearchParams();
+  const [tab, setTab] = useState(searchParams.get("tab") === "queue" ? "queue" : "all");
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(false);
   const [page, setPage] = useState(1);
@@ -48,7 +49,7 @@ export default function SupportTicketList() {
   const [priorityFilter, setPriorityFilter] = useState("");
   const [channelFilter, setChannelFilter] = useState("");
   const [unassignedOnly, setUnassignedOnly] = useState(false);
-  const [breachedOnly, setBreachedOnly] = useState(false);
+  const [breachedOnly, setBreachedOnly] = useState(searchParams.get("late") === "1");
   const [agents, setAgents] = useState([]);
   const [assignModal, setAssignModal] = useState(null);
   const [selectedAgentId, setSelectedAgentId] = useState("");
@@ -198,11 +199,11 @@ export default function SupportTicketList() {
   };
 
   return (
-    <div className="space-y-4 p-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div>
+      <div className="list-bar flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-lg font-semibold text-stone-900">Support Tickets</h1>
-          <p className="flex items-center gap-1.5 text-[11px] text-stone-500">
+          <p className="flex items-center gap-1.5 text-[12px] text-stone-500">
             Customer chat support queue
             {connected ? (
               <span className="inline-flex items-center gap-1 text-emerald-600">
@@ -236,12 +237,12 @@ export default function SupportTicketList() {
         </div>
       </div>
 
-      <div className="flex gap-2 border-b border-border">
+      <div className="list-bar flex items-end gap-2 pb-0!">
         {["all", "queue"].map((t) => (
           <button
             key={t}
             type="button"
-            className={`border-b-2 px-3 py-2 text-[11px] font-semibold capitalize transition ${
+            className={`border-b-2 px-3 py-2 text-[12px] font-semibold capitalize transition ${
               tab === t
                 ? "border-brand-600 text-brand-700"
                 : "border-transparent text-stone-500 hover:text-stone-800"
@@ -254,7 +255,7 @@ export default function SupportTicketList() {
       </div>
 
       {tab === "all" && (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="list-bar flex flex-wrap items-center gap-2">
           <div className="relative">
             <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-stone-400" />
             <input
@@ -288,11 +289,11 @@ export default function SupportTicketList() {
               </option>
             ))}
           </select>
-          <label className="flex items-center gap-1 text-[11px] text-stone-600">
+          <label className="flex items-center gap-1 text-[12px] text-stone-600">
             <input type="checkbox" checked={unassignedOnly} onChange={(e) => setUnassignedOnly(e.target.checked)} />
             Unassigned
           </label>
-          <label className="flex items-center gap-1 text-[11px] text-stone-600">
+          <label className="flex items-center gap-1 text-[12px] text-stone-600">
             <input type="checkbox" checked={breachedOnly} onChange={(e) => setBreachedOnly(e.target.checked)} />
             Reply overdue
           </label>
@@ -300,8 +301,8 @@ export default function SupportTicketList() {
       )}
 
       <div className={tableShell}>
-        <table className="min-w-full text-left text-[11px]">
-          <thead className="sticky top-0 z-10 bg-canvas-muted text-[10px] font-semibold uppercase tracking-wide text-stone-500">
+        <table className="min-w-full text-left text-[12px]">
+          <thead className="sticky top-0 z-10 bg-canvas-muted text-[12px] font-semibold uppercase tracking-wide text-stone-500">
             <tr>
               <th className="px-3 py-2">Ticket</th>
               <th className="px-3 py-2">Subject</th>
@@ -334,7 +335,7 @@ export default function SupportTicketList() {
                   className="cursor-pointer hover:bg-canvas-muted/50"
                   onClick={() => navigate(ap(`support-tickets/${ticket._id}`))}
                 >
-                  <td className="px-3 py-2 font-mono text-[10px] text-stone-600">
+                  <td className="px-3 py-2 font-mono text-[12px] text-stone-600">
                     {ticket.ticketNumber || ticket._id?.slice(-6)}
                       {ticket.orderCode ? <div className="text-stone-400">{ticket.orderCode}</div> : null}
                   </td>
@@ -345,18 +346,18 @@ export default function SupportTicketList() {
                       ) : null}
                       <span className="truncate">{ticket.subject || "—"}</span>
                         {ticket.customerOpenChats > 1 ? (
-                          <span className="shrink-0 rounded-full bg-amber-100 px-1.5 text-[9px] font-medium text-amber-900">
+                          <span className="shrink-0 rounded-full bg-amber-100 px-1.5 text-[12px] font-medium text-amber-900">
                             {ticket.customerOpenChats} open chats
                           </span>
                         ) : null}
                       {ticket.unreadAgentCount > 0 ? (
-                        <span className="shrink-0 rounded-full bg-brand-600 px-1.5 text-[9px] text-white">
+                        <span className="shrink-0 rounded-full bg-brand-600 px-1.5 text-[12px] text-white">
                           {ticket.unreadAgentCount}
                         </span>
                       ) : null}
                     </div>
                     {ticket.lastMessage ? (
-                      <div className="truncate text-[10px] text-stone-400">{ticket.lastMessage}</div>
+                      <div className="truncate text-[12px] text-stone-400">{ticket.lastMessage}</div>
                     ) : null}
                   </td>
                   <td className="px-3 py-2 text-stone-600">
@@ -400,7 +401,7 @@ export default function SupportTicketList() {
         </table>
       </div>
 
-      <div className="flex items-center justify-between text-[11px] text-stone-500">
+      <div className="list-foot flex items-center justify-between text-[12px] text-stone-500">
         <span>Page {page} of {totalPages}</span>
         <div className="flex gap-2">
           <button type="button" className={btnSecondary} disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
@@ -416,7 +417,7 @@ export default function SupportTicketList() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <div className="w-full max-w-md rounded-xl bg-white p-4 shadow-xl">
             <h2 className="text-sm font-semibold text-stone-900">Assign ticket</h2>
-            <p className="mt-1 text-[11px] text-stone-500">
+            <p className="mt-1 text-[12px] text-stone-500">
               {assignModal.ticketNumber || assignModal.subject}
             </p>
             <select

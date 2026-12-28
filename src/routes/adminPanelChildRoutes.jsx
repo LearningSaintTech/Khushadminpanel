@@ -1,8 +1,6 @@
 import { Route, Navigate } from "react-router-dom";
 import Dashboard from "../admin/components/Dashboard/Dashboard";
 import Categories from "../admin/components/inventory/category";
-import Subcategories from "../admin/components/inventory/Subcategory";
-import Items from "../admin/components/inventory/item";
 import Stockmanagement from "../admin/components/inventory/Stockmanagement";
 import ItemDetails from "../admin/components/inventory/Itemdetails";
 import Banner from "../admin/components/Banner/Banner";
@@ -43,7 +41,9 @@ import Showsubcategory from "../admin/components/inventory/showsubcategory";
 import ShowItems from "../admin/components/inventory/ShowItems";
 import InfluencerCoupons from "../admin/components/influencer/influencercoupon";
 import InfluencerCouponsForm from "../admin/components/influencer/influencercouponform";
-import CouponAnalytics from "../admin/components/coupon/CouponAnayltics";
+import AnalyticsPage from "../admin/components/analytics/AnalyticsPage";
+import EventLogPage from "../admin/components/analytics/EventLogPage";
+import { PAGES as ANALYTICS_PAGES } from "../admin/components/analytics/analyticsPages";
 import CouponAnalyticsDetail from "../admin/components/coupon/CouponAnalyticsDetail";
 import InfluencerCouponManage from "../admin/components/influencer/influencercouponmanagement";
 import ExchangeForm from "../admin/components/Policy/exchnagePolicyform";
@@ -98,6 +98,8 @@ import Referral from "../admin/components/Refferal/Refferal";
 import ReferralConfig from "../admin/components/Refferal/ReferralConfig";
 import MoneyFeaturesHub from "../admin/components/moneyFeatures/MoneyFeaturesHub";
 import MoneyFeaturesCashWallet from "../admin/components/moneyFeatures/MoneyFeaturesCashWallet";
+import WalletChanges from "../admin/components/moneyFeatures/WalletChanges";
+import WalletCustomer from "../admin/components/moneyFeatures/WalletCustomer";
 import MoneyFeaturesPointsWallet from "../admin/components/moneyFeatures/MoneyFeaturesPointsWallet";
 import AppPopup from "../admin/components/AppPopup/AppPopup";
 import AppPopupForm from "../admin/components/AppPopup/AppPopupForm";
@@ -152,10 +154,10 @@ export const adminPanelChildRoutes = [
   <Route key="items" path="items" element={<ShowItems />} />,
   // Standalone edit route before :categoryId/edit/:id (else "edit" is parsed as categoryId)
   <Route key="inv-sc-standalone" path="inventory/subcategories/edit/:id" element={<SubcategoryEditStandalone />} />,
-  <Route key="inv-sc" path="inventory/subcategories/:categoryId" element={<Subcategories />} />,
+  <Route key="inv-sc" path="inventory/subcategories/:categoryId" element={<Showsubcategory key="one-category" />} />,
   <Route key="inv-sc-cr" path="inventory/subcategories/:categoryId/create" element={<SubcategoryForm />} />,
   <Route key="inv-sc-ed" path="inventory/subcategories/:categoryId/edit/:id" element={<SubcategoryForm />} />,
-  <Route key="inv-it" path="inventory/items/:categoryId/:subcategoryId" element={<Items />} />,
+  <Route key="inv-it" path="inventory/items/:categoryId/:subcategoryId" element={<ShowItems key="one-subcategory" />} />,
   <Route key="inv-it-cr" path="inventory/items/:categoryId/:subcategoryId/create" element={<ItemForm />} />,
   <Route key="inv-it-ed" path="inventory/items/:categoryId/:subcategoryId/edit/:id" element={<ItemForm />} />,
   <Route key="inv-it-detail" path="inventory/items/:itemId" element={<ItemDetails />} />,
@@ -195,8 +197,12 @@ export const adminPanelChildRoutes = [
   <Route key="coupons" path="coupons" element={<CouponPage />} />,
   <Route key="coupons-cr" path="coupons/create" element={<CouponForm />} />,
   <Route key="coupons-ed" path="coupons/edit/:id" element={<CouponForm />} />,
-  <Route key="analytics-events" path="analytics/events" element={<CouponAnalytics />} />,
-  <Route key="coupon-an" path="coupon-analytics" element={<CouponAnalytics />} />,
+  <Route key="analytics" path="analytics" element={<Navigate to="overview" replace />} />,
+  ...Object.keys(ANALYTICS_PAGES).map((name) => (
+    <Route key={`analytics-${name}`} path={`analytics/${name}`} element={<AnalyticsPage key={name} name={name} />} />
+  )),
+  <Route key="analytics-events" path="analytics/events" element={<EventLogPage />} />,
+  <Route key="coupon-an" path="coupon-analytics" element={<Navigate to="../analytics/marketing" replace />} />,
   <Route key="coupon-an-d" path="coupon-analytics/:id" element={<CouponAnalyticsDetail />} />,
   <Route key="cart" path="cart-charges" element={<CartChargesPage />} />,
   <Route key="cart-cr" path="cart-charges/create" element={<CartChargeForm />} />,
@@ -272,6 +278,9 @@ export const adminPanelChildRoutes = [
   <Route key="mf-index" path="money-features" element={<MoneyFeaturesHub />} />,
   <Route key="mf-cash" path="money-features/cash-wallet" element={<MoneyFeaturesCashWallet />} />,
   <Route key="mf-points" path="money-features/points-wallet" element={<MoneyFeaturesPointsWallet />} />,
+  <Route key="mf-cash-cust" path="money-features/cash-wallet/customer/:userId" element={<WalletCustomer from="cash-wallet" />} />,
+  <Route key="mf-points-cust" path="money-features/points-wallet/customer/:userId" element={<WalletCustomer from="points-wallet" />} />,
+  <Route key="mf-changes" path="money-features/changes" element={<WalletChanges />} />,
   <Route key="mf-refer" path="money-features/refer-earn" element={<Referral />} />,
   <Route key="mf-refer-config" path="money-features/refer-earn/config" element={<ReferralConfig />} />,
   <Route key="mf-wallet-redirect" path="money-features/wallet" element={<Navigate to="money-features/cash-wallet" replace />} />,

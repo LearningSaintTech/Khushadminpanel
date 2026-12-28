@@ -1,6 +1,7 @@
+import { createPortal } from "react-dom";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Loader2, Save, Search, X } from "lucide-react";
+import { Loader2, Save, Search, X } from "lucide-react";
 import BindOfferFormSection from "./BindOfferFormSection";
 import {
   bindOfferFromSection,
@@ -28,8 +29,8 @@ import {
   FormSection,
   formPageWrap,
   formStickyFooter,
-  formToolbar,
-} from "./sectionShared";
+  } from "./sectionShared";
+import { Crumbs } from "../../ui/Crumbs";
 
 const PAGE_SIZE = 10;
 
@@ -301,7 +302,7 @@ function buildSectionSubmitPayload(formData, productIds, categoryIds, bindOfferF
       ? `${formData.discountType} — ${formData.discountValue}${
           formData.discountType === "PERCENT" ? "%" : " ₹"
         }`
-      : "NOT SENT (Add discount is off or value is empty/zero)",
+      : "No discount",
     title: formData.title.trim(),
     type: formData.type,
     text: formData.text || "",
@@ -334,10 +335,10 @@ function buildSectionSubmitPayload(formData, productIds, categoryIds, bindOfferF
   return { data, overview, discountConsented, productsPayload, apiFields };
 }
 
-function SubmitPreviewModal({ open, mode, sectionId, overview, loading, onClose, onConfirm }) {
+function SubmitPreviewModal({ open, mode, overview, loading, onClose, onConfirm }) {
   if (!open || !overview) return null;
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-stone-900/50 p-3 sm:items-center"
       role="dialog"
@@ -350,9 +351,8 @@ function SubmitPreviewModal({ open, mode, sectionId, overview, loading, onClose,
             <h2 id="section-submit-preview-title" className="text-sm font-semibold text-stone-900">
               {mode === "UPDATE" ? "Review update" : "Review before create"}
             </h2>
-            <p className="mt-0.5 text-[11px] text-stone-500">
-              Confirm what will be sent to the API
-              {sectionId ? ` (section ${sectionId})` : ""}
+            <p className="mt-0.5 text-[12px] text-stone-500">
+              Check the details, then confirm.
             </p>
           </div>
           <button
@@ -374,13 +374,8 @@ function SubmitPreviewModal({ open, mode, sectionId, overview, loading, onClose,
                 : "border-emerald-200 bg-emerald-50 text-emerald-900"
             }`}
           >
-            <p className="text-[10px] font-semibold uppercase tracking-wide">Discount</p>
+            <p className="text-[12px] font-semibold uppercase tracking-wide">Discount</p>
             <p className="mt-1 font-medium">{overview.discountSummary}</p>
-            {!overview.discountConsented && (
-              <p className="mt-1 text-[10px] opacity-90">
-                No discount.type, discount.value, or per-product discount in products JSON.
-              </p>
-            )}
           </div>
 
           <div
@@ -390,42 +385,31 @@ function SubmitPreviewModal({ open, mode, sectionId, overview, loading, onClose,
                 : "border-emerald-200 bg-emerald-50 text-emerald-900"
             }`}
           >
-            <p className="text-[10px] font-semibold uppercase tracking-wide">Bind offer</p>
+            <p className="text-[12px] font-semibold uppercase tracking-wide">Bind offer</p>
             <p className="mt-1 font-medium">{overview.bindOfferSummary}</p>
-            {overview.bindOfferPayload ? (
-              <pre className="mt-2 max-h-32 overflow-auto rounded border border-violet-200/60 bg-white/60 p-2 text-[10px]">
-                {JSON.stringify(overview.bindOfferPayload, null, 2)}
-              </pre>
-            ) : (
-              <p className="mt-1 text-[10px] opacity-90">
-                {mode === "UPDATE"
-                  ? "bindOffer will be cleared on the server (null)."
-                  : "bindOffer omitted from create payload."}
-              </p>
-            )}
           </div>
 
           <dl className="grid gap-2 sm:grid-cols-2">
             <div>
-              <dt className="text-[10px] font-semibold uppercase text-stone-500">Title</dt>
+              <dt className="text-[12px] font-semibold uppercase text-stone-500">Title</dt>
               <dd className="font-medium text-stone-900">{overview.title}</dd>
             </div>
             <div>
-              <dt className="text-[10px] font-semibold uppercase text-stone-500">Type</dt>
+              <dt className="text-[12px] font-semibold uppercase text-stone-500">Type</dt>
               <dd className="font-medium text-stone-900">{overview.type}</dd>
             </div>
             <div>
-              <dt className="text-[10px] font-semibold uppercase text-stone-500">Products</dt>
+              <dt className="text-[12px] font-semibold uppercase text-stone-500">Products</dt>
               <dd className="tabular-nums text-stone-900">{overview.productCount}</dd>
             </div>
             <div>
-              <dt className="text-[10px] font-semibold uppercase text-stone-500">Order</dt>
+              <dt className="text-[12px] font-semibold uppercase text-stone-500">Order</dt>
               <dd className="text-stone-900">
                 App {overview.appOrder} · Web {overview.webOrder}
               </dd>
             </div>
             <div>
-              <dt className="text-[10px] font-semibold uppercase text-stone-500">Platforms</dt>
+              <dt className="text-[12px] font-semibold uppercase text-stone-500">Platforms</dt>
               <dd className="text-stone-900">
                 {overview.isApp ? "App" : ""}
                 {overview.isApp && overview.isWeb ? " · " : ""}
@@ -434,26 +418,17 @@ function SubmitPreviewModal({ open, mode, sectionId, overview, loading, onClose,
               </dd>
             </div>
             <div>
-              <dt className="text-[10px] font-semibold uppercase text-stone-500">Show badge</dt>
+              <dt className="text-[12px] font-semibold uppercase text-stone-500">Show badge</dt>
               <dd className="text-stone-900">{overview.showBadge ? "Yes" : "No"}</dd>
             </div>
           </dl>
 
           {overview.text && (
             <div>
-              <p className="text-[10px] font-semibold uppercase text-stone-500">Description</p>
+              <p className="text-[12px] font-semibold uppercase text-stone-500">Description</p>
               <p className="mt-0.5 text-stone-700">{overview.text}</p>
             </div>
           )}
-
-          <div>
-            <p className="mb-1 text-[10px] font-semibold uppercase text-stone-500">
-              Full API payload (FormData)
-            </p>
-            <pre className="max-h-48 overflow-auto rounded-lg border border-border bg-canvas-muted p-2 text-[10px] leading-relaxed text-stone-800">
-              {JSON.stringify(overview.allFormDataFields, null, 2)}
-            </pre>
-          </div>
         </div>
 
         <div className="flex gap-2 border-t border-border/80 px-4 py-3">
@@ -470,7 +445,8 @@ function SubmitPreviewModal({ open, mode, sectionId, overview, loading, onClose,
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -494,7 +470,7 @@ const TRACKED_FIELD_CHANGES = new Set([
 
 function PickerPagination({ page, totalPages, onPageChange, loading, selectedCount, label }) {
   return (
-    <div className="mt-2 flex items-center justify-between text-[10px] text-stone-500">
+    <div className="mt-2 flex items-center justify-between text-[12px] text-stone-500">
       <span>
         Page {page} / {totalPages}
         {selectedCount != null ? ` · ${selectedCount} ${label || "selected"}` : ""}
@@ -1147,7 +1123,7 @@ const SectionForm = () => {
   if (initialLoading) {
     return (
       <div className={formPageWrap}>
-        <div className="flex items-center justify-center gap-2 py-12 text-[11px] text-stone-500">
+        <div className="flex items-center justify-center gap-2 py-12 text-[12px] text-stone-500">
           <Loader2 className="h-4 w-4 animate-spin text-brand-600" aria-hidden />
           Loading section…
         </div>
@@ -1158,18 +1134,13 @@ const SectionForm = () => {
   if (isEdit && loadError) {
     return (
       <div className={formPageWrap}>
-        <div className={formToolbar}>
-          <button type="button" onClick={goBack} className={btnOutline}>
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-            Back
-          </button>
-          <h1 className="mr-auto min-w-0 text-base font-bold tracking-tight sm:text-lg">
-            Edit section
-          </h1>
-        </div>
+        <Crumbs
+          title="Edit section"
+          onBack={goBack}
+        />
         <div className="rounded-xl border border-danger/30 bg-danger-bg p-4 text-center shadow-sm">
           <p className="text-sm font-semibold text-stone-900">Could not load section</p>
-          <p className="mt-1 text-[11px] text-danger">{loadError}</p>
+          <p className="mt-1 text-[12px] text-danger">{loadError}</p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             <button
               type="button"
@@ -1198,24 +1169,16 @@ const SectionForm = () => {
 
   return (
     <div className={formPageWrap}>
-      <div className={formToolbar}>
-        <button type="button" onClick={goBack} className={btnOutline} title="Back">
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-          Back
-        </button>
-        <h1 className="mr-auto min-w-0 text-base font-bold tracking-tight sm:text-lg">
-          {isEdit ? "Edit section" : "Create section"}
-        </h1>
-        <button type="button" onClick={() => navigate(ap("section"))} className={btnOutline}>
-          Close
-        </button>
-      </div>
+      <Crumbs
+        title={isEdit ? "Edit section" : "Create section"}
+        onBack={goBack}
+      />
 
       <form onSubmit={handleSubmit} className="space-y-3">
         {(formError || submitError) && (
           <div
             role="alert"
-            className="rounded-xl border border-danger/30 bg-danger-bg px-3 py-2 text-[11px] text-danger"
+            className="rounded-xl border border-danger/30 bg-danger-bg px-3 py-2 text-[12px] text-danger"
           >
             {formError || submitError}
           </div>
@@ -1252,7 +1215,7 @@ const SectionForm = () => {
         </FormSection>
 
         <FormSection title="Discount" hint="Legacy flat/percent discount. Mutually exclusive with bind offer.">
-          <label className="inline-flex items-center gap-2 text-[11px] font-medium text-stone-700">
+          <label className="inline-flex items-center gap-2 text-[12px] font-medium text-stone-700">
             <input
               type="checkbox"
               name="enableDiscount"
@@ -1264,7 +1227,7 @@ const SectionForm = () => {
             Add discount to this section
           </label>
           {bindOfferForm.enableBindOffer ? (
-            <p className="text-[10px] text-stone-500">
+            <p className="text-[12px] text-stone-500">
               Disabled while bind offer is enabled.
             </p>
           ) : null}
@@ -1369,7 +1332,7 @@ const SectionForm = () => {
             </Field>
           </div>
           <div className="flex flex-wrap gap-2">
-            <label className="inline-flex items-center gap-2 rounded-lg border border-border bg-canvas-muted/50 px-3 py-2 text-[11px] font-medium text-stone-700">
+            <label className="inline-flex items-center gap-2 rounded-lg border border-border bg-canvas-muted/50 px-3 py-2 text-[12px] font-medium text-stone-700">
               <input
                 type="checkbox"
                 name="isapp"
@@ -1379,7 +1342,7 @@ const SectionForm = () => {
               />
               Show on app
             </label>
-            <label className="inline-flex items-center gap-2 rounded-lg border border-border bg-canvas-muted/50 px-3 py-2 text-[11px] font-medium text-stone-700">
+            <label className="inline-flex items-center gap-2 rounded-lg border border-border bg-canvas-muted/50 px-3 py-2 text-[12px] font-medium text-stone-700">
               <input
                 type="checkbox"
                 name="isweb"
@@ -1389,7 +1352,7 @@ const SectionForm = () => {
               />
               Show on web
             </label>
-            <label className="inline-flex items-center gap-2 rounded-lg border border-border bg-canvas-muted/50 px-3 py-2 text-[11px] font-medium text-stone-700">
+            <label className="inline-flex items-center gap-2 rounded-lg border border-border bg-canvas-muted/50 px-3 py-2 text-[12px] font-medium text-stone-700">
               <input
                 type="checkbox"
                 name="showBadge"
@@ -1428,7 +1391,7 @@ const SectionForm = () => {
                   return (
                     <span
                       key={cid}
-                      className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-800"
+                      className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[12px] font-medium text-brand-800"
                     >
                       {cat?.name || cat?.title || cid.slice(-6)}
                       <button
@@ -1445,15 +1408,15 @@ const SectionForm = () => {
             )}
             <div className="max-h-40 overflow-y-auto rounded-lg border border-border bg-canvas-muted/50 p-2">
               {loadingCategories ? (
-                <p className="py-2 text-[11px] text-stone-500">Loading…</p>
+                <p className="py-2 text-[12px] text-stone-500">Loading…</p>
               ) : categories.length === 0 ? (
-                <p className="py-2 text-[11px] text-stone-500">No categories found.</p>
+                <p className="py-2 text-[12px] text-stone-500">No categories found.</p>
               ) : (
                 <div className="space-y-0.5">
                   {categories.map((cat) => (
                     <label
                       key={cat._id}
-                      className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-[11px] hover:bg-white"
+                      className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-[12px] hover:bg-white"
                     >
                       <input
                         type="checkbox"
@@ -1488,7 +1451,7 @@ const SectionForm = () => {
                     key={cid}
                     type="button"
                     onClick={() => setActiveSubcatTab(cid)}
-                    className={`rounded-md px-2 py-1 text-[11px] font-medium transition ${
+                    className={`rounded-md px-2 py-1 text-[12px] font-medium transition ${
                       activeSubcatTab === cid
                         ? "bg-brand-600 text-white shadow-sm"
                         : "bg-canvas-muted text-stone-700 hover:bg-stone-200"
@@ -1514,15 +1477,15 @@ const SectionForm = () => {
             </div>
             <div className="max-h-40 overflow-y-auto rounded-lg border border-border bg-canvas-muted/50 p-2">
               {loadingSubcategories ? (
-                <p className="py-2 text-[11px] text-stone-500">Loading…</p>
+                <p className="py-2 text-[12px] text-stone-500">Loading…</p>
               ) : !activeSubcat?.items?.length ? (
-                <p className="py-2 text-[11px] text-stone-500">No subcategories on this page.</p>
+                <p className="py-2 text-[12px] text-stone-500">No subcategories on this page.</p>
               ) : (
                 <div className="space-y-0.5">
                   {activeSubcat.items.map((sub) => (
                     <label
                       key={sub._id}
-                      className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-[11px] hover:bg-white"
+                      className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-[12px] hover:bg-white"
                     >
                       <input
                         type="checkbox"
@@ -1573,7 +1536,7 @@ const SectionForm = () => {
               {productIds.map((pid) => (
                 <span
                   key={pid}
-                  className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-800"
+                  className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[12px] font-medium text-brand-800"
                 >
                   {productLabels[pid] || `…${pid.slice(-6)}`}
                   <button
@@ -1588,7 +1551,7 @@ const SectionForm = () => {
               <button
                 type="button"
                 onClick={() => setProductIds([])}
-                className="text-[10px] font-medium text-danger hover:underline"
+                className="text-[12px] font-medium text-danger hover:underline"
               >
                 Clear all
               </button>
@@ -1596,15 +1559,15 @@ const SectionForm = () => {
           )}
           <div className="max-h-48 overflow-y-auto rounded-lg border border-border bg-canvas-muted/50 p-2">
             {loadingProducts ? (
-              <p className="py-2 text-[11px] text-stone-500">Loading…</p>
+              <p className="py-2 text-[12px] text-stone-500">Loading…</p>
             ) : products.length === 0 ? (
-              <p className="py-2 text-[11px] text-stone-500">No products found.</p>
+              <p className="py-2 text-[12px] text-stone-500">No products found.</p>
             ) : (
               <div className="space-y-0.5">
                 {products.map((prod) => (
                   <label
                     key={prod._id}
-                    className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-[11px] hover:bg-white"
+                    className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-[12px] hover:bg-white"
                   >
                     <input
                       type="checkbox"
@@ -1654,7 +1617,7 @@ const SectionForm = () => {
                   setFormData((prev) => ({ ...prev, desktopbanner: file }));
                   setDesktopPreview(URL.createObjectURL(file));
                 }}
-                className="block w-full text-[11px] text-stone-600 file:mr-3 file:rounded-md file:border-0 file:bg-canvas-muted file:px-2.5 file:py-1.5 file:text-[11px] file:font-medium"
+                className="block w-full text-[12px] text-stone-600 file:mr-3 file:rounded-md file:border-0 file:bg-canvas-muted file:px-2.5 file:py-1.5 file:text-[12px] file:font-medium"
               />
               {desktopPreview && (
                 <div className="relative mt-2 h-24 w-full">
@@ -1669,7 +1632,7 @@ const SectionForm = () => {
                       setDesktopPreview(null);
                       setFormData((prev) => ({ ...prev, desktopbanner: null }));
                     }}
-                    className="absolute right-1 top-1 rounded-full bg-black/70 px-1.5 text-[10px] text-white"
+                    className="absolute right-1 top-1 rounded-full bg-black/70 px-1.5 text-[12px] text-white"
                     aria-label="Remove desktop banner"
                   >
                     ×
@@ -1687,7 +1650,7 @@ const SectionForm = () => {
                   setFormData((prev) => ({ ...prev, mobilebanner: file }));
                   setMobilePreview(URL.createObjectURL(file));
                 }}
-                className="block w-full text-[11px] text-stone-600 file:mr-3 file:rounded-md file:border-0 file:bg-canvas-muted file:px-2.5 file:py-1.5 file:text-[11px] file:font-medium"
+                className="block w-full text-[12px] text-stone-600 file:mr-3 file:rounded-md file:border-0 file:bg-canvas-muted file:px-2.5 file:py-1.5 file:text-[12px] file:font-medium"
               />
               {mobilePreview && (
                 <div className="relative mt-2 h-24 w-full">
@@ -1702,7 +1665,7 @@ const SectionForm = () => {
                       setMobilePreview(null);
                       setFormData((prev) => ({ ...prev, mobilebanner: null }));
                     }}
-                    className="absolute right-1 top-1 rounded-full bg-black/70 px-1.5 text-[10px] text-white"
+                    className="absolute right-1 top-1 rounded-full bg-black/70 px-1.5 text-[12px] text-white"
                     aria-label="Remove mobile banner"
                   >
                     ×
@@ -1741,7 +1704,6 @@ const SectionForm = () => {
       <SubmitPreviewModal
         open={showSubmitPreview}
         mode={isEdit ? "UPDATE" : "CREATE"}
-        sectionId={id}
         overview={submitOverview}
         loading={loading}
         onClose={() => {

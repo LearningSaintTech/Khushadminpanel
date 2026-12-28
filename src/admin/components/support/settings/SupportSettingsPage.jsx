@@ -14,6 +14,7 @@ import {
 } from "../../notifications/notificationsShared";
 import { CHANNELS, unwrapData } from "../supportShared";
 import { normalizeRole } from "../../../../utils/authRole";
+import { ListActions } from "../../../ui/ListActions";
 
 const AI_CHANNELS = ["WEB", "APP", "WHATSAPP"];
 
@@ -34,11 +35,11 @@ function NumberInput({ value, onChange, min = 0, max, step = 1, disabled }) {
 
 function Toggle({ checked, onChange, label, hint, disabled }) {
   return (
-    <label className="flex cursor-pointer items-start gap-2 text-[11px] text-stone-700">
+    <label className="flex cursor-pointer items-start gap-2 text-[12px] text-stone-700">
       <input type="checkbox" className="mt-0.5" checked={Boolean(checked)} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
       <span>
         <span className="font-medium">{label}</span>
-        {hint ? <span className="block text-[10px] text-stone-500">{hint}</span> : null}
+        {hint ? <span className="block text-[12px] text-stone-500">{hint}</span> : null}
       </span>
     </label>
   );
@@ -107,17 +108,19 @@ export default function SupportSettingsPage() {
   const limits = form.refundApprovalLimits || {};
 
   return (
-    <div className="space-y-3 p-4">
+    <div className="space-y-3">
       <PageToolbar icon={Settings2} title="Support settings" subtitle="AI assistant, routing, reply deadlines and refund approval limits">
-        {canEdit ? (
-          <button type="button" className={`${btnPrimary} flex items-center gap-1.5`} disabled={saving} onClick={save}>
-            <Save size={14} /> {saving ? "Saving…" : "Save"}
-          </button>
-        ) : null}
+        <ListActions>
+          {canEdit ? (
+            <button type="button" className={`${btnPrimary} flex items-center gap-1.5`} disabled={saving} onClick={save}>
+              <Save size={14} /> {saving ? "Saving…" : "Save"}
+            </button>
+          ) : null}
+        </ListActions>
       </PageToolbar>
 
       {!canEdit ? (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-900">
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] text-amber-900">
           Only an admin can change these settings. You can view them.
         </div>
       ) : null}
@@ -128,13 +131,13 @@ export default function SupportSettingsPage() {
           <Field label="Channels the AI answers">
             <div className="flex flex-wrap gap-3">
               {AI_CHANNELS.map((c) => (
-                <label key={c} className="flex items-center gap-1 text-[11px] text-stone-700">
+                <label key={c} className="flex items-center gap-1 text-[12px] text-stone-700">
                   <input type="checkbox" disabled={dis || !form.aiEnabled} checked={(form.aiChannels || []).includes(c)} onChange={() => toggleChannel(c)} />
                   {c.toLowerCase()}
                 </label>
               ))}
             </div>
-            <p className="mt-1 text-[10px] text-stone-500">
+            <p className="mt-1 text-[12px] text-stone-500">
               Email and contact-form messages always go to a person ({CHANNELS.filter((c) => !AI_CHANNELS.includes(c)).join(", ").toLowerCase()}).
             </p>
           </Field>
@@ -162,11 +165,11 @@ export default function SupportSettingsPage() {
           <Field label="Repeat contact → high priority" hint="This many chats from one customer inside the window makes the next one HIGH.">
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <span className="text-[10px] text-stone-500">Chats</span>
+                <span className="text-[12px] text-stone-500">Chats</span>
                 <NumberInput value={form.repeatContactThreshold} min={1} max={50} disabled={dis} onChange={(v) => set("repeatContactThreshold", v)} />
               </div>
               <div>
-                <span className="text-[10px] text-stone-500">Window (days)</span>
+                <span className="text-[12px] text-stone-500">Window (days)</span>
                 <NumberInput value={form.repeatContactWindowDays} min={1} max={90} disabled={dis} onChange={(v) => set("repeatContactWindowDays", v)} />
               </div>
             </div>

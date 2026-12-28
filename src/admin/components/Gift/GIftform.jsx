@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Loader2, Plus, Save, Trash2 } from "lucide-react";
+import { Loader2, Plus, Save, Trash2 } from "lucide-react";
 import { useAdminPanelBasePath } from "../../../context/AdminPanelBasePathContext";
 import { extractBackendMessages } from "../../utils/extractBackendMessages";
 import {
@@ -17,8 +17,8 @@ import {
   FormSection,
   formPageWrap,
   formStickyFooter,
-  formToolbar,
-} from "./giftShared";
+  } from "./giftShared";
+import { Crumbs } from "../../ui/Crumbs";
 
 const initialSlab = { minPrice: "", maxPrice: "", percent: "", label: "" };
 
@@ -196,16 +196,11 @@ const GiftCardForm = () => {
   if (loading) {
     return (
       <div className={formPageWrap}>
-        <div className={formToolbar}>
-          <button type="button" onClick={goBack} className={btnOutline}>
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-            Back
-          </button>
-          <h1 className="mr-auto min-w-0 text-base font-bold tracking-tight sm:text-lg">
-            Edit gift card
-          </h1>
-        </div>
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-white py-12 text-[11px] text-stone-500 shadow-sm">
+        <Crumbs
+          title="Edit gift card"
+          onBack={goBack}
+        />
+        <div className="list-empty flex items-center justify-center gap-2 py-12 text-[12px] text-stone-500">
           <Loader2 className="h-4 w-4 animate-spin text-brand-600" aria-hidden />
           Loading…
         </div>
@@ -216,20 +211,15 @@ const GiftCardForm = () => {
   if (isEdit && loadError) {
     return (
       <div className={formPageWrap}>
-        <div className={formToolbar}>
-          <button type="button" onClick={goBack} className={btnOutline}>
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-            Back
-          </button>
-          <h1 className="mr-auto min-w-0 text-base font-bold tracking-tight sm:text-lg">
-            Edit gift card
-          </h1>
-        </div>
+        <Crumbs
+          title="Edit gift card"
+          onBack={goBack}
+        />
         <div className={alertDanger}>{loadError}</div>
         <button
           type="button"
           onClick={() => navigate(ap("gift"))}
-          className="text-[11px] font-semibold text-brand-600 hover:text-brand-700"
+          className="text-[12px] font-semibold text-brand-600 hover:text-brand-700"
         >
           Back to gift cards
         </button>
@@ -239,18 +229,10 @@ const GiftCardForm = () => {
 
   return (
     <div className={formPageWrap}>
-      <div className={formToolbar}>
-        <button type="button" onClick={goBack} className={btnOutline} title="Back">
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-          Back
-        </button>
-        <h1 className="mr-auto min-w-0 text-base font-bold tracking-tight sm:text-lg">
-          {isEdit ? "Edit gift card" : "Create gift card"}
-        </h1>
-        <button type="button" onClick={() => navigate(ap("gift"))} className={btnOutline}>
-          Close
-        </button>
-      </div>
+      <Crumbs
+        title={isEdit ? "Edit gift card" : "Create gift card"}
+        onBack={goBack}
+      />
 
       <form onSubmit={handleSubmit} className="space-y-3">
         {errors.length > 0 ? (
@@ -303,7 +285,7 @@ const GiftCardForm = () => {
             <button
               type="button"
               onClick={addSlab}
-              className="inline-flex items-center gap-1 rounded-lg border border-brand-200 bg-brand-50 px-2.5 py-1 text-[11px] font-medium text-brand-700 transition hover:bg-brand-100"
+              className="inline-flex items-center gap-1 rounded-lg border border-brand-200 bg-brand-50 px-2.5 py-1 text-[12px] font-medium text-brand-700 transition hover:bg-brand-100"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden />
               Add slab
@@ -385,7 +367,7 @@ const GiftCardForm = () => {
               name="image"
               accept="image/*"
               onChange={handleChange}
-              className="block w-full text-[11px] text-stone-600 file:mr-3 file:rounded-md file:border-0 file:bg-canvas-muted file:px-2.5 file:py-1.5 file:text-[11px] file:font-medium"
+              className="block w-full text-[12px] text-stone-600 file:mr-3 file:rounded-md file:border-0 file:bg-canvas-muted file:px-2.5 file:py-1.5 file:text-[12px] file:font-medium"
             />
             {previewImage ? (
               <img
@@ -395,7 +377,7 @@ const GiftCardForm = () => {
               />
             ) : null}
           </Field>
-          <label className="inline-flex items-center gap-2 text-[11px] font-medium text-stone-700">
+          <label className="inline-flex items-center gap-2 text-[12px] font-medium text-stone-700">
             <input
               type="checkbox"
               name="isActive"

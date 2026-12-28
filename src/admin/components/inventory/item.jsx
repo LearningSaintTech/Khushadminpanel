@@ -368,12 +368,12 @@ export default function Items() {
 
   const handleBulkUpload = async () => {
     if (!jsonFile) {
-      alert("Please select products JSON file");
+      toast.error("Please select products JSON file");
       return;
     }
 
     if (imageFiles.length === 0) {
-      alert("Please select product images");
+      toast.error("Please select product images");
       return;
     }
 
@@ -392,12 +392,12 @@ export default function Items() {
 
       console.log("Bulk upload response:", res);
 
-      alert(res?.data?.message || "Bulk upload completed");
+      toast.success(res?.data?.message || "Bulk upload completed");
 
       fetchItems(1, 10, appliedSearchTerm.trim()); // refresh list
     } catch (error) {
       console.error("Bulk upload failed:", error);
-      alert(error?.message || "Bulk upload failed");
+      toast.error(error?.message || "Bulk upload failed");
     } finally {
       setUploading(false);
     }
@@ -433,7 +433,7 @@ export default function Items() {
     e.stopPropagation();
     const numericPrice = Number(editingPriceValue);
     if (Number.isNaN(numericPrice) || numericPrice < 0) {
-      alert("Please enter a valid MRP");
+      toast.error("Please enter a valid MRP");
       return;
     }
     try {
@@ -446,7 +446,7 @@ export default function Items() {
       await fetchItems(pagination?.page || 1, 10, appliedSearchTerm.trim());
     } catch (error) {
       console.error("Failed to update MRP:", error);
-      alert(error?.message || "Failed to update MRP");
+      toast.error(error?.message || "Failed to update MRP");
     } finally {
       setSavingPrice(false);
     }
@@ -457,7 +457,7 @@ export default function Items() {
     const hasValue = String(editingDiscountValue).trim() !== "";
     const numericDiscount = Number(editingDiscountValue);
     if (hasValue && (Number.isNaN(numericDiscount) || numericDiscount < 0)) {
-      alert("Please enter a valid discounted price");
+      toast.error("Please enter a valid discounted price");
       return;
     }
     try {
@@ -470,7 +470,7 @@ export default function Items() {
       await fetchItems(pagination?.page || 1, 10, appliedSearchTerm.trim());
     } catch (error) {
       console.error("Failed to update discounted price:", error);
-      alert(error?.message || "Failed to update discounted price");
+      toast.error(error?.message || "Failed to update discounted price");
     } finally {
       setSavingPrice(false);
     }
@@ -533,7 +533,7 @@ export default function Items() {
 
             <button
               onClick={openCreate}
-              className="hidden sm:inline-flex items-center px-4 py-2.5 rounded-full bg-brand-600 text-white text-sm font-medium hover:bg-brand-700 transition-colors"
+              className="hidden sm:inline-flex items-center px-4 py-2.5 rounded-lg bg-brand-600 text-white text-sm font-medium hover:bg-brand-700 transition-colors"
             >
               + Add Product
             </button>
@@ -577,7 +577,7 @@ export default function Items() {
               <button
                 onClick={handleSearchClick}
                 disabled={!searchTerm.trim()}
-                className="inline-flex items-center justify-center px-4 py-2.5 rounded-full bg-brand-600 text-white text-sm font-medium hover:bg-brand-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                className="inline-flex items-center justify-center px-4 py-2.5 rounded-lg bg-brand-600 text-white text-sm font-medium hover:bg-brand-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 Search
               </button>
@@ -591,7 +591,7 @@ export default function Items() {
 
               <button
                 onClick={openCreate}
-                className="sm:hidden inline-flex items-center justify-center px-4 py-2.5 rounded-full bg-brand-600 text-white text-sm font-medium hover:bg-brand-700 transition-colors"
+                className="sm:hidden inline-flex items-center justify-center px-4 py-2.5 rounded-lg bg-brand-600 text-white text-sm font-medium hover:bg-brand-700 transition-colors"
               >
                 + Add
               </button>
@@ -634,7 +634,7 @@ export default function Items() {
           <button
             onClick={handleBulkUpload}
             disabled={uploading}
-            className="px-4 py-2 rounded bg-blue-600 text-white text-sm"
+            className="px-4 py-2 rounded bg-brand-600 text-white text-sm"
           >
             {uploading ? "Uploading..." : "Upload"}
           </button>
@@ -658,7 +658,7 @@ export default function Items() {
       <div className="px-4 sm:px-6 lg:px-8 py-6">
         <div className="bg-white border border-black/5 rounded-2xl shadow-sm max-h-[68vh] overflow-y-auto hide-scrollbar scroll-smooth">
           <table className="w-full text-sm">
-            <thead className="sticky top-0 z-10 bg-black text-white text-[11px] sm:text-xs uppercase tracking-wide">
+            <thead className="sticky top-0 z-10 bg-brand-50 text-brand-800 text-[12px] sm:text-xs uppercase tracking-wide">
               <tr>
                 <th className="px-4 py-3 text-left font-medium">#</th>
                 <th className="px-4 py-3 text-left font-medium">Image</th>
@@ -745,7 +745,7 @@ export default function Items() {
                               {designer.name || "Designer"}
                             </p>
                             <p
-                              className="truncate font-mono text-[10px] text-stone-500"
+                              className="truncate font-mono text-[12px] text-stone-500"
                               title={designer.id}
                             >
                               {designer.id || "—"}
@@ -774,7 +774,7 @@ export default function Items() {
                       <div className="font-medium text-gray-800 line-clamp-1">
                         {String(item.metaTitle || "").trim() || "—"}
                       </div>
-                      <div className="mt-0.5 text-[10px] text-stone-500 line-clamp-2">
+                      <div className="mt-0.5 text-[12px] text-stone-500 line-clamp-2">
                         {Array.isArray(item.metaTags) && item.metaTags.length > 0
                           ? item.metaTags.join(", ")
                           : ""}
@@ -783,7 +783,7 @@ export default function Items() {
 
                     <td className="px-4 py-3 align-middle text-center text-xs text-stone-600">
                       {itemHasSizeChartContent(item) ? (
-                        <span className="inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-800 border border-emerald-100">
+                        <span className="inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-[12px] font-medium text-emerald-800 border border-emerald-100">
                           Yes
                         </span>
                       ) : (
@@ -926,11 +926,11 @@ export default function Items() {
 
                     <td className="px-4 py-3 align-middle text-center">
                       {item.isActive ? (
-                        <span className="inline-flex items-center justify-center px-3 py-1 rounded-full text-[11px] font-semibold bg-brand-600 text-white">
+                        <span className="inline-flex items-center justify-center px-3 py-1 rounded-full text-[12px] font-semibold bg-brand-600 text-white">
                           Active
                         </span>
                       ) : (
-                        <span className="inline-flex items-center justify-center px-3 py-1 rounded-full text-[11px] font-semibold border border-black/20 text-stone-700">
+                        <span className="inline-flex items-center justify-center px-3 py-1 rounded-full text-[12px] font-semibold border border-black/20 text-stone-700">
                           Inactive
                         </span>
                       )}
@@ -956,7 +956,7 @@ export default function Items() {
                               `/admin/inventory/items/${item._id}?skuUids=1`,
                             );
                           }}
-                          className="text-xs sm:text-sm font-medium px-3 py-1.5 rounded-full border border-indigo-200 text-indigo-800 hover:bg-indigo-700 hover:text-white hover:border-indigo-700 transition-colors"
+                          className="text-xs sm:text-sm font-medium px-3 py-1.5 rounded-full border border-brand-200 text-brand-800 hover:bg-brand-700 hover:text-white hover:border-brand-700 transition-colors"
                         >
                           SKU UIDs
                         </button>
@@ -1114,7 +1114,7 @@ export default function Items() {
                       !Number.isInteger(Number(whQtyPerSku)) ||
                       Number(whQtyPerSku) < 1
                     }
-                    className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-600 text-white px-5 py-2.5 text-sm font-medium hover:bg-brand-700 disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-600 text-white px-5 py-2.5 text-sm font-medium hover:bg-brand-700 disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     {whApplyLoading ? (
                       <>
@@ -1146,7 +1146,7 @@ export default function Items() {
                 </div>
                 <div className="rounded-xl border border-black/10 overflow-x-auto">
                   <table className="w-full text-sm min-w-[520px]">
-                    <thead className="bg-black text-white text-left text-xs uppercase tracking-wide">
+                    <thead className="bg-brand-50 text-brand-800 text-left text-xs uppercase tracking-wide">
                       <tr>
                         <th className="px-3 py-2.5 font-medium">Warehouse</th>
                         <th className="px-3 py-2.5 font-medium">Code</th>
@@ -1218,7 +1218,7 @@ export default function Items() {
                     </tbody>
                   </table>
                 </div>
-                <p className="text-[11px] text-stone-500 mt-2">
+                <p className="text-[12px] text-stone-500 mt-2">
                   Rows use catalog name search per warehouse, then match this
                   product by ID. Warehouses with no lines show 0. Highlighted rows
                   have stock in that warehouse.

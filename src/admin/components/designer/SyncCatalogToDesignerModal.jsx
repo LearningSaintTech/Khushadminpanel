@@ -173,7 +173,7 @@ export default function SyncCatalogToDesignerModal({
             <h2 id="sync-catalog-designer-title" className="text-base font-bold text-stone-900">
               Sync catalog → designer
             </h2>
-            <p className="mt-0.5 text-[11px] text-stone-500">
+            <p className="mt-0.5 text-[12px] text-stone-500">
               Main inventory items not yet linked on the designer panel. Import creates an approved,
               listed designer row linked to the catalog item.
             </p>
@@ -184,7 +184,7 @@ export default function SyncCatalogToDesignerModal({
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-canvas-muted/40 px-4 py-2.5 sm:px-5">
-          <label className="flex min-w-[180px] flex-1 flex-col gap-0.5 text-[10px] font-medium text-stone-600">
+          <label className="flex min-w-[180px] flex-1 flex-col gap-0.5 text-[12px] font-medium text-stone-600">
             Assign to designer
             <select
               className={inputClass}
@@ -233,14 +233,14 @@ export default function SyncCatalogToDesignerModal({
         </div>
 
         {error ? (
-          <div className="shrink-0 whitespace-pre-wrap border-b border-red-200 bg-red-50 px-4 py-2 text-[11px] text-red-800 sm:px-5">
+          <div className="shrink-0 whitespace-pre-wrap border-b border-red-200 bg-red-50 px-4 py-2 text-[12px] text-red-800 sm:px-5">
             {error}
           </div>
         ) : null}
 
         <div className="min-h-0 flex-1 overflow-auto">
-          <table className="min-w-[640px] w-full text-[11px]">
-            <thead className="sticky top-0 z-10 bg-stone-100 text-left text-[10px] font-semibold uppercase tracking-wide text-stone-600">
+          <table className="min-w-[640px] w-full text-[12px]">
+            <thead className="sticky top-0 z-10 bg-stone-100 text-left text-[12px] font-semibold uppercase tracking-wide text-stone-600">
               <tr>
                 <th className="w-10 px-2 py-2">
                   <input
@@ -303,7 +303,7 @@ export default function SyncCatalogToDesignerModal({
                           </span>
                         </div>
                       </td>
-                      <td className="px-2 py-2 align-top font-mono text-[10px] text-stone-700">
+                      <td className="px-2 py-2 align-top font-mono text-[12px] text-stone-700">
                         {row.productId || "—"}
                       </td>
                       <td className="px-2 py-2 align-top tabular-nums text-stone-600">
@@ -311,12 +311,12 @@ export default function SyncCatalogToDesignerModal({
                       </td>
                       <td className="px-2 py-2 align-top">
                         {row.importReady ? (
-                          <span className="inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-medium text-emerald-800">
+                          <span className="inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-[12px] font-medium text-emerald-800">
                             Yes
                           </span>
                         ) : (
                           <span
-                            className="inline-flex max-w-[10rem] rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-900"
+                            className="inline-flex max-w-[10rem] rounded-full bg-amber-100 px-2 py-0.5 text-[12px] font-medium text-amber-900"
                             title={(row.importIssues || []).join(" · ")}
                           >
                             Needs data
@@ -342,7 +342,7 @@ export default function SyncCatalogToDesignerModal({
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3 sm:px-5">
-          <p className="text-[11px] text-stone-500">
+          <p className="text-[12px] text-stone-500">
             {total === 0 ? "0 items" : `Page ${page} of ${totalPages} · ${total} unlinked`}
           </p>
           <div className="flex flex-wrap items-center gap-2">

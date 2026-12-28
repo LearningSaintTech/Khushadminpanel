@@ -8,6 +8,8 @@ import {
   inputClass,
   btnOutline,
 } from "./notificationsShared";
+import { ListWithPanel, RecordPanel } from "../../ui/RecordPanel";
+import { rowPanelProps } from "../../ui/rowPanel";
 
 const DEFAULT_LIMIT = 20;
 const LIMIT_OPTIONS = [10, 20, 50, 100];
@@ -45,6 +47,9 @@ export default function AdminNotificationHistoryPage() {
   const isSentView = location.pathname.endsWith("/sent");
 
   const [list, setList] = useState([]);
+  /** Message shown beside the list. */
+  const [panelId, setPanelId] = useState(null);
+  const panelRow = list.find((row) => row._id === panelId);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(DEFAULT_LIMIT);
@@ -107,7 +112,7 @@ export default function AdminNotificationHistoryPage() {
   return (
     <div className="text-stone-900">
       <form
-        className="mb-2 flex flex-nowrap items-center gap-2 overflow-x-auto rounded-xl border border-border bg-white p-1.5 shadow-sm [-webkit-overflow-scrolling:touch]"
+        className="list-bar flex flex-nowrap items-center gap-2 overflow-x-auto [-webkit-overflow-scrolling:touch]"
         onSubmit={(e) => {
           e.preventDefault();
           applyFilters();
@@ -118,7 +123,7 @@ export default function AdminNotificationHistoryPage() {
           <h1 className="whitespace-nowrap text-base font-bold tracking-tight text-stone-900 sm:text-lg">
             {isSentView ? "All sent notifications" : "Notification history"}
           </h1>
-          <p className="whitespace-nowrap text-[10px] text-stone-500">
+          <p className="whitespace-nowrap text-[12px] text-stone-500">
             Delivery log across channels
           </p>
         </div>
@@ -164,25 +169,9 @@ export default function AdminNotificationHistoryPage() {
           title="To date"
           aria-label="To date"
         />
-        <select
-          value={limit}
-          onChange={(e) => {
-            setLimit(parseInt(e.target.value, 10) || DEFAULT_LIMIT);
-            setPage(1);
-          }}
-          className={`${inputClass} w-[108px] shrink-0`}
-          title="Items per page"
-          aria-label="Items per page"
-        >
-          {LIMIT_OPTIONS.map((n) => (
-            <option key={n} value={n}>
-              {n} / page
-            </option>
-          ))}
-        </select>
         <button
           type="submit"
-          className="inline-flex shrink-0 items-center justify-center rounded-full bg-brand-600 px-3 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-brand-700"
+          className="inline-flex shrink-0 items-center justify-center rounded-lg bg-brand-600 px-3 py-1.5 text-[12px] font-semibold text-white transition-colors hover:bg-brand-700"
         >
           Apply
         </button>
@@ -190,9 +179,33 @@ export default function AdminNotificationHistoryPage() {
 
       {error ? <Alert>{error}</Alert> : null}
 
+      <ListWithPanel
+        panel={
+          panelRow ? (
+            <RecordPanel
+              title={panelRow.templateKey || "Message"}
+              subtitle={formatDate(panelRow.createdAt)}
+              onClose={() => setPanelId(null)}
+              sections={[
+                {
+                  title: "Message",
+                  rows: [
+                    ["Channel", panelRow.channel],
+                    ["Recipient", panelRow.recipient],
+                    ["Template", panelRow.templateKey],
+                    ["Result", panelRow.success ? "Success" : "Failed"],
+                    ["Date", formatDate(panelRow.createdAt)],
+                  ],
+                },
+                { title: "Error", text: panelRow.error },
+              ]}
+            />
+          ) : null
+        }
+      >
       <div className={tableScrollShell}>
-        <table className="w-full min-w-[860px] text-left text-[11px]">
-          <thead className="sticky top-0 z-10 border-b border-border bg-canvas-muted/90 text-[10px] font-semibold uppercase tracking-wide text-stone-500 shadow-[0_1px_0_0_var(--color-border)]">
+        <table className="w-full text-left text-[12px]">
+          <thead className="sticky top-0 z-10 border-b border-border bg-canvas-muted/90 text-[12px] font-semibold uppercase tracking-wide text-stone-500 shadow-[0_1px_0_0_var(--color-border)]">
             <tr>
               <th className="w-10 px-2 py-2 text-center">#</th>
               <th className="px-2 py-2">Channel</th>
@@ -221,8 +234,15 @@ export default function AdminNotificationHistoryPage() {
               </tr>
             ) : (
               list.map((row, i) => (
-                <tr key={row._id} className="hover:bg-canvas-muted/50">
-                  <td className="px-2 py-2 text-center text-[10px] text-stone-400">
+                <tr
+                  key={row._id}
+                  {...rowPanelProps({
+                    open: panelId === row._id,
+                    onToggle: () => setPanelId((id) => (id === row._id ? null : row._id)),
+                    label: `Show message to ${row.recipient || "customer"}`,
+                  })}
+                >
+                  <td className="px-2 py-2 text-center text-[12px] text-stone-400">
                     {(page - 1) * limit + i + 1}
                   </td>
                   <td className="px-2 py-2 font-medium capitalize text-stone-800">{row.channel}</td>
@@ -230,7 +250,7 @@ export default function AdminNotificationHistoryPage() {
                   <td className="px-2 py-2 text-stone-600">{row.templateKey ?? "—"}</td>
                   <td className="px-2 py-2">
                     <span
-                      className={`inline-block rounded px-2 py-0.5 text-[10px] font-semibold ${
+                      className={`inline-block rounded px-2 py-0.5 text-[12px] font-semibold ${
                         row.success
                           ? "bg-success-bg text-success"
                           : "bg-danger-bg text-danger"
@@ -254,9 +274,10 @@ export default function AdminNotificationHistoryPage() {
           </tbody>
         </table>
       </div>
+      </ListWithPanel>
 
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[11px] text-stone-500">
+      <div className="list-foot flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[12px] text-stone-500">
           {loading ? (
             "Loading…"
           ) : total === 0 ? (
@@ -271,7 +292,23 @@ export default function AdminNotificationHistoryPage() {
             </>
           )}
         </p>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
+        <select
+          value={limit}
+          onChange={(e) => {
+            setLimit(parseInt(e.target.value, 10) || DEFAULT_LIMIT);
+            setPage(1);
+          }}
+          className={`${inputClass} w-[108px] shrink-0`}
+          title="Items per page"
+          aria-label="Items per page"
+        >
+          {LIMIT_OPTIONS.map((n) => (
+            <option key={n} value={n}>
+              {n} / page
+            </option>
+          ))}
+        </select>
           <button
             type="button"
             onClick={() => goToPage(page - 1)}

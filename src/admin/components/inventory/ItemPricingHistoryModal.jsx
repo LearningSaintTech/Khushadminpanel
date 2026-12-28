@@ -83,7 +83,7 @@ function PriceChange({ before, after, emptyLabel = "—" }) {
     return <span className="tabular-nums font-medium text-stone-800">{money(after)}</span>;
   }
   return (
-    <span className="tabular-nums text-[11px] leading-snug">
+    <span className="tabular-nums text-[12px] leading-snug">
       <span className="text-stone-500">{money(before)}</span>
       <span className="mx-1 text-stone-400">→</span>
       <span className="font-medium text-stone-900">{money(after)}</span>
@@ -96,7 +96,7 @@ function AuditCard({ title, icon: Icon, children, className = "" }) {
     <div
       className={`rounded-lg border border-stone-200 bg-stone-50/60 p-3 ${className}`}
     >
-      <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-stone-500 mb-2">
+      <div className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-stone-500 mb-2">
         {Icon ? <Icon className="h-3.5 w-3.5 shrink-0" /> : null}
         {title}
       </div>
@@ -109,7 +109,7 @@ function PricingAuditPanel({ audit, auditError, auditLoading }) {
   if (auditLoading) {
     return (
       <div className="flex items-center gap-2 py-4 text-stone-500 text-sm border-b border-stone-100 mb-3">
-        <Loader2 className="h-4 w-4 animate-spin text-indigo-500" />
+        <Loader2 className="h-4 w-4 animate-spin text-brand-500" />
         Loading pricing audit…
       </div>
     );
@@ -137,7 +137,7 @@ function PricingAuditPanel({ audit, auditError, auditLoading }) {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
         <AuditCard title="Current price">
-          <div className="space-y-1 text-[11px] text-stone-700">
+          <div className="space-y-1 text-[12px] text-stone-700">
             <div className="flex justify-between gap-2">
               <span className="text-stone-500">MRP</span>
               <span className="font-semibold tabular-nums">{money(pricing.price)}</span>
@@ -158,7 +158,7 @@ function PricingAuditPanel({ audit, auditError, auditLoading }) {
         </AuditCard>
 
         <AuditCard title="History" icon={History}>
-          <div className="space-y-1 text-[11px] text-stone-700">
+          <div className="space-y-1 text-[12px] text-stone-700">
             <div className="flex justify-between gap-2">
               <span className="text-stone-500">Total changes</span>
               <span className="font-semibold tabular-nums">{history.total ?? 0}</span>
@@ -170,7 +170,7 @@ function PricingAuditPanel({ audit, auditError, auditLoading }) {
                 : "No records yet"}
             </div>
             {history.lastChange?.source ? (
-              <div className="text-[10px] text-indigo-700">
+              <div className="text-[12px] text-brand-700">
                 {SOURCE_LABELS[history.lastChange.source] || history.lastChange.source}
               </div>
             ) : null}
@@ -179,17 +179,17 @@ function PricingAuditPanel({ audit, auditError, auditLoading }) {
 
         <AuditCard title="Linked sections" icon={Layers} className="sm:col-span-1 lg:col-span-1">
           {sections.length === 0 ? (
-            <p className="text-[11px] text-stone-500">Not in any homepage section</p>
+            <p className="text-[12px] text-stone-500">Not in any homepage section</p>
           ) : (
             <ul className="space-y-1.5 max-h-28 overflow-y-auto pr-1">
               {sections.map((section) => (
-                <li key={section._id} className="text-[11px] leading-snug">
+                <li key={section._id} className="text-[12px] leading-snug">
                   <div className="flex items-start justify-between gap-2">
                     <span className="font-medium text-stone-800 line-clamp-2">
                       {section.title}
                     </span>
                     <span
-                      className={`shrink-0 rounded px-1 py-0.5 text-[9px] font-medium ${
+                      className={`shrink-0 rounded px-1 py-0.5 text-[12px] font-medium ${
                         section.isActive
                           ? "bg-emerald-50 text-emerald-700"
                           : "bg-stone-100 text-stone-500"
@@ -198,11 +198,11 @@ function PricingAuditPanel({ audit, auditError, auditLoading }) {
                       {section.isActive ? "Active" : "Off"}
                     </span>
                   </div>
-                  <div className="text-[10px] text-stone-500 mt-0.5">
+                  <div className="text-[12px] text-stone-500 mt-0.5">
                     {section.matchReasons?.join(" · ")}
                   </div>
                   {section.pricingActive ? (
-                    <div className="text-[10px] text-amber-800 mt-0.5">
+                    <div className="text-[12px] text-amber-800 mt-0.5">
                       Pricing live
                       {section.globalDiscount ? ` · ${section.globalDiscount}` : ""}
                       {section.productDiscount ? ` · ${section.productDiscount}` : ""}
@@ -216,11 +216,11 @@ function PricingAuditPanel({ audit, auditError, auditLoading }) {
 
         <AuditCard title="Designer link" icon={Palette}>
           {!designer ? (
-            <p className="text-[11px] text-stone-500">No designer inventory linked</p>
+            <p className="text-[12px] text-stone-500">No designer inventory linked</p>
           ) : (
-            <div className="space-y-1 text-[11px] text-stone-700">
+            <div className="space-y-1 text-[12px] text-stone-700">
               <div className="font-medium text-stone-900">{designer.styleName || "—"}</div>
-              <div className="font-mono text-[10px] text-stone-500">
+              <div className="font-mono text-[12px] text-stone-500">
                 {designer.styleNumber || "—"}
               </div>
               <div className="flex justify-between gap-2">
@@ -232,7 +232,7 @@ function PricingAuditPanel({ audit, auditError, auditLoading }) {
                 <span className="tabular-nums">{money(designer.discountPrice)}</span>
               </div>
               {designer.catalogUpdateStatus === "pending" ? (
-                <div className="text-[10px] font-medium text-violet-700">
+                <div className="text-[12px] font-medium text-violet-700">
                   Pending catalog sync
                 </div>
               ) : null}
@@ -242,14 +242,14 @@ function PricingAuditPanel({ audit, auditError, auditLoading }) {
       </div>
 
       <div className="rounded-lg border border-stone-200 bg-white p-3">
-        <p className="text-[10px] font-semibold uppercase tracking-wide text-stone-500 mb-2">
+        <p className="text-[12px] font-semibold uppercase tracking-wide text-stone-500 mb-2">
           Flows that can change this item&apos;s price
         </p>
         <ul className="grid grid-cols-1 md:grid-cols-2 gap-1.5">
           {flows.map((flow) => (
             <li
               key={flow.key}
-              className="flex items-start gap-2 rounded-md border border-stone-100 px-2 py-1.5 text-[11px]"
+              className="flex items-start gap-2 rounded-md border border-stone-100 px-2 py-1.5 text-[12px]"
             >
               {flow.logged ? (
                 flow.applies ? (
@@ -262,12 +262,12 @@ function PricingAuditPanel({ audit, auditError, auditLoading }) {
               )}
               <div className="min-w-0">
                 <div className="font-medium text-stone-800">{flow.label}</div>
-                <div className="text-[10px] text-stone-500">
+                <div className="text-[12px] text-stone-500">
                   {flow.logged ? "Logged in history" : "Not logged"}
                   {flow.applies ? " · Can affect this item" : " · Not active for this item"}
                 </div>
                 {flow.hint ? (
-                  <div className="text-[10px] text-indigo-700 mt-0.5">{flow.hint}</div>
+                  <div className="text-[12px] text-brand-700 mt-0.5">{flow.hint}</div>
                 ) : null}
               </div>
             </li>
@@ -357,7 +357,7 @@ export default function ItemPricingHistoryModal({
               id="pricing-history-title"
               className="text-lg font-semibold text-stone-900 flex items-center gap-2"
             >
-              <History className="h-5 w-5 text-indigo-600 shrink-0" />
+              <History className="h-5 w-5 text-brand-600 shrink-0" />
               Pricing audit &amp; history
             </h2>
             <p className="text-sm text-stone-700 mt-0.5 truncate">{itemName || "Item"}</p>
@@ -390,7 +390,7 @@ export default function ItemPricingHistoryModal({
             </div>
           ) : loading ? (
             <div className="flex items-center justify-center gap-2 py-8 text-stone-500 text-sm">
-              <Loader2 className="h-5 w-5 animate-spin text-indigo-500" />
+              <Loader2 className="h-5 w-5 animate-spin text-brand-500" />
               Loading history…
             </div>
           ) : rows.length === 0 ? (
@@ -402,22 +402,22 @@ export default function ItemPricingHistoryModal({
               <table className="w-full text-left border-collapse min-w-[640px]">
                 <thead>
                   <tr className="border-b border-stone-200">
-                    <th className="py-2 pr-3 text-[10px] font-semibold uppercase tracking-wide text-stone-500 whitespace-nowrap">
+                    <th className="py-2 pr-3 text-[12px] font-semibold uppercase tracking-wide text-stone-500 whitespace-nowrap">
                       Date & time
                     </th>
-                    <th className="py-2 pr-3 text-[10px] font-semibold uppercase tracking-wide text-stone-500">
+                    <th className="py-2 pr-3 text-[12px] font-semibold uppercase tracking-wide text-stone-500">
                       Source
                     </th>
-                    <th className="py-2 pr-3 text-[10px] font-semibold uppercase tracking-wide text-stone-500 text-right">
+                    <th className="py-2 pr-3 text-[12px] font-semibold uppercase tracking-wide text-stone-500 text-right">
                       MRP
                     </th>
-                    <th className="py-2 pr-3 text-[10px] font-semibold uppercase tracking-wide text-stone-500 text-right">
+                    <th className="py-2 pr-3 text-[12px] font-semibold uppercase tracking-wide text-stone-500 text-right">
                       Sale price
                     </th>
-                    <th className="py-2 pr-3 text-[10px] font-semibold uppercase tracking-wide text-stone-500 text-right">
+                    <th className="py-2 pr-3 text-[12px] font-semibold uppercase tracking-wide text-stone-500 text-right">
                       Discount %
                     </th>
-                    <th className="py-2 text-[10px] font-semibold uppercase tracking-wide text-stone-500">
+                    <th className="py-2 text-[12px] font-semibold uppercase tracking-wide text-stone-500">
                       By
                     </th>
                   </tr>
@@ -446,13 +446,13 @@ export default function ItemPricingHistoryModal({
                         key={row._id}
                         className="border-b border-stone-100 last:border-0 hover:bg-stone-50/80"
                       >
-                        <td className="py-2.5 pr-3 text-[11px] text-stone-600 whitespace-nowrap align-top">
+                        <td className="py-2.5 pr-3 text-[12px] text-stone-600 whitespace-nowrap align-top">
                           {formatDateTime(row.createdAt)}
                         </td>
-                        <td className="py-2.5 pr-3 text-[11px] text-stone-700 align-top max-w-[160px]">
+                        <td className="py-2.5 pr-3 text-[12px] text-stone-700 align-top max-w-[160px]">
                           <span className="font-medium">{formatSource(row)}</span>
                           {isDesigner ? (
-                            <span className="mt-0.5 block text-[10px] text-violet-700">
+                            <span className="mt-0.5 block text-[12px] text-violet-700">
                               Designer inventory
                             </span>
                           ) : null}
@@ -463,7 +463,7 @@ export default function ItemPricingHistoryModal({
                         <td className="py-2.5 pr-3 text-right align-top">
                           <PriceChange before={saleBefore} after={saleAfter} />
                         </td>
-                        <td className="py-2.5 pr-3 text-right align-top text-[11px] tabular-nums text-stone-700">
+                        <td className="py-2.5 pr-3 text-right align-top text-[12px] tabular-nums text-stone-700">
                           {!isDesigner && (pctBefore != null || pctAfter != null) ? (
                             pctBefore != null && pctBefore !== pctAfter ? (
                               <span>
@@ -476,7 +476,7 @@ export default function ItemPricingHistoryModal({
                             <span className="text-stone-400">—</span>
                           )}
                         </td>
-                        <td className="py-2.5 text-[11px] text-stone-600 align-top">
+                        <td className="py-2.5 text-[12px] text-stone-600 align-top">
                           {formatActor(row)}
                         </td>
                       </tr>

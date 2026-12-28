@@ -7,7 +7,8 @@ import {
   getSingleDelivery,
 } from "../../apis/Deliveryapi";
 import { getPincodes } from "../../apis/Pincodeapi";
-import { Search, Loader2, Trash2, X, Save } from "lucide-react";
+import { Search, Loader2, Trash2, Save } from "lucide-react";
+import { Crumbs } from "../../ui/Crumbs";
 
 const PINCODE_PAGE_SIZE = 10;
 
@@ -21,9 +22,9 @@ const cleanApiErrorMessage = (err, fallback = "Failed to delete") => {
 };
 
 const DELIVERY_TYPE_OPTIONS = [
-  { value: "NORMAL", label: "NORMAL" },
-  { value: "ONE_DAY", label: "ONE_DAY" },
-  { value: "90_MIN", label: "90_MIN" },
+  { value: "NORMAL", label: "Normal" },
+  { value: "ONE_DAY", label: "One day" },
+  { value: "90_MIN", label: "90 minutes" },
 ];
 
 const defaultFormData = {
@@ -39,16 +40,16 @@ const defaultFormData = {
 };
 
 const fieldClass =
-  "w-full rounded-lg border border-border bg-white px-2.5 py-1.5 text-[11px] text-stone-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:cursor-not-allowed disabled:bg-canvas-muted disabled:text-stone-500";
-const labelClass = "mb-1 block text-[10px] font-semibold uppercase tracking-wide text-stone-500";
+  "w-full rounded-lg border border-border bg-white px-2.5 py-1.5 text-[12px] text-stone-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:cursor-not-allowed disabled:bg-canvas-muted disabled:text-stone-500";
+const labelClass = "mb-1 block text-[12px] font-semibold uppercase tracking-wide text-stone-500";
 const fieldErrorClass = "border-danger focus:border-danger focus:ring-danger/20";
 
 function FormSection({ title, hint, children }) {
   return (
     <section className="rounded-xl border border-border bg-white p-3 shadow-sm">
-      <div className="mb-2.5 border-b border-border pb-2">
+      <div className="box-head">
         <h2 className="text-xs font-semibold text-stone-900">{title}</h2>
-        {hint ? <p className="mt-0.5 text-[10px] text-stone-500">{hint}</p> : null}
+        {hint ? <p className="mt-0.5 text-[12px] text-stone-500">{hint}</p> : null}
       </div>
       <div className="space-y-2.5">{children}</div>
     </section>
@@ -62,9 +63,9 @@ function Field({ label, required, hint, error, children }) {
         {label}
         {required ? <span className="text-danger"> *</span> : null}
       </label>
-      {hint ? <p className="mb-1 text-[10px] text-stone-400">{hint}</p> : null}
+      {hint ? <p className="mb-1 text-[12px] text-stone-400">{hint}</p> : null}
       {children}
-      {error ? <p className="mt-1 text-[10px] text-danger">{error}</p> : null}
+      {error ? <p className="mt-1 text-[12px] text-danger">{error}</p> : null}
     </div>
   );
 }
@@ -176,7 +177,7 @@ export default function Deliveryform({ editId = null, onSuccess, onCancel }) {
     const dt = formData.deliveryType?.trim() || "";
     if (!dt) errors.deliveryType = "Delivery type is required";
     else if (!DELIVERY_TYPE_OPTIONS.some((o) => o.value === dt))
-      errors.deliveryType = "Select NORMAL, ONE_DAY, or 90_MIN";
+      errors.deliveryType = "Choose a delivery type";
     if (!formData.min || Number(formData.min) <= 0) errors.min = "Min duration must be > 0";
     if (!formData.max || Number(formData.max) <= 0) errors.max = "Max duration must be > 0";
     if (Number(formData.min) > Number(formData.max)) errors.max = "Max must be ≥ Min";
@@ -288,7 +289,7 @@ export default function Deliveryform({ editId = null, onSuccess, onCancel }) {
 
   if (loading && editId) {
     return (
-      <div className="flex items-center justify-center gap-2 py-12 text-[11px] text-stone-500">
+      <div className="flex items-center justify-center gap-2 py-12 text-[12px] text-stone-500">
         <Loader2 className="h-4 w-4 animate-spin text-brand-600" />
         Loading delivery…
       </div>
@@ -296,28 +297,14 @@ export default function Deliveryform({ editId = null, onSuccess, onCancel }) {
   }
 
   return (
-    <div ref={formRef} className="mx-auto max-w-4xl">
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <h2 className="text-sm font-bold text-stone-900">
-          {editId ? "Edit delivery option" : "New delivery option"}
-        </h2>
-        {onCancel ? (
-          <button
-            type="button"
-            onClick={onCancel}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-border text-stone-500 hover:bg-canvas-muted"
-            aria-label="Close form"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        ) : null}
-      </div>
+    <div ref={formRef}>
+      <Crumbs title={editId ? "Edit delivery option" : "New delivery option"} onBack={onCancel} />
 
       <form onSubmit={handleSubmit} className="space-y-3">
         {apiErrors.length > 0 ? (
           <div className="rounded-xl border border-danger/30 bg-danger-bg px-3 py-2">
-            <p className="text-[11px] font-medium text-danger">Please fix the following:</p>
-            <ul className="mt-1 list-inside list-disc text-[11px] text-danger">
+            <p className="text-[12px] font-medium text-danger">Please fix the following:</p>
+            <ul className="mt-1 list-inside list-disc text-[12px] text-danger">
               {apiErrors.map((msg, i) => (
                 <li key={i}>{msg}</li>
               ))}
@@ -325,7 +312,7 @@ export default function Deliveryform({ editId = null, onSuccess, onCancel }) {
           </div>
         ) : null}
 
-        <FormSection title="Delivery type" hint="NORMAL, ONE_DAY, or 90_MIN.">
+        <FormSection title="Delivery type">
           <Field label="Type" required error={formErrors.deliveryType}>
             <select
               value={formData.deliveryType}
@@ -351,7 +338,7 @@ export default function Deliveryform({ editId = null, onSuccess, onCancel }) {
           }
         >
           {editId ? (
-            <label className="inline-flex items-center gap-2 text-[11px] font-medium text-stone-700">
+            <label className="inline-flex items-center gap-2 text-[12px] font-medium text-stone-700">
               <input
                 type="checkbox"
                 checked={editPincodes}
@@ -379,7 +366,7 @@ export default function Deliveryform({ editId = null, onSuccess, onCancel }) {
                 type="button"
                 disabled={pincodesDisabled}
                 onClick={handlePincodeSearch}
-                className="shrink-0 rounded-lg bg-brand-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
+                className="shrink-0 rounded-lg bg-brand-600 px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
               >
                 Search
               </button>
@@ -387,12 +374,12 @@ export default function Deliveryform({ editId = null, onSuccess, onCancel }) {
 
             <div className="mt-2 max-h-40 overflow-y-auto rounded-lg border border-border bg-canvas-muted/50 p-2">
               {pincodesLoading ? (
-                <p className="py-2 text-[11px] text-stone-500">Loading…</p>
+                <p className="py-2 text-[12px] text-stone-500">Loading…</p>
               ) : pincodes.length === 0 ? (
-                <p className="py-2 text-[11px] text-stone-500">No pincodes found.</p>
+                <p className="py-2 text-[12px] text-stone-500">No pincodes found.</p>
               ) : (
                 <>
-                  <label className="flex cursor-pointer items-center gap-2 py-1 text-[11px] font-medium text-stone-700">
+                  <label className="flex cursor-pointer items-center gap-2 py-1 text-[12px] font-medium text-stone-700">
                     <input
                       type="checkbox"
                       disabled={pincodesDisabled}
@@ -409,7 +396,7 @@ export default function Deliveryform({ editId = null, onSuccess, onCancel }) {
                     {pincodes.map((p) => (
                       <label
                         key={p._id}
-                        className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-[11px] hover:bg-white"
+                        className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-[12px] hover:bg-white"
                       >
                         <input
                           type="checkbox"
@@ -426,7 +413,7 @@ export default function Deliveryform({ editId = null, onSuccess, onCancel }) {
               )}
             </div>
 
-            <div className="mt-2 flex items-center justify-between text-[10px] text-stone-500">
+            <div className="mt-2 flex items-center justify-between text-[12px] text-stone-500">
               <span>
                 Page {pincodePage} / {pincodeTotalPages} · {selectedPincodes.length} selected
               </span>
@@ -452,7 +439,7 @@ export default function Deliveryform({ editId = null, onSuccess, onCancel }) {
               </div>
             </div>
             {formErrors.pincodes ? (
-              <p className="text-[10px] text-danger">{formErrors.pincodes}</p>
+              <p className="text-[12px] text-danger">{formErrors.pincodes}</p>
             ) : null}
           </div>
         </FormSection>
@@ -536,7 +523,7 @@ export default function Deliveryform({ editId = null, onSuccess, onCancel }) {
           </div>
         </FormSection>
 
-        <label className="inline-flex items-center gap-2 rounded-lg border border-border bg-white px-3 py-2 text-[11px] font-medium text-stone-700">
+        <label className="inline-flex items-center gap-2 rounded-lg border border-border bg-white px-3 py-2 text-[12px] font-medium text-stone-700">
           <input
             type="checkbox"
             id="isActive"
@@ -547,14 +534,14 @@ export default function Deliveryform({ editId = null, onSuccess, onCancel }) {
           Active
         </label>
 
-        <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-white/95 px-3 py-2.5 shadow-sm backdrop-blur-sm">
+        <div className="form-foot flex flex-wrap items-center justify-between gap-2">
           <div>
             {editId ? (
               <button
                 type="button"
                 onClick={handleDelete}
                 disabled={saving}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-danger/30 bg-danger-bg px-3 py-1.5 text-[11px] font-semibold text-danger hover:bg-danger/10 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-danger/30 bg-danger-bg px-3 py-1.5 text-[12px] font-semibold text-danger hover:bg-danger/10 disabled:opacity-50"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 Delete
@@ -566,7 +553,7 @@ export default function Deliveryform({ editId = null, onSuccess, onCancel }) {
               <button
                 type="button"
                 onClick={onCancel}
-                className="rounded-lg border border-border px-4 py-1.5 text-[11px] font-semibold text-stone-700 hover:bg-canvas-muted"
+                className="rounded-lg border border-border px-4 py-1.5 text-[12px] font-semibold text-stone-700 hover:bg-canvas-muted"
               >
                 Cancel
               </button>
@@ -574,7 +561,7 @@ export default function Deliveryform({ editId = null, onSuccess, onCancel }) {
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-1.5 text-[11px] font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-1.5 text-[12px] font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {saving ? (
                 <>

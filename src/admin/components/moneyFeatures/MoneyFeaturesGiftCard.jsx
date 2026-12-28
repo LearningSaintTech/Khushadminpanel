@@ -16,19 +16,16 @@ const GIFT_FLOW = [
     n: 1,
     title: "Admin creates code",
     body: "Create a coupon (code, % or flat off, dates, min cart). Stored in Coupons collection.",
-    apis: ["POST /api/coupons/create", "Admin panel below"],
   },
   {
     n: 2,
     title: "Customer sees & copies",
     body: "Logged-in user opens My Coupons, reveals code, uses at checkout.",
-    apis: ["GET /api/coupons/availableCoupons"],
   },
   {
     n: 3,
     title: "Checkout discount",
     body: "Code validated and applied to order total — discount on order, not wallet balance.",
-    apis: ["GET /api/coupons/validate/:code", "Cart pricing with couponCode"],
   },
 ];
 
@@ -61,7 +58,7 @@ const MoneyFeaturesGiftCard = () => {
 
   return (
     <div className="text-stone-900">
-      <p className="mb-2 text-[11px] text-stone-500">
+      <p className="mb-2 text-[12px] text-stone-500">
         <Link to={ap("money-features")} className="font-medium text-brand-600 hover:underline">
           ← Money features
         </Link>
@@ -76,7 +73,7 @@ const MoneyFeaturesGiftCard = () => {
         accentClass="text-amber-600"
       />
 
-      <div className="mb-2 rounded-xl border border-amber-200 bg-amber-50/60 p-2.5 text-[11px] text-amber-950">
+      <div className="mb-2 rounded-xl border border-amber-200 bg-amber-50/60 p-2.5 text-[12px] text-amber-950">
         <strong className="text-amber-900">Note:</strong> Cash balance is under{" "}
         <Link to={ap("money-features/cash-wallet")} className="font-medium underline">
           Cash wallet
@@ -96,7 +93,7 @@ const MoneyFeaturesGiftCard = () => {
 
       {summary ? (
         <div className="mb-2 rounded-xl border border-border bg-white p-3 shadow-sm">
-          <h2 className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-stone-500">
+          <h2 className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-stone-500">
             Customer redemptions (all codes)
           </h2>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
@@ -121,7 +118,7 @@ const MoneyFeaturesGiftCard = () => {
                   accent ? "border-amber-200 bg-amber-50/50" : "border-border bg-canvas-muted/30"
                 }`}
               >
-                <p className="text-[10px] text-stone-500">{label}</p>
+                <p className="text-[12px] text-stone-500">{label}</p>
                 <p
                   className={`text-sm font-bold ${
                     success ? "text-success" : "text-stone-900"
@@ -135,19 +132,19 @@ const MoneyFeaturesGiftCard = () => {
 
           {analytics?.mostUsedCoupons?.length > 0 ? (
             <div className={`mt-2 ${tableScrollShell} max-h-[40vh]`}>
-              <table className="w-full min-w-[520px] border-collapse text-left text-[11px]">
+              <table className="w-full min-w-[520px] border-collapse text-left text-[12px]">
                 <thead className="sticky top-0 z-10 bg-canvas-muted/95 shadow-[0_1px_0_0_var(--color-border)]">
                   <tr>
-                    <th className="px-2 py-2 text-[10px] font-semibold uppercase text-stone-500">
+                    <th className="px-2 py-2 text-[12px] font-semibold uppercase text-stone-500">
                       Code
                     </th>
-                    <th className="px-2 py-2 text-[10px] font-semibold uppercase text-stone-500">
+                    <th className="px-2 py-2 text-[12px] font-semibold uppercase text-stone-500">
                       Discount
                     </th>
-                    <th className="px-2 py-2 text-[10px] font-semibold uppercase text-stone-500">
+                    <th className="px-2 py-2 text-[12px] font-semibold uppercase text-stone-500">
                       Uses
                     </th>
-                    <th className="px-2 py-2 text-[10px] font-semibold uppercase text-stone-500">
+                    <th className="px-2 py-2 text-[12px] font-semibold uppercase text-stone-500">
                       Users
                     </th>
                   </tr>
@@ -173,15 +170,15 @@ const MoneyFeaturesGiftCard = () => {
 
           <p className="mt-2">
             <Link
-              to={ap("analytics/events")}
-              className="inline-flex items-center gap-1 text-[11px] font-medium text-brand-600 hover:underline"
+              to={ap("analytics/marketing")}
+              className="inline-flex items-center gap-1 text-[12px] font-medium text-brand-600 hover:underline"
             >
               Full analytics <ExternalLink size={12} />
             </Link>
           </p>
         </div>
       ) : loading ? (
-        <div className="mb-2 flex items-center gap-2 py-6 text-[11px] text-stone-500">
+        <div className="mb-2 flex items-center gap-2 py-6 text-[12px] text-stone-500">
           <Loader2 className="h-4 w-4 animate-spin text-brand-600" />
           Loading analytics…
         </div>
@@ -189,7 +186,7 @@ const MoneyFeaturesGiftCard = () => {
 
       <div className="mb-2 rounded-xl border border-border bg-white p-3 shadow-sm">
         <h2 className="text-xs font-semibold text-stone-800">Purchase bonus rules</h2>
-        <p className="mt-0.5 text-[11px] text-stone-500">
+        <p className="mt-0.5 text-[12px] text-stone-500">
           Pay amount → receive higher gift card redeemable value (app & website).
         </p>
         <div className="mt-2">
@@ -199,7 +196,7 @@ const MoneyFeaturesGiftCard = () => {
 
       <div className="mb-2 rounded-xl border border-border bg-white p-3 shadow-sm">
         <h2 className="text-xs font-semibold text-stone-800">Create & manage coupon codes</h2>
-        <p className="mt-0.5 text-[11px] text-stone-500">
+        <p className="mt-0.5 text-[12px] text-stone-500">
           Active codes appear on customer My Coupons when in date range and cart qualifies.
         </p>
       </div>

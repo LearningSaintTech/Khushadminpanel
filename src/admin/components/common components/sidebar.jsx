@@ -1,807 +1,452 @@
-// Sidebar.jsx
-import { useState, useEffect, useRef, useCallback } from "react";
-import SidebarMainNav from "./sidebarMainNav";
-import SidebarTooltip from "./SidebarTooltip";
-import Khush from "../../../assets/images/khushh.svg";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { useNotification } from "../../../context/NotificationContext";
-import {
-  Bell,
-  History,
-  Archive,
-  ChevronDown,
-  ChevronRight,
-  ChevronUp,
-  Settings,
-  LogOut,
-  Menu,
-  UserPlus,
-  Package,
-  ShieldCheck,
-  Search,
-  X,
-  Gift,
-  Coins,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Moon,
-  Sun,
-} from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
-import { logoutUser } from "../../apis/Authapi";
+import { Bell, Pin, PinOff } from "lucide-react";
+import { useNotification } from "../../../context/NotificationContext";
+import { useModuleAccess } from "../../../context/ModuleAccessContext";
 import { logout } from "../../../redux/GlobalSlice";
 import { subadminApi } from "../../../subadmin/apis/subadminApi";
-import { useTheme } from "../../../context/ThemeContext";
-import { useModuleAccess } from "../../../context/ModuleAccessContext";
 import logger from "../../../utils/logger.js";
+import { logoutUser } from "../../apis/Authapi";
+import { cx } from "../../ui/cx";
+import { Icon } from "../../ui/icons";
+import { Avatar } from "../../ui/ui";
+import khushMark from "../../../assets/images/khush-mark.svg";
+import { searchMenu, tabName } from "./adminMenu";
+import { useFavourites } from "./useFavourites";
 
 const sidebarLog = logger.child("sidebar");
+const PIN_KEY = "khush.admin.sidebar.pinned";
+// Short waits, so brushing past the menu neither opens it nor snaps it shut.
+const OPEN_DELAY = 80;
+const CLOSE_DELAY = 200;
+const desktopQuery = typeof window !== "undefined" ? window.matchMedia("(min-width: 1024px)") : null;
 
-const Sidebar = ({
-  basePath = "/admin",
-  filterByModules = false,
-  collapsed = false,
-  onToggleCollapse,
-}) => {
-  const ap = (suffix) => {
-    const t = String(suffix || "").replace(/^\/+/, "");
-    return `${basePath}/${t}`.replace(/\/+/g, "/");
-  };
+function useIsDesktop() {
+  return useSyncExternalStore(
+    (notify) => {
+      desktopQuery?.addEventListener("change", notify);
+      return () => desktopQuery?.removeEventListener("change", notify);
+    },
+    () => Boolean(desktopQuery?.matches),
+    () => true,
+  );
+}
 
+/** Closes a popover on an outside click or Escape. */
+function useDismiss(open, close) {
+  const ref = useRef(null);
+  const closeRef = useRef(close);
+  useEffect(() => {
+    closeRef.current = close;
+  });
+  useEffect(() => {
+    if (!open) return undefined;
+    const onClick = (event) => {
+      if (!ref.current?.contains(event.target)) closeRef.current();
+    };
+    const onKey = (event) => {
+      if (event.key === "Escape") closeRef.current();
+    };
+    document.addEventListener("mousedown", onClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+  return ref;
+}
+
+export function KhushMark({ size = 24 }) {
+  return <img src={khushMark} alt="" width={size} height={size} className="shrink-0" />;
+}
+
+export function NotificationBell({ basePath, align = "left" }) {
+  const { unreadCount, dropdownList, markRead, markAllRead, refreshList } = useNotification();
+  const [open, setOpen] = useState(false);
+  const ref = useDismiss(open, () => setOpen(false));
+  const inbox = `${basePath}/notifications`;
+
+  return (
+    <div className="relative shrink-0" ref={ref}>
+      <button
+        type="button"
+        className="relative rounded-md p-1.5 text-muted transition hover:bg-sunken hover:text-ink"
+        aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
+        aria-expanded={open}
+        onClick={() => {
+          setOpen((value) => !value);
+          refreshList(1).catch(() => {});
+        }}
+      >
+        <Bell size={16} />
+        {unreadCount > 0 ? (
+          <span className="absolute -top-1 -right-1 min-w-4 rounded-full bg-danger-600 px-1 text-center text-[10px] leading-4 font-medium text-white">
+            {unreadCount > 99 ? "99+" : unreadCount}
+          </span>
+        ) : null}
+      </button>
+      {open ? (
+        <div className={cx("absolute top-full z-50 mt-1.5 w-72 animate-pop-in overflow-hidden rounded-lg border border-line bg-paper shadow-pop", align === "right" ? "right-0" : "left-0")}>
+          <div className="flex items-center justify-between border-b border-line px-3 py-2">
+            <span className="text-[13px] font-semibold text-ink">Notifications</span>
+            {unreadCount > 0 ? (
+              <button type="button" className="text-xs text-brand-700 hover:underline" onClick={() => { markAllRead(); setOpen(false); }}>
+                Mark all read
+              </button>
+            ) : null}
+          </div>
+          <div className="scrollbar-thin max-h-72 overflow-y-auto">
+            {dropdownList.length === 0 ? (
+              <p className="px-3 py-5 text-center text-xs text-muted">No notifications</p>
+            ) : dropdownList.map((item) => (
+              <Link
+                key={item._id}
+                to={inbox}
+                className={cx("block border-b border-line px-3 py-2 last:border-0 hover:bg-sunken", !item.read && "bg-brand-50/60")}
+                onClick={() => { markRead(item._id); setOpen(false); }}
+              >
+                <p className="truncate text-[13px] font-medium text-ink">{item.title}</p>
+                {item.body ? <p className="mt-0.5 truncate text-xs text-muted">{item.body}</p> : null}
+              </Link>
+            ))}
+          </div>
+          <Link to={inbox} className="block border-t border-line px-3 py-2 text-center text-xs font-medium text-brand-700 hover:bg-sunken" onClick={() => setOpen(false)}>
+            See all
+          </Link>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function UserMenu({ basePath, compact }) {
   const dispatch = useDispatch();
-  const [isInventoryOpen, setIsInventoryOpen] = useState(false);
-  const [isNotificationOpen, setIsNotificationOpen] = useState(false);
-  const [isTemplatesOpen, setIsTemplatesOpen] = useState(false);
-  const [isBellOpen, setIsBellOpen] = useState(false);
-  const [isOpen, setIsOpen] = useState(false);
-  const [isCouponOpen, setIsCouponOpen] = useState(false);
-  const [isAnalyticsOpen, setIsAnalyticsOpen] = useState(false);
-  const [isBlogOpen, setIsBlogOpen] = useState(false);
-  const [isPolicyOpen, setIsPolicyOpen] = useState(false);
-  const [isUsersOpen, setIsUsersOpen] = useState(false);
-  const [isMoneyFeaturesOpen, setIsMoneyFeaturesOpen] = useState(false);
-  const [isCommunityOpen, setIsCommunityOpen] = useState(false);
-  const [isEarningsOpen, setIsEarningsOpen] = useState(false);
-  const [isOrdersOpen, setIsOrdersOpen] = useState(false);
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
+  const navigate = useNavigate();
+  const user = useSelector((state) => state.global?.user);
+  const { rawRole, isFullAdmin } = useModuleAccess();
+  const [open, setOpen] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const ref = useDismiss(open, () => setOpen(false));
+  const isSubadminPanel = basePath === "/subadmin";
+  if (compact && open) setOpen(false);
+  const role = rawRole === "super_subadmin" ? "Super sub-admin" : isFullAdmin ? "Admin" : "Sub-admin";
+  const name = user?.name || role;
+
+  async function signOut() {
+    if (leaving) return;
+    setLeaving(true);
+    try {
+      if (isSubadminPanel) await subadminApi.logout();
+      else await logoutUser();
+    } catch (error) {
+      // The local session ends either way.
+      sidebarLog.warn("logout failed", { message: error?.message || String(error), status: error?.response?.status });
+    }
+    dispatch(logout());
+    navigate(isSubadminPanel ? "/subadmin/login" : "/admin");
+  }
+
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        type="button"
+        className="flex w-full items-center gap-2 rounded-md p-1.5 text-left transition hover:bg-sunken"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={`${name}, account menu`}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <Avatar name={name} size={26} />
+        <span className={cx("min-w-0 flex-1 transition-opacity", compact && "opacity-0")}>
+          <span className="block truncate text-xs leading-4 font-medium text-ink">{name}</span>
+          <span className="block truncate text-xs leading-4 text-muted">{role}</span>
+        </span>
+        <Icon name="chevronsUpDown" size={13} className={cx("text-subtle", compact && "hidden")} />
+      </button>
+      {open ? (
+        <div role="menu" className="absolute bottom-full left-0 z-50 mb-1.5 w-52 animate-pop-in rounded-lg border border-line bg-paper p-1 shadow-pop">
+          <Link role="menuitem" to={`${basePath}/profile`} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-ink hover:bg-sunken" onClick={() => setOpen(false)}>
+            <Icon name="user" size={14} className="text-subtle" />
+            Profile
+          </Link>
+          <button
+            type="button"
+            role="menuitem"
+            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-danger-700 hover:bg-danger-50 disabled:opacity-60"
+            onClick={signOut}
+            disabled={leaving}
+          >
+            <Icon name="logOut" size={14} />
+            {leaving ? "Signing out…" : "Sign out"}
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export default function Sidebar({ basePath = "/admin", menu, active, open, onOpenChange }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const bellRef = useRef(null);
-  const navScrollRef = useRef(null);
-  const [scrollHints, setScrollHints] = useState({ top: false, bottom: false });
-
-  const rawRole = useSelector((s) => s.global?.role);
-  const { canUse, isFullAdmin: isFullAdminFromContext } = useModuleAccess();
-  const isFullAdminUser =
-    isFullAdminFromContext || String(rawRole || "").toUpperCase() === "ADMIN";
-
-  const {
-    unreadCount,
-    dropdownList,
-    markRead,
-    markAllRead,
-    refreshUnreadCount,
-    refreshList,
-  } = useNotification();
-
-  const { toggleTheme, isDark } = useTheme();
-
-  const isActive = (path) => location.pathname === path || location.pathname.replace(/\/+/g, "/") === path;
-  const isNotificationSectionActive = () => location.pathname.startsWith(ap("notifications"));
-  const isUsersSectionActive = () =>
-    location.pathname.startsWith(ap("users")) ||
-    location.pathname.startsWith(ap("active-users"));
-  const isAnalyticsSectionActive = () =>
-    location.pathname.startsWith(ap("analytics")) ||
-    location.pathname.startsWith(ap("coupon-analytics"));
-  const isBlogSectionActive = () => location.pathname.startsWith(ap("blog"));
-  const isMoneyFeaturesSectionActive = () =>
-    location.pathname.includes("/money-features") ||
-    location.pathname.startsWith(ap("gift")) ||
-    location.pathname.startsWith(ap("referral")) ||
-    location.pathname.startsWith(ap("rewards"));
-
-  const isCommunitySectionActive = () =>
-    location.pathname.startsWith(ap("community"));
-
-  const isEarningsSectionActive = () =>
-    location.pathname.startsWith(ap("earnings"));
-
-  const isOrdersSectionActive = () =>
-    location.pathname.startsWith(ap("orders")) ||
-    location.pathname.startsWith(ap("exchange-orders")) ||
-    location.pathname.startsWith(ap("return-orders"));
-
-  const isReferralsActive = () =>
-    location.pathname.startsWith(ap("referral")) ||
-    location.pathname.includes("/money-features/refer-earn") ||
-    location.pathname.includes("/money-features/refer");
-
-  const isRewardsActive = () =>
-    location.pathname.startsWith(ap("rewards")) ||
-    location.pathname.includes("/money-features/points-wallet") ||
-    location.pathname.includes("/money-features/redeem-coins");
-
-  const showReferralsTab = isFullAdminUser || canUse(["referral"]);
-  const showRewardsTab =
-    isFullAdminUser ||
-    canUse(["reward-rules", "reward-wallet", "admin-wallet"]);
-
-  const showMoneyFeatures =
-    isFullAdminUser ||
-    canUse([
-      "coupons",
-      "referral",
-      "gift-card",
-      "admin-wallet",
-      "reward-wallet",
-      "reward-rules",
-    ]);
-
-  const showCommunity = isFullAdminUser || canUse(["community"]);
-  const showEarnings = isFullAdminUser || canUse(["earnings"]);
-
-  useEffect(() => {
-    if (isCommunitySectionActive()) setIsCommunityOpen(true);
-    if (isEarningsSectionActive()) setIsEarningsOpen(true);
-  }, [location.pathname]);
-
-  useEffect(() => {
-    refreshUnreadCount().catch(() => {});
-  }, [refreshUnreadCount]);
-
-  useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (bellRef.current && !bellRef.current.contains(e.target))
-        setIsBellOpen(false);
-    };
-    document.addEventListener("click", handleClickOutside);
-    return () => document.removeEventListener("click", handleClickOutside);
-  }, []);
-
-  useEffect(() => {
-    if (
-      isNotificationSectionActive() &&
-      (location.pathname.includes("templates") ||
-        location.pathname.includes("email-templates"))
-    ) {
-      setIsNotificationOpen(true);
-      setIsTemplatesOpen(true);
-    }
-  }, [location.pathname]);
-
-  useEffect(() => {
-    if (isUsersSectionActive()) {
-      setIsUsersOpen(true);
-    }
-  }, [location.pathname]);
-
-  useEffect(() => {
-    if (isAnalyticsSectionActive()) {
-      setIsAnalyticsOpen(true);
-    }
-  }, [location.pathname]);
-
-  useEffect(() => {
-    if (isBlogSectionActive()) {
-      setIsBlogOpen(true);
-    }
-  }, [location.pathname]);
-
-  useEffect(() => {
-    if (isMoneyFeaturesSectionActive()) {
-      setIsMoneyFeaturesOpen(true);
-    }
-  }, [location.pathname]);
-
-  useEffect(() => {
-    if (isOrdersSectionActive()) {
-      setIsOrdersOpen(true);
-    }
-  }, [location.pathname]);
-
-  useEffect(() => {
-    setIsOpen(false);
-  }, [location.pathname]);
-
-  const updateScrollHints = useCallback(() => {
-    const el = navScrollRef.current;
-    if (!el) return;
-    const { scrollTop, scrollHeight, clientHeight } = el;
-    const overflow = scrollHeight - clientHeight > 6;
-    setScrollHints({
-      top: overflow && scrollTop > 6,
-      bottom: overflow && scrollTop + clientHeight < scrollHeight - 6,
-    });
-  }, []);
-
-  useEffect(() => {
-    const el = navScrollRef.current;
-    if (!el) return undefined;
-
-    updateScrollHints();
-    el.addEventListener("scroll", updateScrollHints, { passive: true });
-    const ro = new ResizeObserver(updateScrollHints);
-    ro.observe(el);
-
-    return () => {
-      el.removeEventListener("scroll", updateScrollHints);
-      ro.disconnect();
-    };
-  }, [
-    updateScrollHints,
-    collapsed,
-    searchQuery,
-    isInventoryOpen,
-    isNotificationOpen,
-    isTemplatesOpen,
-    isCouponOpen,
-    isAnalyticsOpen,
-    isPolicyOpen,
-    isUsersOpen,
-    isMoneyFeaturesOpen,
-    isCommunityOpen,
-    isEarningsOpen,
-    isOrdersOpen,
-  ]);
-
-  const panelItemClass = (active) => {
-    const base = collapsed
-      ? "flex items-center justify-center rounded-xl px-2 py-2 transition-colors"
-      : "flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium transition-colors";
-    if (active) {
-      return `${base} ${
-        isDark ? "bg-white/10 text-white" : "bg-brand-50 text-brand-700"
-      }`;
-    }
-    return `${base} ${
-      isDark
-        ? "text-stone-300 hover:bg-white/10 hover:text-white"
-        : "text-stone-600 hover:bg-canvas-muted hover:text-stone-900"
-    }`;
-  };
-
-  const panelIconClass = isDark
-    ? "text-stone-400 group-hover:text-white shrink-0"
-    : "text-stone-400 group-hover:text-stone-700 shrink-0";
-
-  const handleLogout = async () => {
-    if (isLoggingOut) {
-      return;
-    }
-
+  const isDesktop = useIsDesktop();
+  const { canUse } = useModuleAccess();
+  const [favourites] = useFavourites();
+  const { refreshUnreadCount } = useNotification();
+  const searchRef = useRef(null);
+  const [query, setQuery] = useState("");
+  const [focusSearch, setFocusSearch] = useState(0);
+  const [pinned, setPinned] = useState(() => {
     try {
-      setIsLoggingOut(true);
-      sidebarLog.debug("logout started", { basePath });
-
-      if (basePath === "/subadmin") {
-        try {
-          await subadminApi.logout();
-        } catch {
-          /* ignore */
-        }
-      } else {
-        await logoutUser();
-      }
-      dispatch(logout());
-      navigate(basePath === "/subadmin" ? "/subadmin/login" : "/admin");
-    } catch (error) {
-      sidebarLog.warn("logout failed", {
-        message: error?.response?.data?.message || error?.message || String(error),
-        status: error?.response?.status,
-      });
-
-      dispatch(logout());
-      navigate(basePath === "/subadmin" ? "/subadmin/login" : "/admin");
-    } finally {
-      setIsLoggingOut(false);
+      return localStorage.getItem(PIN_KEY) === "yes";
+    } catch {
+      return false;
     }
-  };
+  });
+  // On a computer the menu is a strip of icons that opens, pushing the page aside, while the mouse
+  // or keyboard focus is on it. Pinning keeps it open.
+  const [hovered, setHovered] = useState(false);
+  const mouseInside = useRef(false);
+  const hoverTimer = useRef(null);
+  const compact = isDesktop && !pinned && !hovered;
+
+  const searching = Boolean(query.trim());
+  const hits = searchMenu(menu, query);
+  const firstMatch = hits[0]?.tab || null;
+  // Pages this person may not open are already missing from `menu`, so they drop out here too.
+  const favouritePages = favourites
+    .map((to) => menu.flatMap((heading) => heading.modules).flatMap((module) => module.tabs.map((tab) => ({ module, tab }))).find((page) => page.tab.to === to))
+    .filter(Boolean);
+  const showBell = canUse(["notification"]);
+
+  const [lastPath, setLastPath] = useState(location.pathname);
+
+  // On navigation: close the phone drawer, clear the search.
+  if (lastPath !== location.pathname) {
+    setLastPath(location.pathname);
+    if (query) setQuery("");
+  }
+  useEffect(() => {
+    onOpenChange(false);
+    // After opening a page from the menu search, let the menu close again.
+    if (document.activeElement === searchRef.current) searchRef.current?.blur();
+  }, [location.pathname, onOpenChange]);
+
+  useEffect(() => {
+    if (showBell) refreshUnreadCount().catch(() => {});
+  }, [refreshUnreadCount, showBell]);
+
+  useEffect(() => () => clearTimeout(hoverTimer.current), []);
+
+  function setHoveredSoon(next, delay) {
+    clearTimeout(hoverTimer.current);
+    hoverTimer.current = setTimeout(() => setHovered(next), delay);
+  }
+
+  function onMouseEnter() {
+    mouseInside.current = true;
+    setHoveredSoon(true, OPEN_DELAY);
+  }
+
+  function onMouseLeave() {
+    mouseInside.current = false;
+    // Stay open while someone is typing in the menu search.
+    if (document.activeElement !== searchRef.current) setHoveredSoon(false, CLOSE_DELAY);
+  }
+
+  function onFocus(event) {
+    if (event.target === searchRef.current || event.target.matches(":focus-visible")) {
+      clearTimeout(hoverTimer.current);
+      setHovered(true);
+    }
+  }
+
+  function onBlur(event) {
+    if (!mouseInside.current && !event.currentTarget.contains(event.relatedTarget)) setHoveredSoon(false, CLOSE_DELAY);
+  }
+
+  function renderLink({ to, label, icon, section, isActive, hint, highlight }) {
+    const LinkIcon = icon;
+    return (
+      <li key={to} data-section={section}>
+        <Link
+          to={`${basePath}/${to}`}
+          aria-current={isActive ? "page" : undefined}
+          className={cx(
+            "group/link flex h-8 w-full items-center gap-2.5 overflow-hidden rounded-lg px-1.5 text-[13px] font-medium whitespace-nowrap transition-colors",
+            isActive ? "bg-brand-50 font-semibold text-brand-800" : "text-ink-soft hover:bg-sunken hover:text-ink",
+            highlight && !isActive && "bg-brand-50",
+          )}
+        >
+          <span className={cx("grid h-6 w-6 shrink-0 place-items-center rounded-md transition-colors", isActive ? "icon-tile shadow-sm" : "bg-brand-100 text-brand-700 group-hover/link:bg-brand-200")}>
+            <LinkIcon size={14} />
+          </span>
+          <span className={cx("min-w-0 flex-1 truncate transition-opacity", compact && "opacity-0")}>
+            {label}
+            {hint ? <span className="ml-1.5 font-normal text-muted">{hint}</span> : null}
+          </span>
+        </Link>
+      </li>
+    );
+  }
+
+  const headingClass = cx("px-2 pb-1 text-xs font-semibold whitespace-nowrap text-ink transition-opacity", compact && "opacity-0");
+
+  function togglePinned() {
+    const next = !pinned;
+    setPinned(next);
+    try {
+      localStorage.setItem(PIN_KEY, next ? "yes" : "no");
+    } catch {
+      // Private windows may refuse storage; the choice then lasts for this visit.
+    }
+  }
+
+  // "/" or Ctrl/Cmd+K jumps to the menu search from anywhere (not while typing in a field).
+  useEffect(() => {
+    function onKey(event) {
+      const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName) || event.target.isContentEditable;
+      const slash = event.key === "/" && !typing;
+      const ctrlK = event.key?.toLowerCase() === "k" && (event.ctrlKey || event.metaKey);
+      if (!slash && !ctrlK) return;
+      event.preventDefault();
+      onOpenChange(true);
+      setFocusSearch((n) => n + 1);
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onOpenChange]);
+
+  useEffect(() => {
+    if (!focusSearch) return;
+    searchRef.current?.focus();
+    searchRef.current?.select();
+  }, [focusSearch]);
 
   return (
     <>
-      {/* Mobile menu toggle */}
-      <button
-        type="button"
-        className={`fixed top-4 left-4 z-50 rounded-xl p-2 shadow-lg transition-all duration-300 lg:hidden ${
-          isDark ? "bg-brand-950 text-white" : "border border-border bg-white text-stone-800"
-        } ${isOpen ? "scale-95 opacity-90" : "scale-100 opacity-100"}`}
-        onClick={() => setIsOpen((open) => !open)}
-        aria-expanded={isOpen}
-        aria-label={isOpen ? "Close menu" : "Open menu"}
-      >
-        {isOpen ? <X size={22} /> : <Menu size={22} />}
-      </button>
-
-      {/* Mobile backdrop */}
-      <div
-        className={`fixed inset-0 z-30 bg-black/50 backdrop-blur-[2px] transition-opacity duration-300 ease-out lg:hidden ${
-          isOpen ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
-        }`}
-        onClick={() => setIsOpen(false)}
-        aria-hidden={!isOpen}
-      />
-
+      {open ? (
+        <button type="button" className="fixed inset-0 z-30 animate-fade-in bg-ink/40 lg:hidden" aria-label="Close menu" onClick={() => onOpenChange(false)} />
+      ) : null}
+      {/* Holds the menu's place, so the page moves aside as the menu opens and closes. */}
+      <div className={cx("hidden shrink-0 transition-[width] duration-200 lg:block", compact ? "w-14" : "w-56")} aria-hidden="true" />
       <aside
-        className={`
-          fixed inset-y-0 left-0 z-40 flex flex-col overflow-visible
-          will-change-[width,transform]
-          transition-[width,transform] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]
-          lg:static lg:z-auto lg:h-full lg:shrink-0 lg:translate-x-0
-          lg:rounded-lg lg:border lg:shadow-sm
-          ${isOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full lg:translate-x-0"}
-          ${collapsed ? "w-[4.25rem]" : "w-60"}
-          ${
-            isDark
-              ? "border-transparent bg-gradient-to-b from-brand-900 to-brand-950 text-stone-100"
-              : "border-border bg-white text-stone-700"
-          }
-        `}
+        className={cx(
+          "fixed inset-y-0 left-0 z-40 flex w-56 flex-col border-r border-line bg-paper transition-[transform,width] duration-200 lg:translate-x-0",
+          open ? "translate-x-0 shadow-pop lg:shadow-none" : "-translate-x-full",
+          compact && "lg:w-14",
+        )}
+        onMouseEnter={onMouseEnter}
+        onMouseLeave={onMouseLeave}
+        onFocus={onFocus}
+        onBlur={onBlur}
+        aria-label="Main menu"
+        // React 18 drops a boolean `inert`; an empty string sets the attribute.
+        inert={!isDesktop && !open ? "" : undefined}
       >
-        {/* Logo + Notification icon */}
-        <div
-          className={`flex h-14 shrink-0 items-center border-b ${
-            isDark ? "border-brand-800/60" : "border-border"
-          } ${collapsed ? "justify-center px-2" : "justify-between px-4"}`}
-        >
-          {/* <div className="flex items-center gap-2 min-w-0">
-            <div className="w-14 h-10 rounded-xl flex items-center justify-center shadow-md shrink-0">
-              <img
-                src={Khush}
-                alt="Khush Logo"
-                className="w-full h-full object-contain"
-              />
-            </div>
-          </div> */}
-          <SidebarTooltip
-            label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            show={collapsed}
-            lightMode={!isDark}
-          >
-          <button
-            type="button"
-            onClick={onToggleCollapse}
-            className={`hidden lg:inline-flex h-8 w-8 items-center justify-center rounded-xl transition ${
-              isDark
-                ? "text-stone-400 hover:bg-white/10 hover:text-white"
-                : "text-stone-500 hover:bg-canvas-muted hover:text-stone-900"
-            }`}
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          >
-            {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
-          </button>
-          </SidebarTooltip>
-          {canUse(["notification"]) && (
-            <div className={`relative shrink-0 ${collapsed ? "hidden" : ""}`} ref={bellRef}>
+        <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line pr-3 pl-3.5">
+          <KhushMark />
+          {compact ? null : (
+            <>
+              <div className="min-w-0 flex-1">
+                <p className="text-[13px] leading-4 font-semibold tracking-tight text-ink">Khush</p>
+                <p className="truncate text-xs leading-4 text-muted">Admin console</p>
+              </div>
+              {showBell && isDesktop ? <NotificationBell basePath={basePath} /> : null}
               <button
                 type="button"
-                onClick={() => {
-                  setIsBellOpen((o) => !o);
-                  refreshList(1).catch(() => {});
-                }}
-                className={`relative rounded-xl p-2 transition ${
-                  isDark
-                    ? "text-stone-300 hover:bg-white/10 hover:text-white"
-                    : "text-stone-500 hover:bg-canvas-muted hover:text-stone-800"
-                }`}
-                aria-label="Notifications"
+                className={cx("hidden rounded-md p-1.5 transition hover:bg-sunken hover:text-ink lg:block", pinned ? "text-ink" : "text-muted")}
+                onClick={togglePinned}
+                aria-pressed={pinned}
+                aria-label="Keep the menu open"
+                title={pinned ? "Unpin: open on hover" : "Keep the menu open"}
               >
-                <Bell size={22} />
-                {unreadCount > 0 && (
-                  <span className="absolute top-0 right-0 min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-full bg-danger text-white text-xs font-medium">
-                    {unreadCount > 99 ? "99+" : unreadCount}
-                  </span>
-                )}
+                {pinned ? <PinOff size={14} /> : <Pin size={14} />}
               </button>
-              {isBellOpen && (
-                <div className="absolute top-full right-0 mt-1 w-64 bg-brand-950 border border-brand-800 rounded-lg shadow-xl z-50 overflow-hidden">
-                  <div className="px-3 py-2 border-b border-brand-800 flex items-center justify-between">
-                    <span className="text-sm font-medium text-white">
-                      Notifications
-                    </span>
-                    {unreadCount > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          markAllRead();
-                          setIsBellOpen(false);
-                        }}
-                        className="text-xs text-stone-400 hover:text-white"
-                      >
-                        Mark all read
-                      </button>
-                    )}
-                  </div>
-                  <div className="max-h-64 overflow-y-auto">
-                    {dropdownList.length === 0 ? (
-                      <p className="px-3 py-4 text-sm text-stone-500">
-                        No notifications
-                      </p>
-                    ) : (
-                      dropdownList.map((n) => (
-                        <Link
-                          key={n._id}
-                          to={ap("notifications")}
-                          onClick={() => {
-                            markRead(n._id);
-                            setIsBellOpen(false);
-                          }}
-                          className={`block px-3 py-2.5 hover:bg-white/5 border-b border-brand-800 last:border-0 ${!n.read ? "bg-white/5" : ""}`}
-                        >
-                          <p className="text-sm text-stone-200 font-medium truncate">
-                            {n.title}
-                          </p>
-                          {n.body && (
-                            <p className="text-xs text-stone-500 truncate mt-0.5">
-                              {n.body}
-                            </p>
-                          )}
-                        </Link>
-                      ))
-                    )}
-                  </div>
-                  <Link
-                    to={ap("notifications")}
-                    onClick={() => setIsBellOpen(false)}
-                    className="block px-3 py-2.5 text-center text-sm font-medium text-stone-300 hover:bg-white/5 border-t border-brand-800"
-                  >
-                    See all
-                  </Link>
-                </div>
-              )}
-            </div>
+              <button type="button" className="rounded-md p-1 text-muted hover:bg-sunken lg:hidden" onClick={() => onOpenChange(false)} aria-label="Close menu">
+                <Icon name="x" size={16} />
+              </button>
+            </>
           )}
         </div>
 
-        {/* Navigation */}
-        <nav className={`flex-1 flex flex-col min-h-0 py-3 overflow-hidden ${collapsed ? "px-2" : "px-3"}`}>
-          {!collapsed && (
-          <div className="shrink-0 mb-3 px-1">
-            <div className="relative">
-              <Search
-                size={14}
-                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-stone-500 pointer-events-none"
-              />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search menu..."
-                className={`w-full rounded-xl border py-2 pl-8 pr-8 text-xs focus:outline-none focus:ring-1 ${
-                  isDark
-                    ? "border-brand-800 bg-brand-950/80 text-stone-100 placeholder:text-stone-500 focus:border-brand-600 focus:ring-brand-800"
-                    : "border-border bg-canvas-muted text-stone-800 placeholder:text-stone-400 focus:border-brand-500 focus:ring-brand-100"
-                }`}
-                aria-label="Search sidebar menu"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery("")}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-stone-500 hover:text-stone-200"
-                  aria-label="Clear search"
-                >
-                  <X size={14} />
-                </button>
-              )}
-            </div>
-          </div>
+        <label className="relative mx-2 mt-2.5 block shrink-0">
+          <span className="sr-only">Search the menu</span>
+          <Icon name="search" size={14} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-subtle" />
+          <input
+            ref={searchRef}
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && firstMatch) {
+                event.preventDefault();
+                navigate(`${basePath}/${firstMatch.to}`);
+              } else if (event.key === "Escape") {
+                setQuery("");
+                event.currentTarget.blur();
+              }
+            }}
+            placeholder="Search menu"
+            className={cx("h-8 w-full rounded-md border border-line bg-canvas pl-8 text-[13px] text-ink focus:border-brand-500 focus:bg-paper focus:ring-2 focus:ring-brand-100 focus:outline-none [&::-webkit-search-cancel-button]:hidden", compact ? "placeholder:text-transparent" : "pr-8 placeholder:text-muted")}
+          />
+          {query ? (
+            <button type="button" className="absolute top-1/2 right-1 -translate-y-1/2 rounded p-1 text-subtle hover:bg-sunken hover:text-ink" onClick={() => { setQuery(""); searchRef.current?.focus(); }} aria-label="Clear menu search">
+              <Icon name="x" size={12} />
+            </button>
+          ) : compact ? null : (
+            <kbd className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rounded border border-line px-1 text-[10px] leading-4 text-muted">/</kbd>
           )}
+        </label>
 
-          {/* {!collapsed && (showReferralsTab || showRewardsTab) && (
-            <div className="shrink-0 mb-3 px-1">
-              <p className="mb-1.5 px-0.5 text-[10px] font-semibold uppercase tracking-wide text-gray-500">
-                Money
-              </p>
-              <div className="flex gap-1 rounded-lg border border-gray-700 bg-gray-900/60 p-0.5">
-                {showReferralsTab && (
-                  <Link
-                    to={ap("money-features/refer-earn")}
-                    onClick={() => setIsMoneyFeaturesOpen(true)}
-                    className={`flex flex-1 items-center justify-center gap-1 rounded-md px-2 py-1.5 text-[11px] font-medium transition-colors ${
-                      isReferralsActive()
-                        ? "bg-white text-black"
-                        : "text-gray-400 hover:bg-white/10 hover:text-white"
-                    }`}
-                  >
-                    <Gift size={13} className="shrink-0" />
-                    Referrals
-                  </Link>
-                )}
-                {showRewardsTab && (
-                  <Link
-                    to={ap("money-features/points-wallet")}
-                    onClick={() => setIsMoneyFeaturesOpen(true)}
-                    className={`flex flex-1 items-center justify-center gap-1 rounded-md px-2 py-1.5 text-[11px] font-medium transition-colors ${
-                      isRewardsActive()
-                        ? "bg-white text-black"
-                        : "text-gray-400 hover:bg-white/10 hover:text-white"
-                    }`}
-                  >
-                    <Coins size={13} className="shrink-0" />
-                    Rewards
-                  </Link>
-                )}
-              </div>
-            </div>
-          )} */}
-
-          <div className="relative flex min-h-0 flex-1 flex-col">
-            {scrollHints.top && (
-              <div
-                className={`pointer-events-none absolute inset-x-0 top-0 z-10 flex h-7 items-start justify-center pt-0.5 ${
-                  isDark
-                    ? "bg-gradient-to-b from-brand-900 via-brand-900/80 to-transparent"
-                    : "bg-gradient-to-b from-white via-white/90 to-transparent"
-                }`}
-                aria-hidden
-              >
-                <ChevronUp
-                  size={14}
-                  className={isDark ? "text-white/40" : "text-stone-400"}
-                />
-              </div>
-            )}
-
-            <div
-              ref={navScrollRef}
-              className="scrollbar-hide min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-smooth"
-            >
-            <SidebarMainNav
-              ap={ap}
-              location={location}
-              canUse={canUse}
-              isActive={isActive}
-              searchQuery={searchQuery}
-              lightMode={!isDark}
-              isNotificationSectionActive={isNotificationSectionActive}
-              isAnalyticsSectionActive={isAnalyticsSectionActive}
-              isAnalyticsOpen={isAnalyticsOpen}
-              setIsAnalyticsOpen={setIsAnalyticsOpen}
-              isBlogSectionActive={isBlogSectionActive}
-              isBlogOpen={isBlogOpen}
-              setIsBlogOpen={setIsBlogOpen}
-              isCouponOpen={isCouponOpen}
-              setIsCouponOpen={setIsCouponOpen}
-              isInventoryOpen={isInventoryOpen}
-              setIsInventoryOpen={setIsInventoryOpen}
-              isNotificationOpen={isNotificationOpen}
-              setIsNotificationOpen={setIsNotificationOpen}
-              isTemplatesOpen={isTemplatesOpen}
-              setIsTemplatesOpen={setIsTemplatesOpen}
-              isPolicyOpen={isPolicyOpen}
-              setIsPolicyOpen={setIsPolicyOpen}
-              isUsersOpen={isUsersOpen}
-              setIsUsersOpen={setIsUsersOpen}
-              isUsersSectionActive={isUsersSectionActive}
-              isMoneyFeaturesOpen={isMoneyFeaturesOpen}
-              setIsMoneyFeaturesOpen={setIsMoneyFeaturesOpen}
-              isMoneyFeaturesSectionActive={isMoneyFeaturesSectionActive}
-              isCommunityOpen={isCommunityOpen}
-              setIsCommunityOpen={setIsCommunityOpen}
-              isCommunitySectionActive={isCommunitySectionActive}
-              showCommunity={showCommunity}
-              isEarningsOpen={isEarningsOpen}
-              setIsEarningsOpen={setIsEarningsOpen}
-              isEarningsSectionActive={isEarningsSectionActive}
-              showEarnings={showEarnings}
-              isOrdersOpen={isOrdersOpen}
-              setIsOrdersOpen={setIsOrdersOpen}
-              isOrdersSectionActive={isOrdersSectionActive}
-              showMoneyFeatures={showMoneyFeatures}
-              isFullAdminUser={isFullAdminUser}
-              compact={collapsed}
-            />
-
-            {/* Panel Management — full admin only */}
-            {isFullAdminUser && (
-            <div className={`mt-3 space-y-0.5 border-t pt-3 ${isDark ? "border-brand-800/60" : "border-border"}`}>
-              {!collapsed && (
-              <div className={`px-3 py-1 text-[10px] font-semibold uppercase tracking-wide ${
-                isDark ? "text-stone-500" : "text-stone-400"
-              }`}>
-                Panel Management
-              </div>
-              )}
-
-              <SidebarTooltip label="Sub Admin" show={collapsed} lightMode={!isDark}>
-                <Link
-                  to={ap("subadmin")}
-                  className={`group ${panelItemClass(isActive(ap("subadmin")))}`}
-                >
-                  <UserPlus size={16} className={panelIconClass} />
-                  {!collapsed && <span className="truncate">Sub Admin</span>}
-                </Link>
-              </SidebarTooltip>
-
-              <SidebarTooltip label="Module Access" show={collapsed} lightMode={!isDark}>
-                <Link
-                  to={ap("subadmin/module-access")}
-                  className={`group ${panelItemClass(isActive(ap("subadmin/module-access")))}`}
-                >
-                  <ShieldCheck size={16} className={panelIconClass} />
-                  {!collapsed && <span className="truncate">Module Access</span>}
-                </Link>
-              </SidebarTooltip>
-
-              {!filterByModules && (
-                <SidebarTooltip label="Audit Logs" show={collapsed} lightMode={!isDark}>
-                  <Link
-                    to={ap("audit-logs")}
-                    className={`group ${panelItemClass(isActive(ap("audit-logs")))}`}
-                  >
-                    <History size={16} className={panelIconClass} />
-                    {!collapsed && <span className="truncate">Audit Logs</span>}
-                  </Link>
-                </SidebarTooltip>
-              )}
-
-              {!filterByModules && (
-                <SidebarTooltip label="Data Archive" show={collapsed} lightMode={!isDark}>
-                  <Link
-                    to={ap("data-archive")}
-                    className={`group ${panelItemClass(isActive(ap("data-archive")))}`}
-                  >
-                    <Archive size={16} className={panelIconClass} />
-                    {!collapsed && <span className="truncate">Data Archive</span>}
-                  </Link>
-                </SidebarTooltip>
-              )}
-
-              <SidebarTooltip label="Order Agents" show={collapsed} lightMode={!isDark}>
-                <Link
-                  to={ap("order-agents")}
-                  className={`group ${panelItemClass(
-                    isActive(ap("order-agents")) ||
-                      location.pathname.startsWith(`${ap("order-agents")}/`),
-                  )}`}
-                >
-                  <Package size={16} className={panelIconClass} />
-                  {!collapsed && <span className="truncate">Order Agents</span>}
-                </Link>
-              </SidebarTooltip>
-            </div>
-            )}
-            </div>
-
-            {scrollHints.bottom && (
-              <div
-                className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col items-center justify-end pb-1 pt-6 ${
-                  isDark
-                    ? "bg-gradient-to-t from-brand-950 via-brand-950/85 to-transparent"
-                    : "bg-gradient-to-t from-white via-white/90 to-transparent"
-                }`}
-                aria-hidden
-              >
-                <span
-                  className={`mb-0.5 flex items-center gap-0.5 text-[9px] font-medium uppercase tracking-wide ${
-                    isDark ? "text-white/50" : "text-stone-400"
-                  }`}
-                >
-                  <ChevronDown size={12} className="animate-bounce" />
-                  More
-                </span>
-              </div>
-            )}
-          </div>
+        <nav className={cx("min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-2 py-3", compact ? "scrollbar-hide" : "scrollbar-thin")}>
+          {searching ? (
+            hits.length ? (
+              <ul className="space-y-0.5" aria-label="Matching pages">
+                {hits.map(({ module, tab }) => renderLink({
+                  to: tab.to,
+                  label: tabName(tab),
+                  hint: tabName(tab) === module.title ? null : module.title,
+                  icon: module.icon,
+                  section: module.section,
+                  isActive: active?.tab.to === tab.to,
+                  highlight: tab === firstMatch,
+                }))}
+              </ul>
+            ) : <p className="px-2 py-2 text-[13px] text-muted">Nothing in the menu matches “{query.trim()}”.</p>
+          ) : (
+            <>
+              {favouritePages.length ? (
+                <div className="mb-2 border-b border-line pb-2">
+                  <p className={headingClass}>Favourites</p>
+                  <ul className="space-y-0.5" aria-label="Favourites">
+                    {favouritePages.map(({ module, tab }) => renderLink({ to: tab.to, label: tabName(tab), icon: module.icon, section: module.section }))}
+                  </ul>
+                </div>
+              ) : null}
+              {menu.map((heading) => (
+                <div key={heading.title} className="mt-2 border-t border-line pt-2 first:mt-0 first:border-t-0 first:pt-0">
+                  <p className={headingClass}>{heading.title}</p>
+                  <ul className="space-y-0.5" aria-label={heading.title}>
+                    {heading.modules.map((module) => renderLink({
+                      to: module.tabs[0].to,
+                      label: module.title,
+                      icon: module.icon,
+                      section: module.section,
+                      isActive: active?.module.id === module.id,
+                    }))}
+                  </ul>
+                </div>
+              ))}
+            </>
+          )}
         </nav>
 
-        {/* Bottom */}
-        <div
-          className={`shrink-0 border-t ${isDark ? "border-brand-800/60" : "border-border"} ${
-            collapsed ? "p-2" : "p-3"
-          }`}
-        >
-          <SidebarTooltip
-            label={isDark ? "Light mode" : "Dark mode"}
-            show={collapsed}
-            lightMode={!isDark}
-          >
-          <button
-            type="button"
-            onClick={toggleTheme}
-            className={`mb-1 flex w-full items-center rounded-xl px-3 py-2 text-xs font-medium transition-colors ${
-              collapsed ? "justify-center" : "justify-between gap-2"
-            } ${
-              isDark
-                ? "text-stone-300 hover:bg-white/10 hover:text-white"
-                : "text-stone-600 hover:bg-canvas-muted hover:text-stone-900"
-            }`}
-            aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-          >
-            {collapsed ? (
-              isDark ? <Moon size={16} className="shrink-0" /> : <Sun size={16} className="shrink-0" />
-            ) : (
-              <>
-                <span className="flex items-center gap-2">
-                  {isDark ? (
-                    <Moon size={16} className="shrink-0 text-brand-400" />
-                  ) : (
-                    <Sun size={16} className="shrink-0 text-gold-500" />
-                  )}
-                  <span>{isDark ? "Dark mode" : "Light mode"}</span>
-                </span>
-                <span
-                  className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
-                    isDark ? "bg-brand-600" : "bg-stone-300"
-                  }`}
-                  aria-hidden
-                >
-                  <span
-                    className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
-                      isDark ? "translate-x-4" : "translate-x-0.5"
-                    }`}
-                  />
-                </span>
-              </>
-            )}
-          </button>
-          </SidebarTooltip>
-
-          <SidebarTooltip label="Settings" show={collapsed} lightMode={!isDark}>
-          <Link
-            to={ap("settings")}
-            className={`mb-1 flex items-center rounded-xl px-3 py-2 text-xs font-medium transition-colors group ${
-              collapsed ? "justify-center" : "gap-2"
-            } ${
-              isDark
-                ? "text-stone-300 hover:bg-white/10 hover:text-white"
-                : "text-stone-600 hover:bg-canvas-muted hover:text-stone-900"
-            }`}
-          >
-            <Settings
-              size={16}
-              className={`shrink-0 ${
-                isDark ? "text-stone-400 group-hover:text-white" : "text-stone-400 group-hover:text-stone-700"
-              }`}
-            />
-            {!collapsed && <span>Settings</span>}
-          </Link>
-          </SidebarTooltip>
-
-          <SidebarTooltip label="Profile" show={collapsed} lightMode={!isDark}>
-          <Link
-            to={ap("profile")}
-            className={`mb-1 flex items-center rounded-xl px-3 py-2 text-xs font-medium transition-colors group ${
-              collapsed ? "justify-center" : "gap-2"
-            } ${
-              isDark
-                ? "text-stone-300 hover:bg-white/10 hover:text-white"
-                : "text-stone-600 hover:bg-canvas-muted hover:text-stone-900"
-            }`}
-          >
-            <Settings
-              size={16}
-              className={`shrink-0 ${
-                isDark ? "text-stone-400 group-hover:text-white" : "text-stone-400 group-hover:text-stone-700"
-              }`}
-            />
-            {!collapsed && <span>Profile</span>}
-          </Link>
-          </SidebarTooltip>
-
-          <SidebarTooltip label={isLoggingOut ? "Logging out…" : "Logout"} show={collapsed} lightMode={!isDark}>
-          <button
-            type="button"
-            onClick={handleLogout}
-            disabled={isLoggingOut}
-            className={`flex w-full items-center rounded-xl px-3 py-2 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-              collapsed ? "justify-center" : "gap-2"
-            } ${
-              isDark
-                ? "text-danger hover:bg-danger-bg/30 hover:text-danger"
-                : "text-danger hover:bg-danger-bg hover:text-danger"
-            }`}
-          >
-            <LogOut size={16} className="shrink-0" />
-            {!collapsed && <span>{isLoggingOut ? "Logging out..." : "Logout"}</span>}
-          </button>
-          </SidebarTooltip>
+        <div className="shrink-0 border-t border-line p-2">
+          <UserMenu basePath={basePath} compact={compact} />
         </div>
       </aside>
     </>
   );
-};
-
-export default Sidebar;
+}

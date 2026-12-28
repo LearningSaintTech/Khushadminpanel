@@ -25,6 +25,7 @@ import {
 } from "../../../utils/sizeChartPresets.js";
 import { compressImageFilesForUpload } from "../../../utils/compressImageForUpload.js";
 import { launchDateToApiValue, launchDateToInputValue } from "../../utils/buildItemCreateFormData";
+import { Crumbs } from "../../ui/Crumbs";
 
 /** Friendly toast listing every backend validation / error message */
 function showItemSaveErrorToasts(messages, isCreate) {
@@ -1290,30 +1291,14 @@ const ItemForm = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+    <div className="text-stone-900">
+      <div>
         {/* Header */}
-        <div className="mb-6 sm:mb-8">
-          <button
-            onClick={() => navigate(-1)}
-            className="mb-4 text-stone-600 hover:text-stone-900 flex items-center gap-2 text-sm font-medium transition-colors duration-200"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-            </svg>
-            Back to Products
-          </button>
-          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-stone-900 tracking-tight">
-            {isEdit ? "Edit Product" : "Create New Product"}
-          </h1>
-          <p className="mt-2 text-sm text-stone-500">
-            {isEdit ? "Update product details below" : "Fill in the details to create a new product"}
-          </p>
-        </div>
+        <Crumbs title={isEdit ? "Edit product" : "New product"} onBack={() => navigate(-1)} />
 
         {/* Form Card */}
-        <div className="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden">
-          <div className="p-6 sm:p-8 lg:p-10">
+        <div className="bg-white rounded-xl shadow-sm border border-border overflow-hidden">
+          <div className="p-3 sm:p-4">
             {backendErrors.length > 0 && (
               <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
                 <div className="font-semibold mb-1">
@@ -1331,7 +1316,7 @@ const ItemForm = () => {
               </div>
             )}
             {/* Tabs */}
-            <div className="flex border-b-2 border-border overflow-x-auto mb-8">
+            <div className="flex border-b-2 border-border overflow-x-auto mb-4">
               {["Basic", "Variants", "Sizes", "Care", "Size Chart", "Policies", "Filters"].map((label, i) => (
                 <button
                   key={label}
@@ -1348,7 +1333,7 @@ const ItemForm = () => {
                       if (Object.keys(basicErrors).length > 0) {
                         setFieldErrors(basicErrors);
                         setActiveTab(1);
-                        window.alert(
+                        toast.error(
                           "Please complete the Basic tab before moving to the next step."
                         );
                         return;
@@ -1356,7 +1341,7 @@ const ItemForm = () => {
 
                       if (targetTab >= 3 && !validateVariantsTab()) {
                         setActiveTab(2);
-                        window.alert(
+                        toast.error(
                           "Please complete the Variants tab (add at least one color) before moving to Sizes."
                         );
                         return;
@@ -1364,7 +1349,7 @@ const ItemForm = () => {
 
                       if (targetTab >= 4 && !validateSizesTab()) {
                         setActiveTab(3);
-                        window.alert(
+                        toast.error(
                           "Please complete the Sizes tab (add stock for at least one size) before continuing."
                         );
                         return;
@@ -1408,7 +1393,7 @@ const ItemForm = () => {
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
                     placeholder="Enter product name"
-                    className="w-full px-4 py-2.5 text-sm rounded-xl border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all duration-200"
+                    className="w-full px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all duration-200"
                     required
                   />
                   {fieldErrors.name && (
@@ -1424,7 +1409,7 @@ const ItemForm = () => {
                     value={form.productId}
                     onChange={(e) => setForm({ ...form, productId: e.target.value })}
                     placeholder="e.g. TSHIRT-OVERSIZE-006"
-                    className="w-full px-4 py-2.5 text-sm rounded-xl border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all duration-200"
+                    className="w-full px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all duration-200"
                   />
                 </div>
 
@@ -1445,7 +1430,7 @@ const ItemForm = () => {
                         }))
                       }
                       placeholder="e.g. KHM009 (or KH009)"
-                      className="w-full px-4 py-2.5 text-sm rounded-xl border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all duration-200"
+                      className="w-full px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all duration-200"
                     />
 
                     <label className="block text-sm font-semibold text-stone-700 mb-2 mt-4">
@@ -1463,7 +1448,7 @@ const ItemForm = () => {
                         }))
                       }
                       placeholder="e.g. M / F / UNI"
-                      className="w-full px-4 py-2.5 text-sm rounded-xl border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all duration-200"
+                      className="w-full px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all duration-200"
                     />
 
                     {fieldErrors.styleNu && (
@@ -1488,10 +1473,10 @@ const ItemForm = () => {
                             }))
                           }
                           placeholder="e.g. SHRT (must match active inventory CATEGORY code)"
-                          className="w-full px-4 py-2.5 text-sm rounded-xl border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all duration-200"
+                          className="w-full px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all duration-200"
                           required
                         />
-                        <p className="mt-1 text-[11px] text-stone-500">
+                        <p className="mt-1 text-[12px] text-stone-500">
                           No category list loaded — enter the code from admin inventory codes.
                         </p>
                       </>
@@ -1540,10 +1525,10 @@ const ItemForm = () => {
                             }))
                           }
                           placeholder="e.g. SL / RF / OV (must match active inventory FIT code)"
-                          className="w-full px-4 py-2.5 text-sm rounded-xl border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all duration-200"
+                          className="w-full px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all duration-200"
                           required
                         />
-                        <p className="mt-1 text-[11px] text-stone-500">
+                        <p className="mt-1 text-[12px] text-stone-500">
                           No fit list loaded — enter the code from admin inventory codes.
                         </p>
                       </>
@@ -1585,7 +1570,7 @@ const ItemForm = () => {
                     onChange={(e) => setForm({ ...form, shortDescription: e.target.value })}
                     placeholder="Brief product summary for listings"
                     rows={3}
-                    className="w-full px-4 py-2.5 text-sm rounded-xl border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all duration-200 resize-y min-h-[4.5rem]"
+                    className="w-full px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all duration-200 resize-y min-h-[4.5rem]"
                   />
                   {fieldErrors.shortDescription && (
                     <p className="mt-1 text-xs text-red-600">{fieldErrors.shortDescription}</p>
@@ -1601,7 +1586,7 @@ const ItemForm = () => {
                     onChange={(e) => setForm({ ...form, longDescription: e.target.value })}
                     placeholder="Detailed product description"
                     rows={6}
-                    className="w-full px-4 py-2.5 text-sm rounded-xl border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all duration-200 resize-y min-h-[9rem]"
+                    className="w-full px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all duration-200 resize-y min-h-[9rem]"
                   />
                   {fieldErrors.longDescription && (
                     <p className="mt-1 text-xs text-red-600">{fieldErrors.longDescription}</p>
@@ -1619,7 +1604,7 @@ const ItemForm = () => {
                       value={form.metaTitle}
                       onChange={(e) => setForm({ ...form, metaTitle: e.target.value })}
                       placeholder="Page title for storefront / search"
-                      className="w-full px-4 py-2.5 text-sm rounded-xl border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all duration-200"
+                      className="w-full px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all duration-200"
                     />
                   </div>
                   <div>
@@ -1631,7 +1616,7 @@ const ItemForm = () => {
                       onChange={(e) => setForm({ ...form, metaDescription: e.target.value })}
                       placeholder="Meta description"
                       rows={3}
-                      className="w-full px-4 py-2.5 text-sm rounded-xl border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all duration-200 resize-y min-h-[4.5rem]"
+                      className="w-full px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all duration-200 resize-y min-h-[4.5rem]"
                     />
                   </div>
                   <div>
@@ -1643,7 +1628,7 @@ const ItemForm = () => {
                       value={form.metaTagsStr}
                       onChange={(e) => setForm({ ...form, metaTagsStr: e.target.value })}
                       placeholder="Comma or semicolon separated (e.g. cotton, summer)"
-                      className="w-full px-4 py-2.5 text-sm rounded-xl border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all duration-200"
+                      className="w-full px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all duration-200"
                     />
                   </div>
                 </div>
@@ -1658,7 +1643,7 @@ const ItemForm = () => {
                       value={form.price}
                       onChange={(e) => setForm({ ...form, price: e.target.value })}
                       placeholder="0"
-                      className="w-full px-4 py-2.5 text-sm rounded-xl border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all duration-200"
+                      className="w-full px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all duration-200"
                       required
                     />
                     {fieldErrors.price && (
@@ -1674,7 +1659,7 @@ const ItemForm = () => {
                       value={form.discountedPrice}
                       onChange={(e) => setForm({ ...form, discountedPrice: e.target.value })}
                       placeholder="0"
-                      className="w-full px-4 py-2.5 text-sm rounded-xl border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all duration-200"
+                      className="w-full px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all duration-200"
                     />
                     {fieldErrors.discountedPrice && (
                       <p className="mt-1 text-xs text-red-600">
@@ -1719,9 +1704,9 @@ const ItemForm = () => {
                       type="date"
                       value={form.launchDate || ""}
                       onChange={(e) => setForm({ ...form, launchDate: e.target.value })}
-                      className="w-full px-4 py-2.5 text-sm rounded-xl border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all duration-200"
+                      className="w-full px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all duration-200"
                     />
-                    <p className="mt-1 text-[11px] text-stone-500">
+                    <p className="mt-1 text-[12px] text-stone-500">
                       Storefront stays blurred and locked until this date (or until Coming soon is turned off).
                     </p>
                   </div>
@@ -1738,9 +1723,9 @@ const ItemForm = () => {
                         value={form.defaultColor}
                         onChange={(e) => setForm({ ...form, defaultColor: e.target.value })}
                         placeholder="e.g. Black, BLK, or another catalog default"
-                        className="w-full px-4 py-2.5 text-sm rounded-xl border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all duration-200"
+                        className="w-full px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all duration-200"
                       />
-                      <p className="mt-1 text-[11px] text-stone-500">
+                      <p className="mt-1 text-[12px] text-stone-500">
                         No colour list loaded — free text or colour code from inventory codes.
                       </p>
                     </>
@@ -1797,7 +1782,7 @@ const ItemForm = () => {
                           value={variant.color.name}
                           onChange={(e) => updateVariantColor(vIdx, "name", e.target.value)}
                           placeholder="Color name (e.g. Black, White, Red)"
-                          className="flex-1 px-4 py-2.5 text-sm rounded-xl border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+                          className="flex-1 px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
                         />
                       </div>
                       <div className="flex items-center gap-3">
@@ -1815,7 +1800,7 @@ const ItemForm = () => {
                             }
                           }}
                           placeholder="#000000"
-                          className="flex-1 px-4 py-2.5 text-sm rounded-xl border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent font-mono"
+                          className="flex-1 px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent font-mono"
                           maxLength={7}
                         />
                         <input
@@ -1849,7 +1834,7 @@ const ItemForm = () => {
                                 })
                               }
                               placeholder="e.g. BLK / RED / BLU"
-                              className="flex-1 px-4 py-2.5 text-sm rounded-xl border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+                              className="flex-1 px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
                             />
                           </div>
                         ) : (
@@ -1961,7 +1946,7 @@ const ItemForm = () => {
                         </div>
                       ))}
 
-                      <label className="aspect-square border-2 border-dashed border-border rounded-xl flex flex-col items-center justify-center cursor-pointer hover:border-indigo-500 hover:bg-indigo-50 transition-all">
+                      <label className="aspect-square border-2 border-dashed border-border rounded-xl flex flex-col items-center justify-center cursor-pointer hover:border-brand-500 hover:bg-brand-50 transition-all">
                         <span className="text-3xl text-stone-400">+</span>
                         <span className="text-xs text-stone-500 mt-1 font-medium">Add image</span>
                         <input
@@ -2001,7 +1986,7 @@ const ItemForm = () => {
                 <button
                   type="button"
                   onClick={addVariant}
-                  className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl shadow-md hover:shadow-lg transition-all flex items-center gap-2"
+                  className="px-5 py-2.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-xl shadow-md hover:shadow-lg transition-all flex items-center gap-2"
                 >
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -2020,7 +2005,7 @@ const ItemForm = () => {
                     type="button"
                     onClick={() => {
                       if (!isEdit && !validateVariantsTab()) {
-                        window.alert(
+                        toast.error(
                           "Please complete the Variants tab (add at least one color) before moving to Sizes."
                         );
                         return;
@@ -2038,8 +2023,8 @@ const ItemForm = () => {
             {/* Tab 3 – Sizes */}
             {activeTab === 3 && (
               <div className="space-y-8">
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-indigo-100 bg-indigo-50/60 px-4 py-3">
-                  <p className="text-sm text-indigo-950">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-brand-100 bg-brand-50/60 px-4 py-3">
+                  <p className="text-sm text-brand-950">
                     <span className="font-semibold">UID start series (per size):</span> optional first{" "}
                     <code className="text-xs bg-white/80 px-1 rounded">sku_uid</code> code when this sellable SKU’s
                     sequence is created. After sequences exist, changing this field does not rewind counters.
@@ -2048,12 +2033,12 @@ const ItemForm = () => {
                     <button
                       type="button"
                       onClick={() => setSkuUidModalOpen(true)}
-                      className="shrink-0 inline-flex items-center justify-center px-4 py-2 rounded-lg bg-indigo-700 text-white text-sm font-semibold hover:bg-indigo-800"
+                      className="shrink-0 inline-flex items-center justify-center px-4 py-2 rounded-lg bg-brand-600 text-white text-sm font-semibold hover:bg-brand-700"
                     >
                       See all SKU UIDs
                     </button>
                   ) : (
-                    <span className="text-xs text-indigo-800/80 shrink-0">
+                    <span className="text-xs text-brand-800/80 shrink-0">
                       Save the product first to view / edit UID records.
                     </span>
                   )}
@@ -2074,7 +2059,7 @@ const ItemForm = () => {
                             placeholder="SKU (e.g. TSH-BLK-S)"
                             value={size.sku}
                             onChange={(e) => updateSize(vIdx, sIdx, "sku", e.target.value)}
-                            className="w-full px-3 py-2 text-sm rounded-lg border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+                            className="w-full px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
                           />
                           <input
                             type="number"
@@ -2083,14 +2068,14 @@ const ItemForm = () => {
                             placeholder="UID start series (optional)"
                             value={size.skuUidSeriesStart ?? ""}
                             onChange={(e) => updateSize(vIdx, sIdx, "skuUidSeriesStart", e.target.value)}
-                            className="w-full px-3 py-2 text-sm rounded-lg border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+                            className="w-full px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
                           />
                           <input
                             type="number"
                             placeholder="Stock"
                             value={size.stock}
                             onChange={(e) => updateSize(vIdx, sIdx, "stock", e.target.value)}
-                            className="w-full px-3 py-2 text-sm rounded-lg border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+                            className="w-full px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
                           />
                         </div>
                       ))}
@@ -2109,7 +2094,7 @@ const ItemForm = () => {
                     type="button"
                     onClick={() => {
                       if (!isEdit && !validateSizesTab()) {
-                        window.alert(
+                        toast.error(
                           "Please complete the Sizes tab (add stock for at least one size) before moving to Care."
                         );
                         return;
@@ -2141,7 +2126,7 @@ const ItemForm = () => {
                     }
                     placeholder="Proper care will help maintain fabric quality and color."
                     rows={4}
-                    className="w-full px-4 py-2.5 text-sm rounded-xl border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all resize-none"
+                    className="w-full px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all resize-none"
                   />
                 </div>
 
@@ -2151,7 +2136,7 @@ const ItemForm = () => {
                     <button
                       type="button"
                       onClick={addCareInstruction}
-                      className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-md hover:shadow-lg transition-all flex items-center gap-2 text-sm font-semibold"
+                      className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl shadow-md hover:shadow-lg transition-all flex items-center gap-2 text-sm font-semibold"
                     >
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -2177,7 +2162,7 @@ const ItemForm = () => {
                                 updateCareInstruction(index, "text", e.target.value)
                               }
                               placeholder="Instruction text (e.g. Machine wash cold)"
-                              className="flex-1 px-3 py-2 text-sm rounded-lg border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+                              className="flex-1 px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
                             />
                             <button
                               onClick={() => removeCareInstruction(index)}
@@ -2194,7 +2179,7 @@ const ItemForm = () => {
                                 updateCareInstruction(index, "iconUrl", e.target.value)
                               }
                               placeholder="Icon URL"
-                              className="flex-1 px-3 py-2 text-sm rounded-lg border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+                              className="flex-1 px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
                             />
                             <input
                               type="text"
@@ -2203,7 +2188,7 @@ const ItemForm = () => {
                                 updateCareInstruction(index, "iconKey", e.target.value)
                               }
                               placeholder="Icon Key"
-                              className="flex-1 px-3 py-2 text-sm rounded-lg border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+                              className="flex-1 px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
                             />
                           </div>
                           <label className="block">
@@ -2268,8 +2253,8 @@ const ItemForm = () => {
                   (same as designer inventory and catalog API).
                 </p>
 
-                <div className="rounded-xl border-2 border-indigo-100 bg-indigo-50/30 p-4 space-y-4">
-                  <h3 className="text-sm font-semibold text-indigo-900">Templates (designer parity)</h3>
+                <div className="rounded-xl border-2 border-brand-100 bg-brand-50/30 p-4 space-y-4">
+                  <h3 className="text-sm font-semibold text-brand-900">Templates (designer parity)</h3>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
                       <label className="block text-xs font-semibold text-stone-700 mb-1">Units</label>
@@ -2277,7 +2262,7 @@ const ItemForm = () => {
                         type="text"
                         readOnly
                         value="Both (in & cm)"
-                        className="w-full px-4 py-2.5 text-sm rounded-xl border-2 border-border bg-canvas-muted text-stone-700"
+                        className="w-full px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-canvas-muted text-stone-700"
                       />
                     </div>
                     <div>
@@ -2287,7 +2272,7 @@ const ItemForm = () => {
                       <select
                         value={sizeChartCategory}
                         onChange={(e) => setSizeChartCategory(e.target.value)}
-                        className="w-full px-4 py-2.5 text-sm rounded-xl border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
+                        className="w-full px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
                       >
                         <option value="upper">Upper</option>
                         <option value="lower">Lower</option>
@@ -2298,19 +2283,19 @@ const ItemForm = () => {
                       <button
                         type="button"
                         onClick={applySizeChartPreset}
-                        className="w-full md:w-auto px-4 py-2.5 rounded-xl border-2 border-indigo-300 bg-white text-sm font-semibold text-indigo-800 hover:bg-indigo-50"
+                        className="w-full md:w-auto px-2.5 py-1.5 rounded-lg border border-brand-300 bg-white text-[13px] font-semibold text-brand-800 hover:bg-brand-50"
                       >
                         Apply preset (fills in + cm tables)
                       </button>
                     </div>
                   </div>
 
-                  <div className="rounded-xl border border-indigo-100 bg-white/90 p-3">
+                  <div className="rounded-xl border border-brand-100 bg-white/90 p-3">
                     <p className="mb-2 text-xs font-medium text-stone-700">
                       Template preview ({sizeChartPresetGender} ·{" "}
                       {garmentPresetCategoryLabel(sizeChartCategory)})
                     </p>
-                    <p className="mb-1 text-[11px] font-semibold text-stone-700">Inches (in)</p>
+                    <p className="mb-1 text-[12px] font-semibold text-stone-700">Inches (in)</p>
                     <div className="overflow-x-auto rounded-lg border border-border bg-white mb-4">
                       <table className="w-full min-w-[640px] text-xs">
                         <thead>
@@ -2341,7 +2326,7 @@ const ItemForm = () => {
                         </tbody>
                       </table>
                     </div>
-                    <p className="mb-1 text-[11px] font-semibold text-stone-700">Centimeters (cm) — from sample inches</p>
+                    <p className="mb-1 text-[12px] font-semibold text-stone-700">Centimeters (cm) — from sample inches</p>
                     <div className="overflow-x-auto rounded-lg border border-border bg-white">
                       <table className="w-full min-w-[640px] text-xs">
                         <thead>
@@ -2390,12 +2375,12 @@ const ItemForm = () => {
                   const labelPh =
                     side === "in" ? "Label (e.g. Chest (in))" : "Label (e.g. Chest (cm))";
                   const fieldClass =
-                    "w-full px-3 py-2 text-sm rounded-lg border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all";
+                    "w-full px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all";
 
                   return (
                     <div
                       key={side}
-                      className="rounded-xl border-2 border-indigo-100 bg-indigo-50/30 p-4 sm:p-5 space-y-4"
+                      className="rounded-xl border-2 border-brand-100 bg-brand-50/30 p-4 sm:p-5 space-y-4"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <h3 className="text-base font-semibold text-stone-900">{sideTitle}</h3>
@@ -2403,14 +2388,14 @@ const ItemForm = () => {
                           <button
                             type="button"
                             onClick={() => addSizeChartHeader(side)}
-                            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold shadow-sm"
+                            className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-sm font-semibold shadow-sm"
                           >
                             + Header
                           </button>
                           <button
                             type="button"
                             onClick={() => addSizeChartRow(side)}
-                            className="px-4 py-2 border-2 border-indigo-200 bg-white text-indigo-800 rounded-xl text-sm font-semibold hover:bg-indigo-50"
+                            className="px-4 py-2 border-2 border-brand-200 bg-white text-brand-800 rounded-xl text-sm font-semibold hover:bg-brand-50"
                           >
                             + Row
                           </button>
@@ -2488,7 +2473,7 @@ const ItemForm = () => {
                               key={rowIndex}
                               className="border-2 border-border rounded-xl p-4 bg-white space-y-3"
                             >
-                              <p className="text-[11px] font-semibold uppercase tracking-wide text-stone-500">
+                              <p className="text-[12px] font-semibold uppercase tracking-wide text-stone-500">
                                 Size row {rowIndex + 1}
                                 {row.size ? (
                                   <span className="ml-2 normal-case text-gray-800">— {row.size}</span>
@@ -2566,7 +2551,7 @@ const ItemForm = () => {
                             Measurement images (
                             {side === "in" ? "measureImagesIn" : "measureImagesCm"})
                           </h4>
-                          <label className="cursor-pointer inline-flex items-center gap-2 rounded-xl border-2 border-border bg-white px-4 py-2 text-sm font-semibold text-stone-700 hover:border-indigo-400 hover:bg-indigo-50">
+                          <label className="cursor-pointer inline-flex items-center gap-2 rounded-xl border-2 border-border bg-white px-4 py-2 text-sm font-semibold text-stone-700 hover:border-brand-400 hover:bg-brand-50">
                             + Add images
                             <input
                               type="file"
@@ -2585,7 +2570,7 @@ const ItemForm = () => {
                           <div className="grid grid-cols-3 sm:grid-cols-4 gap-4">
                             {(chart.measureImages || []).map((img, idx) => (
                               <div key={idx} className="relative group flex flex-col gap-1">
-                                <span className="text-center text-[11px] font-semibold text-stone-600">
+                                <span className="text-center text-[12px] font-semibold text-stone-600">
                                   Guide image {idx + 1}
                                 </span>
                                 <img
@@ -2652,7 +2637,7 @@ const ItemForm = () => {
                         })
                       }
                       placeholder="Title (e.g. Free Shipping)"
-                      className="w-full px-4 py-2.5 text-sm rounded-xl border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+                      className="w-full px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
                     />
                     <input
                       type="text"
@@ -2667,7 +2652,7 @@ const ItemForm = () => {
                         })
                       }
                       placeholder="Estimated Delivery (e.g. Delivery within 4-6 business days)"
-                      className="w-full px-4 py-2.5 text-sm rounded-xl border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+                      className="w-full px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
                     />
                     <input
                       type="number"
@@ -2682,7 +2667,7 @@ const ItemForm = () => {
                         })
                       }
                       placeholder="Shipping Charges (₹)"
-                      className="w-full px-4 py-2.5 text-sm rounded-xl border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+                      className="w-full px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
                     />
                     <div className="flex gap-3">
                       <input
@@ -2695,7 +2680,7 @@ const ItemForm = () => {
                           })
                         }
                         placeholder="Icon URL"
-                        className="flex-1 px-4 py-2.5 text-sm rounded-xl border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+                        className="flex-1 px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
                       />
                       <input
                         type="text"
@@ -2707,7 +2692,7 @@ const ItemForm = () => {
                           })
                         }
                         placeholder="Icon Key"
-                        className="flex-1 px-4 py-2.5 text-sm rounded-xl border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+                        className="flex-1 px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
                       />
                     </div>
                     <label className="block">
@@ -2769,7 +2754,7 @@ const ItemForm = () => {
                         })
                       }
                       placeholder="Text (e.g. Cash on Delivery available)"
-                      className="w-full px-4 py-2.5 text-sm rounded-xl border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+                      className="w-full px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
                     />
                     <div className="flex gap-3">
                       <input
@@ -2782,7 +2767,7 @@ const ItemForm = () => {
                           })
                         }
                         placeholder="Icon URL"
-                        className="flex-1 px-4 py-2.5 text-sm rounded-xl border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+                        className="flex-1 px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
                       />
                       <input
                         type="text"
@@ -2794,7 +2779,7 @@ const ItemForm = () => {
                           })
                         }
                         placeholder="Icon Key"
-                        className="flex-1 px-4 py-2.5 text-sm rounded-xl border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+                        className="flex-1 px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
                       />
                     </div>
                     <label className="block">
@@ -2856,7 +2841,7 @@ const ItemForm = () => {
                         })
                       }
                       placeholder="Text (e.g. 4-day easy return policy)"
-                      className="w-full px-4 py-2.5 text-sm rounded-xl border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+                      className="w-full px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
                     />
                     <div className="flex gap-3">
                       <input
@@ -2869,7 +2854,7 @@ const ItemForm = () => {
                           })
                         }
                         placeholder="Icon URL"
-                        className="flex-1 px-4 py-2.5 text-sm rounded-xl border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+                        className="flex-1 px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
                       />
                       <input
                         type="text"
@@ -2881,7 +2866,7 @@ const ItemForm = () => {
                           })
                         }
                         placeholder="Icon Key"
-                        className="flex-1 px-4 py-2.5 text-sm rounded-xl border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+                        className="flex-1 px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
                       />
                     </div>
                     <label className="block">
@@ -2943,7 +2928,7 @@ const ItemForm = () => {
                       }
                       placeholder="Text (e.g. Orders can be exchanged within 4 days of delivery)"
                       rows={3}
-                      className="w-full px-4 py-2.5 text-sm rounded-xl border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all resize-none"
+                      className="w-full px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all resize-none"
                     />
                     <div className="flex gap-3">
                       <input
@@ -2956,7 +2941,7 @@ const ItemForm = () => {
                           })
                         }
                         placeholder="Icon URL"
-                        className="flex-1 px-4 py-2.5 text-sm rounded-xl border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+                        className="flex-1 px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
                       />
                       <input
                         type="text"
@@ -2968,7 +2953,7 @@ const ItemForm = () => {
                           })
                         }
                         placeholder="Icon Key"
-                        className="flex-1 px-4 py-2.5 text-sm rounded-xl border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+                        className="flex-1 px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
                       />
                     </div>
                     <label className="block">
@@ -3030,7 +3015,7 @@ const ItemForm = () => {
                       }
                       placeholder="Text (e.g. Orders can be cancelled within 24 hours of placement)"
                       rows={3}
-                      className="w-full px-4 py-2.5 text-sm rounded-xl border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all resize-none"
+                      className="w-full px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all resize-none"
                     />
                     <div className="flex gap-3">
                       <input
@@ -3043,7 +3028,7 @@ const ItemForm = () => {
                           })
                         }
                         placeholder="Icon URL"
-                        className="flex-1 px-4 py-2.5 text-sm rounded-xl border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+                        className="flex-1 px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
                       />
                       <input
                         type="text"
@@ -3055,7 +3040,7 @@ const ItemForm = () => {
                           })
                         }
                         placeholder="Icon Key"
-                        className="flex-1 px-4 py-2.5 text-sm rounded-xl border-2 border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+                        className="flex-1 px-2.5 py-1.5 text-[13px] rounded-lg border border-border bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
                       />
                     </div>
                     <label className="block">
@@ -3130,7 +3115,7 @@ const ItemForm = () => {
                     <button
                       type="button"
                       onClick={addFilter}
-                      className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-md hover:shadow-lg transition-all flex items-center gap-2 text-sm font-semibold"
+                      className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl shadow-md hover:shadow-lg transition-all flex items-center gap-2 text-sm font-semibold"
                     >
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -3194,7 +3179,7 @@ const ItemForm = () => {
               <button
                 onClick={handleSave}
                 disabled={loading}
-                className="px-8 py-3 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white rounded-xl hover:from-indigo-700 hover:to-indigo-800 transition-all font-semibold shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+                className="px-8 py-3 bg-gradient-to-r from-brand-600 to-brand-700 text-white rounded-xl hover:from-brand-700 hover:to-brand-800 transition-all font-semibold shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed text-sm"
               >
                 {loading ? (
                   <span className="flex items-center justify-center gap-2">

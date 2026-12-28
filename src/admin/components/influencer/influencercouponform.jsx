@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
 import { useAdminPanelBasePath } from "../../../context/AdminPanelBasePathContext";
-import { btnOutline, formPageWrap, formToolbar, FormSection } from "./influencerShared";
+import { formPageWrap, FormSection } from "./influencerShared";
+import { Crumbs } from "../../ui/Crumbs";
 
 const InfluencerCouponForm = () => {
   const navigate = useNavigate();
@@ -11,17 +11,12 @@ const InfluencerCouponForm = () => {
 
   return (
     <div className={formPageWrap}>
-      <div className={formToolbar}>
-        <button type="button" onClick={() => navigate(ap("influencer/coupons"))} className={btnOutline}>
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-          Back
-        </button>
-        <h1 className="mr-auto min-w-0 text-base font-bold tracking-tight sm:text-lg">
-          Influencer coupon form
-        </h1>
-      </div>
+      <Crumbs
+        title="Influencer coupon form"
+        onBack={() => navigate(ap("influencer/coupons"))}
+      />
       <FormSection title="Not in use" hint="Attach and detach coupons from the influencer coupons list.">
-        <p className="text-[11px] text-stone-600">
+        <p className="text-[12px] text-stone-600">
           This route is reserved. Open{" "}
           <button
             type="button"

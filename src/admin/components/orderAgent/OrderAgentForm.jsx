@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import { useAdminPanelBasePath } from "../../../context/AdminPanelBasePathContext";
@@ -7,6 +7,8 @@ import {
   getOrderAgentById,
   updateOrderAgent,
 } from "../../apis/OrderAgentapi";
+import { btnOutline, btnPrimary, formStickyFooter } from "../Section/sectionShared";
+import { Crumbs } from "../../ui/Crumbs";
 
 const inputClass =
   "mt-1 w-full rounded-lg border border-stone-200 px-3 py-2 text-sm";
@@ -16,10 +18,14 @@ export default function OrderAgentForm() {
   const isEdit = Boolean(id);
   const navigate = useNavigate();
   const basePath = useAdminPanelBasePath();
-  const ap = (suffix) =>
-    `${basePath}/${String(suffix || "").replace(/^\/+/, "")}`.replace(/\/+/g, "/");
+  // Stable, so the load effect below runs once and does not overwrite what is being typed.
+  const ap = useCallback(
+    (suffix) => `${basePath}/${String(suffix || "").replace(/^\/+/, "")}`.replace(/\/+/g, "/"),
+    [basePath],
+  );
 
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(isEdit);
+  const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
     name: "",
     phoneNumber: "",
@@ -30,7 +36,6 @@ export default function OrderAgentForm() {
   useEffect(() => {
     if (!isEdit) return;
     (async () => {
-      setLoading(true);
       try {
         const res = await getOrderAgentById(id);
         const data = res?.data?.data ?? res?.data;
@@ -51,7 +56,7 @@ export default function OrderAgentForm() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true);
+    setSaving(true);
     try {
       if (isEdit) {
         await updateOrderAgent(id, form);
@@ -64,17 +69,18 @@ export default function OrderAgentForm() {
     } catch (err) {
       toast.error(err?.response?.data?.message || "Save failed");
     } finally {
-      setLoading(false);
+      setSaving(false);
     }
   };
 
   return (
-    <div className="mx-auto max-w-lg p-4">
-      <h1 className="mb-4 text-lg font-semibold">
-        {isEdit ? "Edit order agent" : "Create order agent"}
-      </h1>
-      <form onSubmit={handleSubmit} className="space-y-4 rounded-xl border border-stone-200 bg-white p-6">
-        <label className="block text-sm font-medium text-stone-700">
+    <div className="text-stone-900">
+      <Crumbs
+        title={isEdit ? "Edit order agent" : "Create order agent"}
+        onBack={() => navigate(ap("order-agents"))}
+      />
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <label className="block text-[12px] font-medium text-stone-700">
           Name
           <input
             required
@@ -83,7 +89,7 @@ export default function OrderAgentForm() {
             onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
           />
         </label>
-        <label className="block text-sm font-medium text-stone-700">
+        <label className="block text-[12px] font-medium text-stone-700">
           Phone number
           <input
             required
@@ -92,7 +98,7 @@ export default function OrderAgentForm() {
             onChange={(e) => setForm((f) => ({ ...f, phoneNumber: e.target.value }))}
           />
         </label>
-        <label className="block text-sm font-medium text-stone-700">
+        <label className="block text-[12px] font-medium text-stone-700">
           Agent code
           <input
             required
@@ -102,7 +108,7 @@ export default function OrderAgentForm() {
             placeholder="e.g. OA-001"
           />
         </label>
-        <label className="block text-sm font-medium text-stone-700">
+        <label className="block text-[12px] font-medium text-stone-700">
           Status
           <select
             className={inputClass}
@@ -113,20 +119,12 @@ export default function OrderAgentForm() {
             <option value="CLOSED">CLOSED</option>
           </select>
         </label>
-        <div className="flex gap-2 pt-2">
-          <button
-            type="submit"
-            disabled={loading}
-            className="rounded-lg bg-stone-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
-          >
-            {loading ? "Saving…" : "Save"}
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate(ap("order-agents"))}
-            className="rounded-lg border border-stone-200 px-4 py-2 text-sm"
-          >
+        <div className={formStickyFooter}>
+          <button type="button" onClick={() => navigate(ap("order-agents"))} className={btnOutline}>
             Cancel
+          </button>
+          <button type="submit" disabled={loading || saving} className={btnPrimary}>
+            {saving ? "Saving…" : isEdit ? "Save" : "Create"}
           </button>
         </div>
       </form>

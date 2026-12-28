@@ -70,12 +70,12 @@ export default function ActiveUsers() {
     <div>
       <form
         onSubmit={applyFilters}
-        className="mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-white p-1.5 shadow-sm"
+        className="list-bar flex flex-wrap items-center gap-2"
       >
         <h1 className="mr-auto min-w-0 shrink-0 text-base font-bold tracking-tight sm:text-lg">
           Active users
         </h1>
-        <span className="hidden shrink-0 text-[11px] text-stone-500 sm:inline">
+        <span className="hidden shrink-0 text-[12px] text-stone-500 sm:inline">
           Total {pagination.totalUsers} · Active {pagination.totalActiveUsers}
         </span>
         <input
@@ -99,25 +99,13 @@ export default function ActiveUsers() {
           className={`${inputClass} shrink-0`}
           title="To date"
         />
-        <select
-          value={pagination.limit}
-          onChange={(e) =>
-            setPagination((p) => ({ ...p, page: 1, limit: parseInt(e.target.value, 10) || 20 }))
-          }
-          className={`${inputClass} shrink-0 min-w-[108px]`}
-          title="Rows per page"
-        >
-          <option value={20}>20 / page</option>
-          <option value={50}>50 / page</option>
-          <option value={100}>100 / page</option>
-        </select>
         <button type="submit" className={btnPrimary}>
           Apply
         </button>
       </form>
 
       <div className={tableScrollShell}>
-        <table className="min-w-[920px] w-full divide-y divide-border text-[11px]">
+        <table className="min-w-[920px] w-full divide-y divide-border text-[12px]">
           <thead className="sticky top-0 z-10 bg-canvas-muted/90 shadow-[0_1px_0_0_var(--color-border)]">
             <tr>
               <th className={`${thClass} w-10 text-center`}>#</th>
@@ -145,7 +133,7 @@ export default function ActiveUsers() {
             ) : (
               rows.map((u, idx) => (
                 <tr key={u._id} className="hover:bg-canvas-muted/50">
-                  <td className="px-2 py-2 text-center text-[10px] font-semibold text-stone-500">
+                  <td className="px-2 py-2 text-center text-[12px] font-semibold text-stone-500">
                     {(pagination.page - 1) * pagination.limit + idx + 1}
                   </td>
                   <td className="px-2 py-2 font-semibold text-stone-900">{u.name || "—"}</td>
@@ -167,11 +155,24 @@ export default function ActiveUsers() {
         </table>
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[11px] text-stone-500">
+      <div className="list-foot flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[12px] text-stone-500">
           Page {pagination.page} of {totalPages} ({pagination.total} total)
         </p>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
+        <select
+          value={pagination.limit}
+          onChange={(e) =>
+            setPagination((p) => ({ ...p, page: 1, limit: parseInt(e.target.value, 10) || 20 }))
+          }
+          className={`${inputClass} shrink-0 min-w-[108px]`}
+          title="Rows per page"
+          aria-label="Rows per page"
+        >
+          <option value={20}>20 / page</option>
+          <option value={50}>50 / page</option>
+          <option value={100}>100 / page</option>
+        </select>
           <button
             type="button"
             disabled={pagination.page <= 1}

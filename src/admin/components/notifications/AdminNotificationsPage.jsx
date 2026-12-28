@@ -89,7 +89,7 @@ export default function AdminNotificationsPage() {
         subtitle="Updates and system alerts"
       >
         {unreadCount > 0 ? (
-          <span className="rounded-full bg-brand-100 px-2 py-0.5 text-[10px] font-semibold text-brand-700">
+          <span className="rounded-full bg-brand-100 px-2 py-0.5 text-[12px] font-semibold text-brand-700">
             {unreadCount} unread
           </span>
         ) : null}
@@ -120,14 +120,14 @@ export default function AdminNotificationsPage() {
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
-                  <p className="flex-1 text-[11px] font-semibold text-stone-900">{n.title}</p>
-                  <span className="shrink-0 text-[10px] text-stone-500">
+                  <p className="flex-1 text-[12px] font-semibold text-stone-900">{n.title}</p>
+                  <span className="shrink-0 text-[12px] text-stone-500">
                     {formatNotificationDate(n.createdAt)}
                   </span>
                 </div>
-                {n.body ? <p className="mt-0.5 text-[11px] text-stone-600">{n.body}</p> : null}
+                {n.body ? <p className="mt-0.5 text-[12px] text-stone-600">{n.body}</p> : null}
                 {n.module === "order" && n.referenceId ? (
-                  <p className="mt-1 text-[10px] font-medium text-brand-600">View orders →</p>
+                  <p className="mt-1 text-[12px] font-medium text-brand-600">View orders →</p>
                 ) : null}
               </button>
             </li>

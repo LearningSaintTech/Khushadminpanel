@@ -1,3 +1,4 @@
+import toast from "react-hot-toast";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -19,12 +20,12 @@ import {
   btnIconEdit,
   btnPrimary,
   btnOutline,
-  tabActive,
-  tabInactive,
+  inputClass,
   tableHeadClass,
   tableScrollShell,
   thClass,
 } from "./sectionShared";
+import { ListActions } from "../../ui/ListActions";
 
 const TYPE_TABS = [
   { id: "ALL", label: "All" },
@@ -167,7 +168,7 @@ function StatusTogglePreviewModal({
             <h2 id="section-status-preview-title" className="text-sm font-semibold text-stone-900">
               Review status change
             </h2>
-            <p className="mt-0.5 text-[11px] text-stone-500">
+            <p className="mt-0.5 text-[12px] text-stone-500">
               Confirm before {isActivating ? "activating" : "deactivating"} this section
             </p>
           </div>
@@ -190,11 +191,11 @@ function StatusTogglePreviewModal({
                 : "border-amber-200 bg-amber-50 text-amber-900"
             }`}
           >
-            <p className="text-[10px] font-semibold uppercase tracking-wide">Action</p>
+            <p className="text-[12px] font-semibold uppercase tracking-wide">Action</p>
             <p className="mt-1 font-medium">
               {overview.currentStatus} → {overview.newStatus}
             </p>
-            <p className="mt-1 text-[10px] opacity-90">
+            <p className="mt-1 text-[12px] opacity-90">
               {isActivating
                 ? "Section will be visible on configured platforms after activation."
                 : "Section will be hidden from the storefront after deactivation."}
@@ -202,38 +203,38 @@ function StatusTogglePreviewModal({
           </div>
 
           <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-emerald-900">
-            <p className="text-[10px] font-semibold uppercase tracking-wide">Discount</p>
+            <p className="text-[12px] font-semibold uppercase tracking-wide">Discount</p>
             <p className="mt-1 font-medium">NOT SENT — status toggle does not change discount</p>
-            <p className="mt-1 text-[10px] opacity-90">
+            <p className="mt-1 text-[12px] opacity-90">
               Existing section discount on server: {overview.discountSummary}
             </p>
           </div>
 
           <dl className="grid gap-2 sm:grid-cols-2">
             <div>
-              <dt className="text-[10px] font-semibold uppercase text-stone-500">Section</dt>
+              <dt className="text-[12px] font-semibold uppercase text-stone-500">Section</dt>
               <dd className="font-medium text-stone-900">{overview.title}</dd>
             </div>
             <div>
-              <dt className="text-[10px] font-semibold uppercase text-stone-500">Type</dt>
+              <dt className="text-[12px] font-semibold uppercase text-stone-500">Type</dt>
               <dd className="font-medium text-stone-900">{overview.type}</dd>
             </div>
             <div>
-              <dt className="text-[10px] font-semibold uppercase text-stone-500">Section ID</dt>
-              <dd className="break-all font-mono text-[10px] text-stone-700">{overview.sectionId}</dd>
+              <dt className="text-[12px] font-semibold uppercase text-stone-500">Section ID</dt>
+              <dd className="break-all font-mono text-[12px] text-stone-700">{overview.sectionId}</dd>
             </div>
             <div>
-              <dt className="text-[10px] font-semibold uppercase text-stone-500">Products</dt>
+              <dt className="text-[12px] font-semibold uppercase text-stone-500">Products</dt>
               <dd className="tabular-nums text-stone-900">{overview.productCount}</dd>
             </div>
             <div>
-              <dt className="text-[10px] font-semibold uppercase text-stone-500">Order</dt>
+              <dt className="text-[12px] font-semibold uppercase text-stone-500">Order</dt>
               <dd className="text-stone-900">
                 App {overview.appOrder ?? "—"} · Web {overview.webOrder ?? "—"}
               </dd>
             </div>
             <div>
-              <dt className="text-[10px] font-semibold uppercase text-stone-500">Platforms</dt>
+              <dt className="text-[12px] font-semibold uppercase text-stone-500">Platforms</dt>
               <dd className="text-stone-900">
                 {overview.isApp ? "App" : ""}
                 {overview.isApp && overview.isWeb ? " · " : ""}
@@ -244,10 +245,10 @@ function StatusTogglePreviewModal({
           </dl>
 
           <div>
-            <p className="mb-1 text-[10px] font-semibold uppercase text-stone-500">
+            <p className="mb-1 text-[12px] font-semibold uppercase text-stone-500">
               API request (what will be sent)
             </p>
-            <pre className="max-h-40 overflow-auto rounded-lg border border-border bg-canvas-muted p-2 text-[10px] leading-relaxed text-stone-800">
+            <pre className="max-h-40 overflow-auto rounded-lg border border-border bg-canvas-muted p-2 text-[12px] leading-relaxed text-stone-800">
               {JSON.stringify(overview.apiRequest, null, 2)}
             </pre>
           </div>
@@ -419,7 +420,7 @@ const Section = () => {
     } catch (err) {
       console.error(`${LOG} DELETE error`, err);
       sectionListLog("DELETE failed", { sectionId: id, err });
-      alert("Failed to delete section");
+      toast.error("Failed to delete section");
     } finally {
       setBusyId("");
     }
@@ -481,7 +482,7 @@ const Section = () => {
         discountWasSent: false,
         err,
       });
-      alert("Failed to update status");
+      toast.error("Failed to update status");
     } finally {
       setBusyId("");
     }
@@ -504,7 +505,7 @@ const Section = () => {
 
   return (
     <div className="text-stone-900">
-      <div className="mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-white p-1.5 shadow-sm">
+      <div className="list-bar flex flex-wrap items-center gap-2">
         <h1 className="mr-auto min-w-0 text-base font-bold tracking-tight sm:text-lg">Sections</h1>
 
             <div className="relative w-full min-w-[140px] sm:min-w-[240px] sm:max-w-xs sm:flex-1">
@@ -514,7 +515,7 @@ const Section = () => {
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="Search title, description, path…"
-                className="w-full min-w-[140px] max-w-xs rounded-lg border border-border bg-white py-1.5 pl-8 pr-8 text-[11px] text-stone-900 outline-none transition placeholder:text-stone-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+                className="w-full min-w-[140px] max-w-xs rounded-lg border border-border bg-white py-1.5 pl-8 pr-8 text-[12px] text-stone-900 outline-none transition placeholder:text-stone-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
               />
               {searchInput && (
                 <button
@@ -529,19 +530,18 @@ const Section = () => {
             </div>
 
             <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-              {TYPE_TABS.map((tab) => {
-                const active = typeFilter === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setTypeFilter(tab.id)}
-                    className={active ? tabActive : tabInactive}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
+              <select
+                className={inputClass}
+                value={typeFilter}
+                onChange={(e) => setTypeFilter(e.target.value)}
+                aria-label="Section type"
+              >
+                {TYPE_TABS.map((tab) => (
+                  <option key={tab.id} value={tab.id}>
+                    {tab.id === "ALL" ? "All types" : tab.label}
+                  </option>
+                ))}
+              </select>
               {hasActiveFilters && !loading && (
                 <button
                   type="button"
@@ -549,31 +549,33 @@ const Section = () => {
                     setTypeFilter("ALL");
                     clearSearch();
                   }}
-                  className="text-[11px] font-medium text-brand-600 hover:text-brand-800"
+                  className="text-[12px] font-medium text-brand-600 hover:text-brand-800"
                 >
                   Clear
                 </button>
               )}
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                sectionListLog("CREATE navigate — new section (no payload yet)", {
-                  discountWillBeSentToApi: false,
-                  note: "Discount is only sent after user checks Add discount and confirms review on form",
-                });
-                navigate(ap("section/create"));
-              }}
-              className={`${btnPrimary} shrink-0`}
-            >
-              <FiPlus className="h-3.5 w-3.5" aria-hidden />
-              Create
-            </button>
+            <ListActions>
+              <button
+                type="button"
+                onClick={() => {
+                  sectionListLog("CREATE navigate — new section (no payload yet)", {
+                    discountWillBeSentToApi: false,
+                    note: "Discount is only sent after user checks Add discount and confirms review on form",
+                  });
+                  navigate(ap("section/create"));
+                }}
+                className={`${btnPrimary} shrink-0`}
+              >
+                <FiPlus className="h-3.5 w-3.5" aria-hidden />
+                Create
+              </button>
+            </ListActions>
       </div>
 
       <div className={tableScrollShell}>
-        <table className="min-w-[960px] w-full divide-y divide-border text-[11px]">
+        <table className="min-w-[960px] w-full divide-y divide-border text-[12px]">
           <thead className={tableHeadClass}>
             <tr>
               <th className={`${thClass} w-10 text-center`}>#</th>
@@ -605,7 +607,7 @@ const Section = () => {
                     <FiLayers className="h-4 w-4" aria-hidden />
                   </div>
                   <p className="text-sm font-semibold text-stone-900">{emptyMessage}</p>
-                  <p className="mx-auto mt-1 max-w-sm text-[11px] text-stone-500">
+                  <p className="mx-auto mt-1 max-w-sm text-[12px] text-stone-500">
                     {hasActiveFilters
                       ? "Try another keyword or switch the type filter."
                       : "Create your first homepage section to showcase products or categories."}
@@ -657,7 +659,7 @@ const Section = () => {
                         key={section._id}
                         className="transition-colors hover:bg-canvas-muted/50"
                       >
-                        <td className="px-2 py-2 text-center text-[10px] font-semibold text-stone-500">
+                        <td className="px-2 py-2 text-center text-[12px] font-semibold text-stone-500">
                           {(page - 1) * limit + idx + 1}
                         </td>
                         <td className="px-2 py-1.5">
@@ -671,7 +673,7 @@ const Section = () => {
                               }}
                             />
                           ) : (
-                            <div className="flex h-10 w-16 items-center justify-center rounded-md border border-dashed border-border bg-canvas-muted text-[9px] font-medium text-stone-400">
+                            <div className="flex h-10 w-16 items-center justify-center rounded-md border border-dashed border-border bg-canvas-muted text-[12px] font-medium text-stone-400">
                               No image
                             </div>
                           )}
@@ -679,19 +681,19 @@ const Section = () => {
                         <td className="px-2 py-1.5">
                           <p className="font-medium text-stone-900 line-clamp-2">{section.title}</p>
                           {section.text && (
-                            <p className="mt-0.5 max-w-[200px] truncate text-[10px] text-stone-500">
+                            <p className="mt-0.5 max-w-[200px] truncate text-[12px] text-stone-500">
                               {section.text}
                             </p>
                           )}
                           {section.navigation?.navigate && (
-                            <p className="mt-1 font-mono text-[10px] text-brand-600">
+                            <p className="mt-1 font-mono text-[12px] text-brand-600">
                               {section.navigation.navigate}
                             </p>
                           )}
                         </td>
                         <td className="px-2 py-1.5">
                           <span
-                            className={`inline-flex rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                            className={`inline-flex rounded px-1.5 py-0.5 text-[12px] font-medium ${
                               section.type === "CATEGORY"
                                 ? "bg-violet-50 text-violet-700 ring-1 ring-violet-200/60"
                                 : "bg-sky-50 text-sky-700 ring-1 ring-sky-200/60"
@@ -700,7 +702,7 @@ const Section = () => {
                             {section.type || "—"}
                           </span>
                           {categoryName && (
-                            <p className="mt-1 max-w-[120px] truncate text-[11px] text-stone-500">
+                            <p className="mt-1 max-w-[120px] truncate text-[12px] text-stone-500">
                               {categoryName}
                             </p>
                           )}
@@ -710,7 +712,7 @@ const Section = () => {
                         </td>
                         <td className="px-2 py-1.5">
                           <span
-                            className={`inline-flex max-w-[160px] rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                            className={`inline-flex max-w-[160px] rounded px-1.5 py-0.5 text-[12px] font-medium ${
                               formatSectionDiscount(section) === "None"
                                 ? "bg-canvas-muted text-stone-600"
                                 : section.bindOffer?.offerType
@@ -721,7 +723,7 @@ const Section = () => {
                             <span className="line-clamp-2">{formatSectionDiscount(section)}</span>
                           </span>
                         </td>
-                        <td className="px-2 py-1.5 text-[11px] text-stone-600 tabular-nums">
+                        <td className="px-2 py-1.5 text-[12px] text-stone-600 tabular-nums">
                           <div className="flex flex-col gap-0.5">
                             <span>
                               App{" "}
@@ -740,12 +742,12 @@ const Section = () => {
                         <td className="px-2 py-1.5">
                           <div className="flex flex-wrap gap-1">
                             {section.isApp && (
-                              <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-700">
+                              <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[12px] font-bold uppercase tracking-wide text-emerald-700">
                                 App
                               </span>
                             )}
                             {section.isWeb && (
-                              <span className="rounded-md bg-blue-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-blue-700">
+                              <span className="rounded-md bg-blue-50 px-2 py-0.5 text-[12px] font-bold uppercase tracking-wide text-blue-700">
                                 Web
                               </span>
                             )}
@@ -759,7 +761,7 @@ const Section = () => {
                             type="button"
                             disabled={isBusy}
                             onClick={() => handleToggleClick(section)}
-                            className={`rounded px-1.5 py-0.5 text-[10px] font-medium transition ${
+                            className={`rounded px-1.5 py-0.5 text-[12px] font-medium transition ${
                               section.isActive
                                 ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/60 hover:opacity-80"
                                 : "bg-canvas-muted text-stone-600 hover:bg-stone-200"
@@ -806,8 +808,8 @@ const Section = () => {
         </table>
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[11px] text-stone-500">
+      <div className="list-foot flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[12px] text-stone-500">
           Page {page} of {totalPages}
           {(pagination?.total != null || filteredTotal > 0) && (
             <span>

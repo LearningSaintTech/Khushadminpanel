@@ -6,39 +6,136 @@
 }
 
 
-/* Khush Midnight Plum — see docs/KHUSH_ADMIN_DESIGN_SYSTEM.md */
+/* MealJi console design on Khush's black and white, with one accent colour per area
+   (see [data-section] below). */
 @theme {
-  --color-brand-50: #f6f4fa;
-  --color-brand-100: #ede8f4;
-  --color-brand-500: #8268b8;
-  --color-brand-600: #6b4fa3;
-  --color-brand-700: #5c3d8a;
-  --color-brand-800: #3f2960;
-  --color-brand-900: #2a1a3d;
-  --color-brand-950: #1e1229;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  --color-canvas: #f4f2ef;
-  --color-canvas-muted: #ebe8e3;
-  --color-border: #ddd8d0;
+  --color-ink: #14171b;
+  --color-ink-soft: #343a43;
+  --color-muted: #5a626d;
+  --color-subtle: #868e99;
+  --color-canvas: #f1f3f6;
+  --color-paper: #ffffff;
+  --color-sunken: #f0f2f5;
+  --color-line: #dde1e7;
+  --color-line-strong: #c5cbd4;
 
-  --color-gold-50: #fbf7ef;
-  --color-gold-100: #f5edd8;
-  --color-gold-500: #b8954a;
-  --color-gold-600: #9a7b3c;
+  --color-brand-50: #f3f3f3;
+  --color-brand-100: #e8e8e8;
+  --color-brand-200: #d4d4d4;
+  --color-brand-300: #a8a8a8;
+  --color-brand-400: #737373;
+  --color-brand-500: #404040;
+  --color-brand-600: #111111;
+  --color-brand-700: #2b2b2b;
+  --color-brand-800: #1f1f1f;
+  --color-brand-900: #141414;
+  --color-brand-950: #0a0a0a;
 
-  --color-success: #2f6f5e;
-  --color-success-bg: #e6f2ee;
-  --color-warning: #8a6d1d;
-  --color-warning-bg: #f8f1e3;
-  --color-danger: #9b3d42;
-  --color-danger-bg: #f9ebec;
-  --color-info: #3d6b8c;
-  --color-info-bg: #e8f0f6;
+  --color-success-50: #ecfdf5;
+  --color-success-600: #059669;
+  --color-success-700: #047857;
+  --color-danger-50: #fef2f2;
+  --color-danger-600: #dc2626;
+  --color-danger-700: #b91c1c;
+  --color-warning-50: #fffbeb;
+  --color-warning-600: #d97706;
+  --color-warning-700: #b45309;
+  --color-info-50: #eff6ff;
+  --color-info-600: #2563eb;
+  --color-info-700: #1d4ed8;
+
+  /* Names the existing Khush pages already use, mapped to the values above. */
+  --color-canvas-muted: #f0f2f5;
+  --color-border: #dde1e7;
+  --color-success: #047857;
+  --color-success-bg: #ecfdf5;
+  --color-warning: #b45309;
+  --color-warning-bg: #fffbeb;
+  --color-danger: #b91c1c;
+  --color-danger-bg: #fef2f2;
+  --color-info: #1d4ed8;
+  --color-info-bg: #eff6ff;
+  --color-gold-50: #fffbeb;
+  --color-gold-100: #fef3c7;
+  --color-gold-500: #d97706;
+  --color-gold-600: #b45309;
+
+  /* Pages use Tailwind stone, gray and slate; all become one neutral grey scale. */
+  --color-stone-50: #f8f9fb;
+  --color-stone-100: #f0f2f5;
+  --color-stone-200: #dde1e7;
+  --color-stone-300: #c5cbd4;
+  --color-stone-400: #868e99;
+  --color-stone-500: #5a626d;
+  --color-stone-600: #474e58;
+  --color-stone-700: #343a43;
+  --color-stone-800: #23272e;
+  --color-stone-900: #14171b;
+  --color-stone-950: #0a0c0e;
+  --color-gray-50: #f8f9fb;
+  --color-gray-100: #f0f2f5;
+  --color-gray-200: #dde1e7;
+  --color-gray-300: #c5cbd4;
+  --color-gray-400: #868e99;
+  --color-gray-500: #5a626d;
+  --color-gray-600: #474e58;
+  --color-gray-700: #343a43;
+  --color-gray-800: #23272e;
+  --color-gray-900: #14171b;
+  --color-gray-950: #0a0c0e;
+
+  --color-slate-50: #f8f9fb;
+  --color-slate-100: #f0f2f5;
+  --color-slate-200: #dde1e7;
+  --color-slate-300: #c5cbd4;
+  --color-slate-400: #868e99;
+  --color-slate-500: #5a626d;
+  --color-slate-600: #474e58;
+  --color-slate-700: #343a43;
+  --color-slate-800: #23272e;
+  --color-slate-900: #14171b;
+  --color-slate-950: #0a0c0e;
+
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.06), 0 6px 16px -8px rgb(16 24 40 / 0.2);
+  --shadow-pop: 0 10px 30px -10px rgb(16 24 40 / 0.28), 0 4px 10px -4px rgb(16 24 40 / 0.12);
+
+  --animate-fade-in: fade-in 160ms ease-out;
+  --animate-pop-in: pop-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes pop-in {
+    from { opacity: 0; transform: translateY(6px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
 }
 
 @layer base {
   html {
     @apply antialiased;
+  }
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: none;
+  }
+  ::selection {
+    background: var(--color-brand-200);
   }
 }
 
@@ -52,34 +149,554 @@
     display: none;             /* Chrome, Safari, Opera */
   }
 
-  .sidebar-scroll {
+  .scrollbar-thin {
     scrollbar-width: thin;
-    scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
-  }
-  .sidebar-scroll::-webkit-scrollbar {
-    width: 5px;
-  }
-  .sidebar-scroll::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  .sidebar-scroll::-webkit-scrollbar-thumb {
-    background: rgba(148, 163, 184, 0.45);
-    border-radius: 9999px;
-  }
-  .sidebar-scroll::-webkit-scrollbar-thumb:hover {
-    background: rgba(148, 163, 184, 0.65);
-  }
-
-  .sidebar-scroll-dark {
-    scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
-  }
-  .sidebar-scroll-dark::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.22);
-  }
-  .sidebar-scroll-dark::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.35);
+    scrollbar-color: var(--color-line-strong) transparent;
   }
 }
+/* Each area of the console has its own colour. Black (brand-600) stays the main button colour
+   everywhere; the lighter and darker steps carry the area's colour into headings, links and tabs.
+   Policies and Staff keep the neutral greys. */
+[data-section="overview"] {
+  --color-brand-50: #eff6ff;
+  --color-brand-100: #dbeafe;
+  --color-brand-200: #bfdbfe;
+  --color-brand-300: #93c5fd;
+  --color-brand-400: #60a5fa;
+  --color-brand-500: #3b82f6;
+  --color-brand-700: #1d4ed8;
+  --color-brand-800: #1e40af;
+}
+[data-section="orders"] {
+  --color-brand-50: #fff7ed;
+  --color-brand-100: #ffedd5;
+  --color-brand-200: #fed7aa;
+  --color-brand-300: #fdba74;
+  --color-brand-400: #fb923c;
+  --color-brand-500: #f97316;
+  --color-brand-700: #c2410c;
+  --color-brand-800: #9a3412;
+}
+[data-section="returns"] {
+  --color-brand-50: #fff1f2;
+  --color-brand-100: #ffe4e6;
+  --color-brand-200: #fecdd3;
+  --color-brand-300: #fda4af;
+  --color-brand-400: #fb7185;
+  --color-brand-500: #f43f5e;
+  --color-brand-700: #be123c;
+  --color-brand-800: #9f1239;
+}
+[data-section="support"] {
+  --color-brand-50: #eef2ff;
+  --color-brand-100: #e0e7ff;
+  --color-brand-200: #c7d2fe;
+  --color-brand-300: #a5b4fc;
+  --color-brand-400: #818cf8;
+  --color-brand-500: #6366f1;
+  --color-brand-700: #4338ca;
+  --color-brand-800: #3730a3;
+}
+[data-section="products"] {
+  --color-brand-50: #f0fdfa;
+  --color-brand-100: #ccfbf1;
+  --color-brand-200: #99f6e4;
+  --color-brand-300: #5eead4;
+  --color-brand-400: #2dd4bf;
+  --color-brand-500: #14b8a6;
+  --color-brand-700: #0f766e;
+  --color-brand-800: #115e59;
+}
+[data-section="customers"] {
+  --color-brand-50: #ecfeff;
+  --color-brand-100: #cffafe;
+  --color-brand-200: #a5f3fc;
+  --color-brand-300: #67e8f9;
+  --color-brand-400: #22d3ee;
+  --color-brand-500: #06b6d4;
+  --color-brand-700: #0e7490;
+  --color-brand-800: #155e75;
+}
+[data-section="stock"] {
+  --color-brand-50: #f7fee7;
+  --color-brand-100: #ecfccb;
+  --color-brand-200: #d9f99d;
+  --color-brand-300: #bef264;
+  --color-brand-400: #a3e635;
+  --color-brand-500: #84cc16;
+  --color-brand-700: #4d7c0f;
+  --color-brand-800: #3f6212;
+}
+[data-section="designers"] {
+  --color-brand-50: #fdf4ff;
+  --color-brand-100: #fae8ff;
+  --color-brand-200: #f5d0fe;
+  --color-brand-300: #f0abfc;
+  --color-brand-400: #e879f9;
+  --color-brand-500: #d946ef;
+  --color-brand-700: #a21caf;
+  --color-brand-800: #86198f;
+}
+[data-section="marketing"] {
+  --color-brand-50: #f5f3ff;
+  --color-brand-100: #ede9fe;
+  --color-brand-200: #ddd6fe;
+  --color-brand-300: #c4b5fd;
+  --color-brand-400: #a78bfa;
+  --color-brand-500: #8b5cf6;
+  --color-brand-700: #6d28d9;
+  --color-brand-800: #5b21b6;
+}
+[data-section="messages"] {
+  --color-brand-50: #f0f9ff;
+  --color-brand-100: #e0f2fe;
+  --color-brand-200: #bae6fd;
+  --color-brand-300: #7dd3fc;
+  --color-brand-400: #38bdf8;
+  --color-brand-500: #0ea5e9;
+  --color-brand-700: #0369a1;
+  --color-brand-800: #075985;
+}
+[data-section="money"] {
+  --color-brand-50: #fffbeb;
+  --color-brand-100: #fef3c7;
+  --color-brand-200: #fde68a;
+  --color-brand-300: #fcd34d;
+  --color-brand-400: #fbbf24;
+  --color-brand-500: #f59e0b;
+  --color-brand-700: #b45309;
+  --color-brand-800: #92400e;
+}
+[data-section="earnings"] {
+  --color-brand-50: #ecfdf5;
+  --color-brand-100: #d1fae5;
+  --color-brand-200: #a7f3d0;
+  --color-brand-300: #6ee7b7;
+  --color-brand-400: #34d399;
+  --color-brand-500: #10b981;
+  --color-brand-700: #047857;
+  --color-brand-800: #065f46;
+}
+[data-section="community"] {
+  --color-brand-50: #fdf2f8;
+  --color-brand-100: #fce7f3;
+  --color-brand-200: #fbcfe8;
+  --color-brand-300: #f9a8d4;
+  --color-brand-400: #f472b6;
+  --color-brand-500: #ec4899;
+  --color-brand-700: #be185d;
+  --color-brand-800: #9d174d;
+}
+[data-section="policies"],
+[data-section="staff"] {
+  --color-brand-50: #f3f3f3;
+  --color-brand-100: #e8e8e8;
+  --color-brand-200: #d4d4d4;
+  --color-brand-300: #a8a8a8;
+  --color-brand-400: #737373;
+  --color-brand-500: #404040;
+  --color-brand-700: #2b2b2b;
+  --color-brand-800: #1f1f1f;
+}
+/* Links and icons marked brand-600 follow the area's colour; only solid buttons stay black. */
+[data-section] .text-brand-600 {
+  color: var(--color-brand-700);
+}
+
+/* Lists sized to the window leave room for the module header. */
+.admin-page {
+  --module-header: 0.5rem;
+}
+
+/* The module header names the page, so on a tab's own page a title outside a list card
+   stays for screen readers only. */
+.admin-page[data-tab-page] h1:not(.list-bar h1) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Area name in the page header: a breadcrumb arrow, notched on the left and pointed on the right. */
+.crumb-arrow {
+  padding: 0 1.375rem 0 1.125rem;
+  background: var(--color-brand-700);
+  clip-path: polygon(0 0, calc(100% - 0.75rem) 0, 100% 50%, calc(100% - 0.75rem) 100%, 0 100%, 0.5rem 50%);
+}
+/* On a form or record page the trail goes on: module, list, page, record. */
+.crumb-arrow:is(.crumb-tab, .crumb-page, .crumb-detail) {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 20rem;
+  height: 2rem;
+  margin-left: -0.375rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--color-brand-800);
+  background: var(--color-brand-100);
+}
+.crumb-arrow.crumb-tab:hover {
+  background: var(--color-brand-200);
+}
+.crumb-arrow.crumb-page {
+  font-weight: 600;
+}
+.crumb-arrow.crumb-detail {
+  color: var(--color-ink);
+  background: var(--color-sunken);
+}
+.module-crumbs:not(:has(.crumb-page)) .crumb-tab,
+.module-crumbs:has(.crumb-page) .crumb-star {
+  display: none;
+}
+
+/* ---- MealJi cards ----
+   A list page is one card: a tinted bar (`list-bar`: title and filters), the table
+   (`list-table`, or `list-empty` when there is nothing) and the page buttons (`list-foot`).
+   Pages only name the parts; the rules below join them. */
+.admin-page .rounded-xl.shadow-sm {
+  box-shadow: var(--shadow-card);
+}
+.icon-tile {
+  background-color: color-mix(in oklab, var(--color-brand-500) 60%, var(--color-brand-700));
+  color: #ffffff;
+}
+
+.list-bar {
+  min-height: 2.5rem;
+  margin-bottom: 0.625rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--color-brand-100);
+  border-radius: 0.75rem;
+  background-color: var(--color-brand-50);
+  box-shadow: var(--shadow-card);
+}
+.list-bar :is(h1, h2) {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  color: var(--color-ink);
+}
+.list-bar :is(input:not([type="checkbox"], [type="radio"]), select) {
+  background-color: var(--color-paper);
+}
+.list-actions {
+  margin-left: auto;
+}
+.list-actions ~ .list-actions {
+  margin-left: 0;
+}
+.list-table {
+  max-height: calc(100vh - 14rem - var(--module-header, 0px));
+  overscroll-behavior: contain;
+  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+  background-color: var(--color-paper);
+  box-shadow: var(--shadow-card);
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
+}
+.list-empty {
+  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+  background-color: var(--color-paper);
+  box-shadow: var(--shadow-card);
+}
+.list-foot {
+  margin-top: 0.5rem;
+}
+/* A table or message already inside a card drops its own box. */
+.rounded-xl.border :is(.list-table, .list-empty) {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.list-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  border-bottom: 1px solid var(--color-brand-100);
+}
+.list-table :is(th, td) {
+  padding: 0.3125rem 0.75rem;
+  vertical-align: middle;
+}
+.list-table tbody > tr > td {
+  font-size: 0.8125rem;
+}
+.list-table tbody > tr:hover {
+  background-color: color-mix(in srgb, var(--color-brand-50) 55%, transparent);
+}
+
+/* The card itself. */
+:is(div, section):has(> .list-bar ~ :is(.list-table, .list-split, .list-empty)) {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+  background-color: var(--color-paper);
+  box-shadow: var(--shadow-card);
+
+  & > :not(.fixed, .list-bar, .list-table, .list-split, .list-empty, .list-foot, .sr-only) {
+    margin: 0.5rem 0.75rem;
+  }
+  & > * {
+    flex-shrink: 0;
+  }
+  & > .list-bar {
+    margin: 0;
+    padding-block: 0.375rem;
+    border-width: 0 0 1px;
+    border-color: var(--color-brand-200);
+    border-radius: 0;
+    background-color: var(--color-paper);
+    box-shadow: none;
+  }
+  & > .list-bar:first-child,
+  & > .sr-only:first-child + .list-bar {
+    border-radius: 0.6875rem 0.6875rem 0 0;
+  }
+  & > :is(.list-table, .list-empty) {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  & > :is(.list-table, .list-empty):last-child {
+    border-radius: 0 0 0.6875rem 0.6875rem;
+  }
+  & > .list-foot {
+    min-height: 2.5rem;
+    margin: 0;
+    padding: 0.25rem 0.75rem;
+    border-top: 1px solid var(--color-line);
+  }
+}
+/* The table beside its open record. */
+.list-split > :first-child {
+  display: flex;
+  flex-direction: column;
+}
+.list-bar ~ .list-split > :first-child > :is(.list-table, .list-empty) {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.list-bar ~ .list-split > :first-child > .list-foot {
+  min-height: 2.5rem;
+  margin: 0;
+  padding: 0.25rem 0.75rem;
+  border-top: 1px solid var(--color-line);
+}
+
+/* A card with number boxes above its table is taller, so the table gets less room. */
+:is(div, section):has(> .list-bar ~ :is(.list-table, .list-split)):has(> .grid:not(.list-bar)) .list-table {
+  max-height: max(16rem, calc(100vh - 21.5rem - var(--module-header, 0px)));
+}
+
+/* On a computer the card fills the page and only its table scrolls. */
+@media (min-width: 64rem) {
+  .admin-page :is(div, section):has(> .list-bar ~ :is(.list-table, .list-split, .list-empty)):not(:has(> .grid:not(.list-bar))),
+  .admin-page div:has(div > .list-bar ~ :is(.list-table, .list-split, .list-empty)):not(:has(> .grid:not(.list-bar)), .grid *) {
+    height: 100%;
+  }
+  .admin-page :is(div, section):has(> .list-bar ~ :is(.list-table, .list-split, .list-empty)):not(:has(> .grid:not(.list-bar))) {
+    min-height: 26rem;
+
+    & > :is(.list-table, .list-split, .list-empty),
+    & > .list-split > :first-child > :is(.list-table, .list-empty) {
+      flex: 1 1 0;
+      min-height: 0;
+      max-height: none;
+    }
+    & > .list-split {
+      align-items: stretch;
+    }
+  }
+}
+.list-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.list-empty.gap-2 {
+  flex-direction: row;
+}
+
+/* Titled boxes on forms: the heading becomes the card's tinted title bar. */
+.p-3 > .box-head:first-child {
+  margin: -0.75rem -0.75rem 0.75rem;
+  padding: 0.375rem 0.75rem;
+  border-bottom: 1px solid var(--color-brand-100);
+  border-radius: 0.6875rem 0.6875rem 0 0;
+  background-color: var(--color-brand-50);
+}
+
+/* Forms: one card with the title bar on top, section names on the left with their fields
+   on the right, and the save bar (`form-foot`) fixed at the bottom of the card. */
+.form-foot {
+  position: sticky;
+  bottom: -0.625rem;
+  z-index: 10;
+  min-height: 2.75rem;
+  padding: 0.375rem 0.75rem;
+  border-top: 1px solid var(--color-line);
+  background-color: var(--color-paper);
+}
+.admin-page div:has(> :is(.list-bar, .form-top) ~ :is(form, article) > .form-foot, > :is(.list-bar, .form-top) ~ .form-foot) {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+  background-color: var(--color-paper);
+  box-shadow: var(--shadow-card);
+
+  & > .list-bar {
+    flex-shrink: 0;
+    margin: 0;
+    border-width: 0 0 1px;
+    border-radius: 0.6875rem 0.6875rem 0 0;
+    box-shadow: none;
+  }
+  & > :not(.list-bar, .form-top, form, article, section, .form-foot),
+  & > :is(form, article) > :not(section, .form-foot) {
+    margin: 0.75rem;
+  }
+  & > :is(form, article) {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  & > :is(form, article) > *,
+  & > section {
+    margin-block: 0;
+  }
+  & > :is(form, article) > section,
+  & > section {
+    padding: 0.875rem 0.75rem;
+    border-width: 0 0 1px;
+    border-color: var(--color-line);
+    border-radius: 0;
+    box-shadow: none;
+  }
+  & > :is(form, article) > section:has(+ .form-foot),
+  & > section:has(+ .form-foot) {
+    border-bottom: 0;
+  }
+  /* Fields on the left with a picture box on the right. */
+  & > :is(form, article) > .grid:has(section) {
+    gap: 0;
+    margin: 0;
+
+    & > *,
+    & > .space-y-3 > * {
+      margin-block: 0;
+    }
+    & section {
+      height: 100%;
+      padding: 0.875rem 0.75rem;
+      border-width: 0 0 1px;
+      border-color: var(--color-line);
+      border-radius: 0;
+      box-shadow: none;
+    }
+    & > .space-y-3 > section {
+      height: auto;
+    }
+  }
+  & section.p-3 > .box-head:first-child {
+    margin-top: -0.875rem;
+    border-radius: 0;
+  }
+  & > .form-top + :is(form, article) > section:first-child > .box-head:first-child,
+  & > .form-top + section > .box-head:first-child {
+    border-radius: 0.6875rem 0.6875rem 0 0;
+  }
+  & .form-foot {
+    margin: 0;
+    border-radius: 0 0 0.6875rem 0.6875rem;
+  }
+  & :is(label, legend, span, p, h2, h3, h4).uppercase {
+    text-transform: none;
+    letter-spacing: normal;
+  }
+}
+@media (min-width: 64rem) {
+  .admin-page div:has(> :is(.list-bar, .form-top) ~ :is(form, article) > .form-foot, > :is(.list-bar, .form-top) ~ .form-foot) {
+    max-height: 100%;
+
+    & .form-foot {
+      bottom: 0;
+    }
+    & > :is(form, article) > :not(section, .grid:has(section), .form-foot) {
+      max-width: 64rem;
+    }
+    & > :is(form, article),
+    & > section {
+      min-height: 0;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--color-line-strong) transparent;
+    }
+    & > :is(form, article) > .grid:has(section) {
+      align-items: stretch;
+
+      & > :last-child:is(section),
+      & > :last-child > section {
+        border-left: 1px solid var(--color-line);
+      }
+      & > * + * > section,
+      & > section,
+      & > .space-y-3 > section:last-child {
+        border-bottom: 0;
+      }
+    }
+    & > :is(form, article) > section:has(> .box-head:first-child),
+    & > section:has(> .box-head:first-child) {
+      display: grid;
+      grid-template-columns: 13rem minmax(0, 64rem);
+      column-gap: 1.5rem;
+      align-items: start;
+
+      & > * {
+        grid-column: 2;
+      }
+      & > .box-head:first-child:first-child {
+        grid-column: 1;
+        grid-row: 1 / span 20;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+      }
+    }
+  }
+}
+
+/* Headings line up with their values. */
+main thead th.text-center {
+  text-align: center;
+}
+
+/* The MealJi table heading band on every admin table, whatever classes the page uses. */
+main thead,
+main thead tr,
+main thead th {
+  background-color: var(--color-brand-50);
+  color: var(--color-brand-800);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
 /* Chrome, Safari, Edge */
 input[type="number"]::-webkit-outer-spin-button,
 input[type="number"]::-webkit-inner-spin-button {
@@ -97,4 +714,14 @@ input[type="number"] {
 .khush-view-only a[href*="/add"] {
   pointer-events: none;
   opacity: 0.45;
+}
+
+/* The bar above a table is white and the column headings are tinted, so they read as two parts. */
+main .list-table thead,
+main .list-table thead tr,
+main .list-table thead th {
+  background-color: var(--color-brand-100);
+}
+main .list-table thead th {
+  border-bottom-color: var(--color-brand-200);
 }

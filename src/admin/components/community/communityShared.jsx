@@ -1,5 +1,3 @@
-import { Link } from "react-router-dom";
-import { X } from "lucide-react";
 import {
   BackToHub,
   FlowStep,
@@ -188,64 +186,6 @@ export function ContentMedia({ media, compact = false }) {
   );
 }
 
-export function CommunityBackLink({ to }) {
-  return (
-    <Link
-      to={to}
-      className="rounded-lg border border-border bg-white px-2.5 py-1.5 text-[11px] font-medium text-stone-700 hover:bg-canvas-muted"
-    >
-      ← Community
-    </Link>
-  );
-}
-
-export function DetailSection({ title, children }) {
-  return (
-    <div className="mb-2 rounded-lg border border-border bg-canvas-muted/40 p-2.5">
-      <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-stone-500">
-        {title}
-      </p>
-      <div className="text-[11px] text-stone-800">{children}</div>
-    </div>
-  );
-}
-
-export function DetailDrawer({ title, subtitle, onClose, children, busy }) {
-  return (
-    <div
-      className="fixed inset-0 z-[80] flex justify-end bg-black/40"
-      role="dialog"
-      aria-modal="true"
-      onClick={() => {
-        if (!busy) onClose();
-      }}
-    >
-      <div
-        className="flex h-full w-full max-w-xl flex-col border-l border-border bg-white shadow-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-start justify-between gap-2 border-b border-border px-3 py-2">
-          <div className="min-w-0">
-            <h2 className="truncate text-sm font-semibold text-stone-900">{title}</h2>
-            {subtitle ? (
-              <p className="truncate font-mono text-[10px] text-stone-500">{subtitle}</p>
-            ) : null}
-          </div>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={onClose}
-            className="rounded-lg p-1.5 text-stone-500 hover:bg-canvas-muted"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto p-3">{children}</div>
-      </div>
-    </div>
-  );
-}
-
 export function shortId(id) {
   const s = String(id || "");
   if (s.length <= 10) return s || "—";
@@ -255,24 +195,25 @@ export function shortId(id) {
 export function statusPill(status) {
   const s = String(status || "").toLowerCase();
   if (s === "hidden") {
-    return "rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-800";
+    return "rounded-full bg-amber-50 px-2 py-0.5 text-[12px] font-medium text-amber-800";
   }
-  if (s === "removed") {
-    return "rounded-full bg-danger-bg px-2 py-0.5 text-[10px] font-medium text-danger";
+  // "inactive" also contains "active", so it has to be checked first.
+  if (s === "removed" || s === "inactive") {
+    return "rounded-full bg-danger-bg px-2 py-0.5 text-[12px] font-medium text-danger";
   }
   if (s === "draft" || s === "processing") {
-    return "rounded-full border border-border bg-canvas-muted px-2 py-0.5 text-[10px] font-medium text-stone-700";
+    return "rounded-full border border-border bg-canvas-muted px-2 py-0.5 text-[12px] font-medium text-stone-700";
   }
   if (["available", "paid", "verified", "published", "active", "approved", "dismissed"].some((k) => s.includes(k))) {
-    return "rounded-full bg-success-bg px-2 py-0.5 text-[10px] font-medium text-success";
+    return "rounded-full bg-success-bg px-2 py-0.5 text-[12px] font-medium text-success";
   }
-  if (["pending", "pending_return_window", "open"].some((k) => s.includes(k))) {
-    return "rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-800";
+  if (["pending", "pending_return_window", "open", "requested"].some((k) => s.includes(k))) {
+    return "rounded-full bg-amber-50 px-2 py-0.5 text-[12px] font-medium text-amber-800";
   }
   if (["reject", "cancel", "inactive", "actioned"].some((k) => s.includes(k))) {
-    return "rounded-full bg-danger-bg px-2 py-0.5 text-[10px] font-medium text-danger";
+    return "rounded-full bg-danger-bg px-2 py-0.5 text-[12px] font-medium text-danger";
   }
-  return "rounded-full border border-border bg-canvas-muted px-2 py-0.5 text-[10px] font-medium text-stone-700";
+  return "rounded-full border border-border bg-canvas-muted px-2 py-0.5 text-[12px] font-medium text-stone-700";
 }
 
 export function communityRowId(row) {

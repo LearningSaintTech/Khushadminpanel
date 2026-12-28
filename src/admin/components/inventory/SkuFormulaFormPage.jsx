@@ -1,12 +1,14 @@
-﻿import React, { useState, useEffect, useCallback } from "react";
-import { Link, useParams, useNavigate } from "react-router-dom";
+﻿import { Crumbs } from "../../ui/Crumbs";
+import React, { useState, useEffect, useCallback } from "react";
+import { useParams, useNavigate } from "react-router-dom";
 import {
   getSingleSkuFormulaConfig,
   createSkuFormulaConfig,
   updateSkuFormulaConfig,
 } from "../../apis/inventoryCodeApi";
 import { useAdminPanelBasePath } from "../../../context/AdminPanelBasePathContext";
-import { ArrowLeft, Save, AlertCircle, Layers } from "lucide-react";
+import { Save, AlertCircle, } from "lucide-react";
+import { formStickyFooter } from "../Section/sectionShared";
 
 const emptyHierarchy = { productId: "", sku: "", skuUid: "" };
 
@@ -154,28 +156,11 @@ const SkuFormulaFormPage = () => {
   };
 
   return (
-    <div className="min-h-screen px-4 py-6 sm:px-6 lg:px-8 bg-canvas-muted">
-      <div className="mx-auto max-w-3xl">
-        <Link
-          to={ap("inventory-codes/sku-formula")}
-          className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-stone-600 hover:text-stone-900 w-fit"
-        >
-          <ArrowLeft size={18} /> Back to formulas
-        </Link>
-
-        <div className="rounded-xl border border-border bg-white p-6 shadow-sm">
-          <div className="flex items-start gap-3">
-            <Layers className="h-8 w-8 text-brand-600 shrink-0 mt-0.5" />
-            <div>
-              <h1 className="text-xl font-bold text-stone-900">
-                {isCreate ? "New SKU formula" : "Edit SKU formula"}
-              </h1>
-              <p className="mt-1 text-sm text-stone-500">
-                Check &quot;Active&quot; to use this preset and deactivate all others, or leave it off
-                and set active from the list.
-              </p>
-            </div>
-          </div>
+    <div className="text-stone-900">
+      <div>
+        <Crumbs title={isCreate ? "New SKU formula" : "Edit SKU formula"} onBack={() => navigate(ap("inventory-codes/sku-formula"))} />
+        <div className="rounded-xl border border-border bg-white p-4 shadow-sm">
+          <p className="text-[13px] text-stone-500">Tick Active to use this formula and turn the others off. You can also do that later from the list.</p>
 
           {error && (
             <div className="mt-4 flex items-center gap-2 rounded-lg bg-red-50 p-3 text-red-800 text-sm">
@@ -193,7 +178,7 @@ const SkuFormulaFormPage = () => {
           {loading ? (
             <p className="mt-8 text-center text-stone-500">Loading…</p>
           ) : (
-            <form onSubmit={handleSubmit} className="mt-8 space-y-8">
+            <form onSubmit={handleSubmit} className="mt-4 space-y-6">
               <div>
                 <label className="block text-xs font-medium text-stone-600">Preset name (unique)</label>
                 <input
@@ -332,14 +317,16 @@ const SkuFormulaFormPage = () => {
                 </label>
               </section>
 
-              <button
-                type="submit"
-                disabled={saving}
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-600 px-6 py-2.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
-              >
-                <Save size={18} />
-                {saving ? "Saving…" : isCreate ? "Create" : "Save changes"}
-              </button>
+              <div className={formStickyFooter}>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-600 px-6 py-2.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
+                >
+                  <Save size={18} />
+                  {saving ? "Saving…" : isCreate ? "Create" : "Save changes"}
+                </button>
+              </div>
             </form>
           )}
         </div>

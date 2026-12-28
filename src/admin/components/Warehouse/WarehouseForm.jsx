@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
 import {
   createWarehouse,
   updateWarehouse,
@@ -8,18 +7,20 @@ import {
   registerWarehouseWithDelhivery,
 } from "../../apis/Warehouseapi";
 import { useAdminPanelBasePath } from "../../../context/AdminPanelBasePathContext";
+import { formStickyFooter } from "../Section/sectionShared";
+import { Crumbs } from "../../ui/Crumbs";
 
 const inputClass =
-  "w-full rounded-lg border border-border bg-white px-2.5 py-1.5 text-[11px] text-stone-900 outline-none transition placeholder:text-stone-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-100";
+  "w-full rounded-lg border border-border bg-white px-2.5 py-1.5 text-[12px] text-stone-900 outline-none transition placeholder:text-stone-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-100";
 
 const labelClass =
-  "mb-1 block text-[10px] font-semibold uppercase tracking-wide text-stone-500";
+  "mb-1 block text-[12px] font-semibold uppercase tracking-wide text-stone-500";
 
 const btnPrimary =
-  "inline-flex items-center justify-center rounded-lg bg-brand-600 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-brand-700 disabled:opacity-60";
+  "inline-flex items-center justify-center rounded-lg bg-brand-600 px-3 py-1.5 text-[12px] font-semibold text-white transition hover:bg-brand-700 disabled:opacity-60";
 
 const btnOutline =
-  "inline-flex items-center justify-center rounded-lg border border-border px-3 py-1.5 text-[11px] font-medium text-stone-700 transition hover:bg-canvas-muted disabled:opacity-60";
+  "inline-flex items-center justify-center rounded-lg border border-border px-3 py-1.5 text-[12px] font-medium text-stone-700 transition hover:bg-canvas-muted disabled:opacity-60";
 
 const WarehouseForm = () => {
   const { id } = useParams();
@@ -207,32 +208,19 @@ const WarehouseForm = () => {
 
   return (
     <div className="max-w-2xl text-stone-900">
-      <div className="mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-white p-1.5 shadow-sm">
-        <button
-          type="button"
-          onClick={() => navigate(-1)}
-          className={btnOutline}
-          title="Back"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-          Back
-        </button>
-        <h1 className="mr-auto min-w-0 text-base font-bold tracking-tight sm:text-lg">
-          {isEdit ? "Edit warehouse" : "Create warehouse"}
-        </h1>
-        <button type="button" onClick={() => navigate(ap("warehouse"))} className={btnOutline}>
-          Close
-        </button>
-      </div>
+      <Crumbs
+        title={isEdit ? "Edit warehouse" : "Create warehouse"}
+        onBack={() => navigate(-1)}
+      />
 
       {error ? (
-        <div className="mb-2 rounded-xl border border-danger/30 bg-danger-bg px-3 py-2 text-[11px] text-danger">
+        <div className="mb-2 rounded-xl border border-danger/30 bg-danger-bg px-3 py-2 text-[12px] text-danger">
           {error}
         </div>
       ) : null}
 
       {delhiverySuccess ? (
-        <div className="mb-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] text-emerald-800">
+        <div className="mb-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-[12px] text-emerald-800">
           {delhiverySuccess}
         </div>
       ) : null}
@@ -278,17 +266,17 @@ const WarehouseForm = () => {
             placeholder="Exact name registered in Delhivery"
             className={inputClass}
           />
-          <p className="mt-1 text-[10px] leading-snug text-stone-500">
+          <p className="mt-1 text-[12px] leading-snug text-stone-500">
             Must match the warehouse/pickup name in your Delhivery account exactly
             (case-sensitive). Used when manifesting Delhivery shipments from this
             warehouse. If empty, the warehouse name is used.
           </p>
           {isEdit ? (
             <div className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 space-y-2">
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-emerald-800">
+              <p className="text-[12px] font-semibold uppercase tracking-wide text-emerald-800">
                 Register with Delhivery
               </p>
-              <p className="text-[10px] leading-snug text-emerald-900/80">
+              <p className="text-[12px] leading-snug text-emerald-900/80">
                 If you see &quot;ClientWarehouse matching query does not exist&quot;, this
                 warehouse is not registered in Delhivery yet. Save address details,
                 then register once — the pickup name above will be created in Delhivery.
@@ -309,7 +297,7 @@ const WarehouseForm = () => {
                 type="button"
                 onClick={handleRegisterDelhivery}
                 disabled={delhiveryRegistering || loading}
-                className="inline-flex items-center justify-center rounded-lg border border-emerald-600 bg-emerald-600 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
+                className="inline-flex items-center justify-center rounded-lg border border-emerald-600 bg-emerald-600 px-3 py-1.5 text-[12px] font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
               >
                 {delhiveryRegistering ? "Registering…" : "Register with Delhivery"}
               </button>
@@ -396,7 +384,7 @@ const WarehouseForm = () => {
           Active
         </label>
 
-        <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-2">
+        <div className={formStickyFooter}>
           <button type="button" onClick={() => navigate(ap("warehouse"))} className={btnOutline}>
             Cancel
           </button>

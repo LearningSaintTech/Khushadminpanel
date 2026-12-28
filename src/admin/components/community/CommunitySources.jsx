@@ -1,104 +1,51 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
-import { Library, Loader2, Pencil } from "lucide-react";
-import { useAdminPanelBasePath } from "../../../context/AdminPanelBasePathContext";
+import { EyeOff, Pencil, Plus } from "lucide-react";
 import {
   createCommunitySource,
   disableCommunitySource,
   listCommunitySources,
   updateCommunitySource,
 } from "../../apis/Communityapi";
+import { PaginationBar } from "../notifications/notificationsShared";
+import { btnIconDelete, btnIconEdit } from "../Section/sectionShared";
+import { CheckField, Field, RecordForm } from "../../ui/RecordForm";
 import {
-  CommunityBackLink,
-  Field,
-  FormSection,
-  PageHeader,
   apiMessage,
-  btnOutline,
   btnPrimary,
   communityPageMeta,
+  communityRowId,
   fieldClass,
-  pageToolbar,
-  statusPill,
   tableHeadClass,
   tableScrollShell,
   thClass,
 } from "./communityShared";
+import { ListBar, Status, TableMessage } from "./communityUi";
+import { useList, usePanelPath, useUrlFilters } from "./communityHooks";
 
-const emptyForm = { name: "", description: "", isActive: true };
+const PAGE_SIZE = 20;
+const fetchList = async (query) => communityPageMeta(await listCommunitySources(query));
 
-const CommunitySources = () => {
-  const basePath = useAdminPanelBasePath();
-  const ap = (s) => `${basePath}/${String(s || "").replace(/^\/+/, "")}`.replace(/\/+/g, "/");
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
+function SourceForm({ row, onClose, onSaved }) {
+  const id = row ? communityRowId(row) : "";
+  const [form, setForm] = useState({ name: row?.name || "", description: row?.description || "", isActive: row?.isActive !== false });
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState(emptyForm);
-  const [editingId, setEditingId] = useState("");
-  const [q, setQ] = useState("");
+  const set = (key, value) => setForm((prev) => ({ ...prev, [key]: value }));
 
-  const load = useCallback(async (search = q) => {
-    setLoading(true);
-    try {
-      const params = { page: 1, limit: 100 };
-      if (search) params.q = search;
-      const res = await listCommunitySources(params);
-      setItems(communityPageMeta(res).items);
-    } catch (err) {
-      toast.error(apiMessage(err));
-      setItems([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [q]);
-
-  useEffect(() => {
-    load("");
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const reset = () => {
-    setEditingId("");
-    setForm(emptyForm);
-  };
-
-  const onSubmit = async (e) => {
-    e.preventDefault();
-    if (!form.name.trim()) {
+  const save = async () => {
+    const body = { name: form.name.trim(), description: form.description.trim() };
+    if (!body.name) {
       toast.error("Name is required");
       return;
     }
     setSaving(true);
     try {
-      if (editingId) {
-        await updateCommunitySource(editingId, {
-          name: form.name.trim(),
-          description: form.description.trim(),
-          isActive: form.isActive,
-        });
-        toast.success("Source updated");
-      } else {
-        await createCommunitySource({
-          name: form.name.trim(),
-          description: form.description.trim(),
-        });
-        toast.success("Source created");
-      }
-      reset();
-      await load();
-    } catch (err) {
-      toast.error(apiMessage(err));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const disable = async (row) => {
-    const id = row.id || row._id;
-    setSaving(true);
-    try {
-      await disableCommunitySource(id);
-      toast.success("Source hidden from the app. Existing posts keep the label.");
-      await load();
+      if (id) await updateCommunitySource(id, { ...body, isActive: form.isActive });
+      else await createCommunitySource(body);
+      toast.success(id ? "Source saved" : "Source created");
+      onSaved();
+      onClose();
     } catch (err) {
       toast.error(apiMessage(err));
     } finally {
@@ -107,122 +54,102 @@ const CommunitySources = () => {
   };
 
   return (
+    <RecordForm
+      title={id ? "Edit source" : "Create source"}
+      detail={id ? row.name : undefined}
+      section="Source"
+      hint="People pick one source when they publish a post."
+      isEdit={Boolean(id)}
+      saving={saving}
+      onClose={onClose}
+      onSubmit={save}
+    >
+      <Field label="Name" required>
+        <input className={fieldClass} value={form.name} onChange={(e) => set("name", e.target.value)} required />
+      </Field>
+      <Field label="Description">
+        <textarea className={fieldClass} rows={3} value={form.description} onChange={(e) => set("description", e.target.value)} />
+      </Field>
+      {id ? <CheckField checked={form.isActive} onChange={(on) => set("isActive", on)}>Show in the app</CheckField> : null}
+    </RecordForm>
+  );
+}
+
+export default function CommunitySources() {
+  const ap = usePanelPath();
+  const url = useUrlFilters();
+  const q = url.get("q");
+  const list = useList(fetchList, { page: url.page, limit: PAGE_SIZE, ...(q ? { q } : {}) });
+  const [form, setForm] = useState(null);
+
+  if (form) return <SourceForm row={form.row} onClose={() => setForm(null)} onSaved={list.reload} />;
+
+  const disable = async (row) => {
+    if (!window.confirm(`Hide "${row.name}" from new posts? Posts that already use it keep it.`)) return;
+    try {
+      await disableCommunitySource(communityRowId(row));
+      toast.success("Source hidden from the app");
+      list.reload();
+    } catch (err) {
+      toast.error(apiMessage(err));
+    }
+  };
+
+  return (
     <div className="text-stone-900">
-      <PageHeader
-        icon={Library}
+      <ListBar
         title="Sources"
-        subtitle="Users pick one source when they publish. Disabling hides it from new posts."
-        onRefresh={() => load()}
-        loading={loading}
-        backLink={<CommunityBackLink to={ap("community")} />}
-      />
-
-      <div className="grid grid-cols-1 gap-2 lg:grid-cols-[18rem_1fr]">
-        <form onSubmit={onSubmit}>
-          <FormSection title={editingId ? "Edit source" : "New source"}>
-            <Field label="Name" required>
-              <input className={fieldClass} value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} />
-            </Field>
-            <Field label="Description">
-              <textarea className={fieldClass} rows={3} value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} />
-            </Field>
-            {editingId ? (
-              <label className="flex items-center gap-2 text-[11px]">
-                <input type="checkbox" checked={form.isActive} onChange={(e) => setForm((f) => ({ ...f, isActive: e.target.checked }))} />
-                Active in the app
-              </label>
-            ) : null}
-            <div className="flex gap-2">
-              <button type="submit" className={btnPrimary} disabled={saving}>
-                {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-                {editingId ? "Save" : "Create"}
-              </button>
-              {editingId ? (
-                <button type="button" className={btnOutline} onClick={reset}>Cancel</button>
-              ) : null}
-            </div>
-          </FormSection>
-        </form>
-
-        <div>
-          <form
-            className={pageToolbar}
-            onSubmit={(e) => {
-              e.preventDefault();
-              load(q);
-            }}
-          >
-            <input className={`${fieldClass} max-w-xs`} value={q} placeholder="Search name" onChange={(e) => setQ(e.target.value)} />
-            <button type="submit" className={btnOutline}>Search</button>
-          </form>
-          <div className={tableScrollShell}>
-            <table className="min-w-full text-left text-[11px]">
-              <thead className={tableHeadClass}>
-                <tr>
-                  <th className={thClass}>Source</th>
-                  <th className={thClass}>Posts</th>
-                  <th className={thClass}>Status</th>
-                  <th className={thClass}> </th>
-                </tr>
-              </thead>
-              <tbody>
-                {loading ? (
-                  <tr>
-                    <td colSpan={4} className="px-3 py-10 text-center text-stone-500">
-                      <Loader2 className="mx-auto h-4 w-4 animate-spin text-brand-600" />
-                    </td>
-                  </tr>
-                ) : items.length === 0 ? (
-                  <tr>
-                    <td colSpan={4} className="px-3 py-10 text-center text-stone-500">No sources</td>
-                  </tr>
-                ) : (
-                  items.map((row) => {
-                    const id = row.id || row._id;
-                    return (
-                      <tr key={id} className="border-b border-border/70">
-                        <td className="px-3 py-2">
-                          <p className="font-medium text-stone-800">{row.name}</p>
-                          <p className="text-[10px] text-stone-500">{row.description || row.slug || "—"}</p>
-                        </td>
-                        <td className="px-3 py-2">{row.contentCount ?? 0}</td>
-                        <td className="px-3 py-2">
-                          <span className={statusPill(row.isActive ? "active" : "inactive")}>
-                            {row.isActive ? "active" : "inactive"}
-                          </span>
-                        </td>
-                        <td className="px-3 py-2 text-right">
-                          <button
-                            type="button"
-                            className={btnOutline}
-                            onClick={() => {
-                              setEditingId(id);
-                              setForm({
-                                name: row.name || "",
-                                description: row.description || "",
-                                isActive: row.isActive !== false,
-                              });
-                            }}
-                          >
-                            <Pencil className="h-3 w-3" /> Edit
-                          </button>
-                          {row.isActive ? (
-                            <button type="button" className={`${btnOutline} ml-1`} disabled={saving} onClick={() => disable(row)}>
-                              Disable
-                            </button>
-                          ) : null}
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        search={{ value: q, placeholder: "Search sources", onSearch: (next) => (next === q ? list.reload() : url.apply({ q: next })) }}
+      >
+        <button type="button" className={btnPrimary} onClick={() => setForm({ row: null })}>
+          <Plus className="h-3.5 w-3.5" aria-hidden /> Create
+        </button>
+      </ListBar>
+      <div className={tableScrollShell}>
+        <table className="w-full min-w-[620px] text-left text-[12px]">
+          <thead className={tableHeadClass}>
+            <tr>
+              <th className={thClass}>Source</th>
+              <th className={thClass}>Description</th>
+              <th className={thClass}>Posts</th>
+              <th className={thClass}>Status</th>
+              <th className={thClass}><span className="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {list.loading || !list.items.length ? (
+              <TableMessage columns={5} loading={list.loading}>{list.error || (q ? "No sources match that search" : "No sources yet")}</TableMessage>
+            ) : list.items.map((row) => (
+              <tr key={communityRowId(row)} className="border-b border-border/70">
+                <td className="font-medium text-stone-900">{row.name}</td>
+                <td className="max-w-[24rem] truncate text-stone-600">{row.description || "—"}</td>
+                <td>
+                  <Link className="text-brand-700 hover:underline" to={ap(`community/content?sourceId=${communityRowId(row)}`)}>{row.contentCount ?? 0}</Link>
+                </td>
+                <td><Status value={row.isActive ? "active" : "inactive"} /></td>
+                <td>
+                  <div className="flex justify-end gap-1">
+                    <button type="button" className={btnIconEdit} title="Edit" aria-label="Edit" onClick={() => setForm({ row })}><Pencil size={13} /></button>
+                    {row.isActive ? (
+                      <button type="button" className={btnIconDelete} title="Hide from the app" aria-label="Hide from the app" onClick={() => disable(row)}><EyeOff size={13} /></button>
+                    ) : null}
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
+      <PaginationBar
+        page={url.page}
+        totalPages={list.totalPages}
+        total={list.total}
+        shown={list.items.length}
+        pageSize={PAGE_SIZE}
+        noun="sources"
+        disabled={list.loading}
+        onPage={url.setPage}
+      />
     </div>
   );
-};
-
-export default CommunitySources;
+}

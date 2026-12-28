@@ -1,3 +1,4 @@
+import toast from "react-hot-toast";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
@@ -6,13 +7,14 @@ import {
   bulkUploadPincodes,
 } from "../../apis/Pincodeapi";
 import { useAdminPanelBasePath } from "../../../context/AdminPanelBasePathContext";
-import { ArrowLeft } from "lucide-react";
+import { formStickyFooter } from "../Section/sectionShared";
+import { Crumbs } from "../../ui/Crumbs";
 
 const inputClass =
-  "w-full rounded-lg border border-border bg-white px-2.5 py-1.5 text-[11px] text-stone-900 outline-none transition placeholder:text-stone-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-100";
+  "w-full rounded-lg border border-border bg-white px-2.5 py-1.5 text-[12px] text-stone-900 outline-none transition placeholder:text-stone-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-100";
 
 const labelClass =
-  "mb-1 block text-[10px] font-semibold uppercase tracking-wide text-stone-500";
+  "mb-1 block text-[12px] font-semibold uppercase tracking-wide text-stone-500";
 
 const PincodeForm = () => {
   const navigate = useNavigate();
@@ -98,8 +100,8 @@ const PincodeForm = () => {
         result.existing ??
         result.failed ??
         0;
-      alert(
-        `Bulk upload complete!\nInserted: ${inserted}\nSkipped: ${skipped}\nTotal processed: ${pincodesArray.length}`
+      toast.success(
+        `Bulk upload complete. Added: ${inserted}, skipped: ${skipped}, total: ${pincodesArray.length}`
       );
       setBulkPincodes("");
       navigate(ap("pincode"));
@@ -122,29 +124,13 @@ const PincodeForm = () => {
 
   return (
     <div className="max-w-2xl text-stone-900">
-      <div className="mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-white p-1.5 shadow-sm">
-        <button
-          type="button"
-          onClick={goBack}
-          className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-[11px] font-medium text-stone-700 transition hover:bg-canvas-muted"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Back
-        </button>
-        <h1 className="mr-auto min-w-0 text-base font-bold tracking-tight sm:text-lg">
-          {pincode ? "Edit pincode" : "Add pincode"}
-        </h1>
-        <button
-          type="button"
-          onClick={() => navigate(ap("pincode"))}
-          className="rounded-lg border border-border px-2.5 py-1.5 text-[11px] font-medium text-stone-700 transition hover:bg-canvas-muted"
-        >
-          Close
-        </button>
-      </div>
+      <Crumbs
+        title={pincode ? "Edit pincode" : "Add pincode"}
+        onBack={goBack}
+      />
 
       {error ? (
-        <div className="mb-2 rounded-xl border border-danger/30 bg-danger-bg px-3 py-2 text-[11px] text-danger">
+        <div className="mb-2 rounded-xl border border-danger/30 bg-danger-bg px-3 py-2 text-[12px] text-danger">
           {error}
         </div>
       ) : null}
@@ -164,11 +150,11 @@ const PincodeForm = () => {
             placeholder="e.g. 110001"
           />
         </div>
-        <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-2">
+        <div className={formStickyFooter}>
           <button
             type="button"
             onClick={() => navigate(ap("pincode"))}
-            className="rounded-lg border border-border px-3 py-1.5 text-[11px] font-medium text-stone-700 transition hover:bg-canvas-muted"
+            className="rounded-lg border border-border px-3 py-1.5 text-[12px] font-medium text-stone-700 transition hover:bg-canvas-muted"
             disabled={loading}
           >
             Cancel
@@ -176,7 +162,7 @@ const PincodeForm = () => {
           <button
             type="submit"
             disabled={loading}
-            className="rounded-lg bg-brand-600 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-brand-700 disabled:opacity-60"
+            className="rounded-lg bg-brand-600 px-3 py-1.5 text-[12px] font-semibold text-white transition hover:bg-brand-700 disabled:opacity-60"
           >
             {loading ? "Saving…" : "Save pincode"}
           </button>
@@ -196,11 +182,11 @@ const PincodeForm = () => {
             type="button"
             onClick={handleBulkUpload}
             disabled={loading}
-            className="rounded-lg bg-brand-600 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-brand-700 disabled:opacity-60"
+            className="rounded-lg bg-brand-600 px-3 py-1.5 text-[12px] font-semibold text-white transition hover:bg-brand-700 disabled:opacity-60"
           >
             {loading ? "Uploading…" : "Upload all"}
           </button>
-          <p className="text-[10px] text-stone-500">
+          <p className="text-[12px] text-stone-500">
             Only valid 6-digit Indian pincodes will be processed.
           </p>
         </section>

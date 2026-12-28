@@ -45,6 +45,13 @@ export const getDesignerInventory = ({
 };
 export const getDesignerInventoryById = (id) =>
   apiConnector("GET", `${ADMIN_BASE}/inventory/${id}`);
+/** Codes and the owning designer's templates, for the admin edit form. */
+export const getInventoryCodeOptions = (type) =>
+  apiConnector("GET", `${ADMIN_BASE}/inventory/meta/inventory-codes?type=${type}&limit=200`);
+export const listItemSizeCharts = (id) =>
+  apiConnector("GET", `${ADMIN_BASE}/inventory/${id}/size-charts?page=1&limit=100&isActive=true`);
+export const listItemListingTemplates = (id) =>
+  apiConnector("GET", `${ADMIN_BASE}/inventory/${id}/listing-templates?page=1&limit=100&isActive=true`);
 export const updateDesignerInventory = (id, data) =>
   apiConnector(
     "PUT",

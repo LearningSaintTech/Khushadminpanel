@@ -61,7 +61,7 @@ function CopyChip({ value, label, prefix }) {
   return (
     <span className="inline-flex items-center gap-0.5 max-w-full">
       {prefix ? <span className="text-stone-400">{prefix}</span> : null}
-      <span className="truncate font-mono text-[10px] text-stone-600" title={text}>
+      <span className="truncate font-mono text-[12px] text-stone-600" title={text}>
         {text.length > 18 ? `…${text.slice(-12)}` : text}
       </span>
       <button
@@ -231,7 +231,7 @@ export default function SupportCaseWorkspace({
                 <Copy size={14} />
               </button>
             ) : null}
-            <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-600">
+            <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[12px] font-medium text-stone-600">
               {order.status || "—"}
             </span>
           </div>
@@ -296,12 +296,12 @@ export default function SupportCaseWorkspace({
                     <span className="block text-sm font-medium">
                       {issue.label}
                       {suggested === issue.id ? (
-                        <span className="ml-1 text-[10px] font-normal text-brand-600">
+                        <span className="ml-1 text-[12px] font-normal text-brand-600">
                           (suggested)
                         </span>
                       ) : null}
                     </span>
-                    <span className="block text-[11px] text-stone-500 mt-0.5">
+                    <span className="block text-[12px] text-stone-500 mt-0.5">
                       {issue.description}
                     </span>
                   </button>
@@ -348,7 +348,7 @@ export default function SupportCaseWorkspace({
                           key={String(rid || idx)}
                           className="mt-1 space-y-0.5 rounded-lg bg-amber-50/80 px-2 py-1.5 text-amber-950"
                         >
-                          <div className="font-semibold text-[10px] uppercase tracking-wide text-amber-800">
+                          <div className="font-semibold text-[12px] uppercase tracking-wide text-amber-800">
                             Return · {r.status || "—"}
                           </div>
                           <CopyChip value={rid} label="Return ID copied" prefix="ID" />
@@ -356,7 +356,7 @@ export default function SupportCaseWorkspace({
                             <CopyChip value={rAwb} label="AWB copied" prefix="RVP" />
                           ) : null}
                           {r.reason ? (
-                            <div className="text-[10px] text-stone-600 truncate" title={r.reason}>
+                            <div className="text-[12px] text-stone-600 truncate" title={r.reason}>
                               {r.reason}
                             </div>
                           ) : null}
@@ -374,7 +374,7 @@ export default function SupportCaseWorkspace({
                           key={String(eid || idx)}
                           className="mt-1 space-y-0.5 rounded-lg bg-sky-50/80 px-2 py-1.5 text-sky-950"
                         >
-                          <div className="font-semibold text-[10px] uppercase tracking-wide text-sky-800">
+                          <div className="font-semibold text-[12px] uppercase tracking-wide text-sky-800">
                             Exchange · {ex.status || "—"}
                           </div>
                           <CopyChip value={eid} label="Exchange ID copied" prefix="ID" />
@@ -428,7 +428,7 @@ export default function SupportCaseWorkspace({
               <button
                 type="button"
                 onClick={loadHistory}
-                className="text-[11px] text-brand-700 hover:underline"
+                className="text-[12px] text-brand-700 hover:underline"
               >
                 {historyLoading ? "Loading…" : "Reload"}
               </button>
@@ -465,12 +465,12 @@ export default function SupportCaseWorkspace({
                       <span className="text-xs font-semibold text-stone-800">
                         {a.actionType}
                       </span>
-                      <span className="text-[10px] text-stone-400">
+                      <span className="text-[12px] text-stone-400">
                         {formatWhen(a.createdAt)}
                       </span>
                     </div>
                     <p className="mt-1 text-xs text-stone-600">{a.reason}</p>
-                    <p className="mt-0.5 text-[10px] text-stone-400">
+                    <p className="mt-0.5 text-[12px] text-stone-400">
                       {a.actorRole}
                       {a.itemId ? ` · item ${a.itemId}` : ""}
                     </p>

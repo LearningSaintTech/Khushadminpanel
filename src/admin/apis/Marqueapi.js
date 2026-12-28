@@ -105,6 +105,14 @@ export const updateMarqueHeadingItem =
     }
   };
 
+// ================= UPDATE MARQUE HEADING ORDER =================
+export const updateMarqueHeadingOrder = (documentId, order) =>
+  apiConnector(
+    "PUT",
+    `${marqueHeadingEndpoints.UPDATE_MARQUE_HEADING_ITEM}/${documentId}`,
+    { order }
+  );
+
 // ================= DELETE MARQUE HEADING =================
 export const deleteMarqueHeading =
   async (id) => {

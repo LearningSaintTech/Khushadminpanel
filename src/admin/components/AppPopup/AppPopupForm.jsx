@@ -1,23 +1,25 @@
+import toast from "react-hot-toast";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, ImageIcon, Loader2 } from "lucide-react";
+import { ImageIcon, Loader2 } from "lucide-react";
 import { createAppPopup, getAppPopupById, updateAppPopup } from "../../apis/appPopupApi";
 import { useAdminPanelBasePath } from "../../../context/AdminPanelBasePathContext";
+import { Crumbs } from "../../ui/Crumbs";
 
 const PLATFORM_OPTIONS = ["ANDROID", "IOS", "WEB"];
 const ACTION_OPTIONS = ["NAVIGATE", "EXTERNAL_LINK", "DEEPLINK", "NONE"];
 const AUDIENCE_OPTIONS = ["ALL", "NEW_USERS", "RETURNING_USERS"];
 
 const fieldClass =
-  "w-full rounded-lg border border-border bg-white px-2.5 py-1.5 text-[11px] text-stone-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:cursor-not-allowed disabled:bg-canvas-muted disabled:text-stone-500";
-const labelClass = "mb-1 block text-[10px] font-semibold uppercase tracking-wide text-stone-500";
+  "w-full rounded-lg border border-border bg-white px-2.5 py-1.5 text-[12px] text-stone-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:cursor-not-allowed disabled:bg-canvas-muted disabled:text-stone-500";
+const labelClass = "mb-1 block text-[12px] font-semibold uppercase tracking-wide text-stone-500";
 
 function FormSection({ title, hint, children }) {
   return (
     <section className="rounded-xl border border-border bg-white p-3 shadow-sm">
-      <div className="mb-2.5 border-b border-border pb-2">
+      <div className="box-head">
         <h2 className="text-xs font-semibold text-stone-900">{title}</h2>
-        {hint ? <p className="mt-0.5 text-[10px] text-stone-500">{hint}</p> : null}
+        {hint ? <p className="mt-0.5 text-[12px] text-stone-500">{hint}</p> : null}
       </div>
       <div className="space-y-2.5">{children}</div>
     </section>
@@ -134,16 +136,16 @@ const AppPopupForm = () => {
     };
 
     if (!payload.popupId || !payload.title || !payload.startDate || !payload.endDate) {
-      alert("Please fill Popup ID, title, start date, and end date.");
+      toast.error("Please fill Popup ID, title, start date, and end date.");
       return;
     }
 
     if (!payload.platforms.length) {
-      alert("Please select at least one platform.");
+      toast.error("Please select at least one platform.");
       return;
     }
     if (!isEdit && !form.imageFile) {
-      alert("Please upload a popup image.");
+      toast.error("Please upload a popup image.");
       return;
     }
 
@@ -177,7 +179,7 @@ const AppPopupForm = () => {
       navigate(ap("app-popup"));
     } catch (error) {
       console.error("Save popup failed:", error);
-      alert(error?.message || "Failed to save popup");
+      toast.error(error?.message || "Failed to save popup");
     } finally {
       setLoading(false);
     }
@@ -188,41 +190,20 @@ const AppPopupForm = () => {
   return (
     <div className="mx-auto max-w-4xl text-stone-900">
       {/* Header */}
-      <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex min-w-0 items-center gap-2">
-          <button
-            type="button"
-            onClick={() => navigate(ap("app-popup"))}
-            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-border bg-white px-2.5 py-1.5 text-[11px] font-semibold text-stone-700 transition-colors hover:bg-canvas-muted"
-            title="Back to list"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Back
-          </button>
-          <div className="min-w-0">
-            <h1 className="truncate text-base font-bold tracking-tight sm:text-lg">
-              {isEdit ? "Edit App Popup" : "Create App Popup"}
-            </h1>
-            <p className="truncate text-[11px] text-stone-500">
-              Shown when customers open the app
-            </p>
-          </div>
-        </div>
-        {isEdit && form.popupId ? (
-          <span className="inline-flex shrink-0 items-center rounded-full border border-brand-200 bg-brand-50 px-2.5 py-0.5 font-mono text-[10px] font-medium text-brand-700">
-            {form.popupId}
-          </span>
-        ) : null}
-      </div>
+      <Crumbs
+        title={isEdit ? "Edit App Popup" : "Create App Popup"}
+        detail={isEdit && form.popupId ? form.popupId : ""}
+        onBack={() => navigate(ap("app-popup"))}
+      />
 
       {loadError ? (
-        <div className="mb-3 rounded-xl border border-danger/30 bg-danger-bg px-3 py-2 text-[11px] text-danger">
+        <div className="mb-3 rounded-xl border border-danger/30 bg-danger-bg px-3 py-2 text-[12px] text-danger">
           {loadError}
         </div>
       ) : null}
 
       {loadingPopup ? (
-        <div className="mb-3 flex items-center gap-2 rounded-xl border border-border bg-canvas-muted px-3 py-3 text-[11px] text-stone-600">
+        <div className="mb-3 flex items-center gap-2 rounded-xl border border-border bg-canvas-muted px-3 py-3 text-[12px] text-stone-600">
           <Loader2 className="h-4 w-4 animate-spin text-brand-600" />
           Loading popup details…
         </div>
@@ -359,7 +340,7 @@ const AppPopupForm = () => {
                     onChange={(e) => setField("priority", e.target.value)}
                     disabled={formDisabled}
                   />
-                  <p className="mt-1 text-[10px] text-stone-400">Higher = shown first when multiple match.</p>
+                  <p className="mt-1 text-[12px] text-stone-400">Higher = shown first when multiple match.</p>
                 </Field>
               </div>
             </FormSection>
@@ -373,7 +354,7 @@ const AppPopupForm = () => {
                     return (
                       <label
                         key={platform}
-                        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-colors ${
+                        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[12px] font-medium transition-colors ${
                           selected
                             ? "border-brand-300 bg-brand-50 text-brand-700"
                             : "border-border bg-white text-stone-600 hover:bg-canvas-muted"
@@ -401,7 +382,7 @@ const AppPopupForm = () => {
                 ].map(({ key, label }) => (
                   <label
                     key={key}
-                    className={`flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-2 text-[11px] transition-colors ${
+                    className={`flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-2 text-[12px] transition-colors ${
                       form[key]
                         ? "border-brand-200 bg-brand-50 text-brand-800"
                         : "border-border bg-canvas-muted/40 text-stone-600"
@@ -437,14 +418,14 @@ const AppPopupForm = () => {
                 ) : (
                   <div className="flex flex-col items-center gap-1 px-3 text-center text-stone-400">
                     <ImageIcon className="h-8 w-8" strokeWidth={1.25} />
-                    <span className="text-[10px]">No image yet</span>
+                    <span className="text-[12px]">No image yet</span>
                   </div>
                 )}
               </div>
               <label className="w-full">
                 <span className="sr-only">Upload image</span>
                 <input
-                  className={`${fieldClass} file:mr-2 file:rounded-md file:border-0 file:bg-brand-50 file:px-2 file:py-1 file:text-[10px] file:font-semibold file:text-brand-700`}
+                  className={`${fieldClass} file:mr-2 file:rounded-md file:border-0 file:bg-brand-50 file:px-2 file:py-1 file:text-[12px] file:font-semibold file:text-brand-700`}
                   type="file"
                   accept="image/*"
                   disabled={formDisabled}
@@ -458,7 +439,7 @@ const AppPopupForm = () => {
                   }}
                 />
               </label>
-              <p className="text-center text-[10px] text-stone-400">
+              <p className="text-center text-[12px] text-stone-400">
                 Recommended: portrait image, clear text at top.
               </p>
             </div>
@@ -466,18 +447,18 @@ const AppPopupForm = () => {
         </div>
 
         {/* Sticky actions */}
-        <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center justify-end gap-2 rounded-xl border border-border bg-white/95 px-3 py-2.5 shadow-sm backdrop-blur-sm">
+        <div className="form-foot flex flex-wrap items-center justify-end gap-2">
           <button
             type="button"
             onClick={() => navigate(ap("app-popup"))}
-            className="rounded-lg border border-border px-4 py-1.5 text-[11px] font-semibold text-stone-700 transition-colors hover:bg-canvas-muted"
+            className="rounded-lg border border-border px-4 py-1.5 text-[12px] font-semibold text-stone-700 transition-colors hover:bg-canvas-muted"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={loading || formDisabled}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-1.5 text-[12px] font-semibold text-white transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {loading ? (
               <>

@@ -164,7 +164,7 @@ export default function AfterSalesFlowSteps({
               />
             ) : null}
             <span
-              className={`relative z-10 flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold tabular-nums ring-2 ring-white ${
+              className={`relative z-10 flex h-5 w-5 items-center justify-center rounded-full text-[12px] font-bold tabular-nums ring-2 ring-white ${
                 current
                   ? "bg-brand-600 text-white"
                   : done
@@ -176,7 +176,7 @@ export default function AfterSalesFlowSteps({
               {done && !current ? "✓" : i + 1}
             </span>
             <span
-              className={`mt-1 max-w-full truncate text-[10px] font-medium leading-tight ${
+              className={`mt-1 max-w-full truncate text-[12px] font-medium leading-tight ${
                 current
                   ? "text-brand-800"
                   : done

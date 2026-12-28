@@ -1,9 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import {
   AlertTriangle,
-  ArrowLeft,
   CheckCircle,
   ChevronDown,
   ChevronLeft,
@@ -260,15 +259,7 @@ export default function StaleOrdersPage() {
 
   return (
     <div className="text-stone-900">
-      <Link
-        to={ap("orders")}
-        className="mb-2 inline-flex items-center gap-1 text-[11px] font-medium text-stone-600 transition hover:text-brand-700"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" />
-        Back to orders
-      </Link>
-
-      <div className="mb-2 rounded-xl border border-warning/30 bg-warning/10 px-3 py-2 text-[11px] text-stone-800">
+      <div className="mb-2 rounded-xl border border-warning/30 bg-warning/10 px-3 py-2 text-[12px] text-stone-800">
         <p className="flex items-center gap-1.5 font-medium">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-warning" />
           What counts as stale?
@@ -280,12 +271,12 @@ export default function StaleOrdersPage() {
         </p>
       </div>
 
-      <div className="mb-2 flex flex-wrap items-end gap-2 rounded-xl border border-border bg-white p-1.5 shadow-sm">
+      <div className="list-bar flex flex-wrap items-end gap-2">
         <h1 className="mr-auto min-w-0 text-base font-bold tracking-tight sm:text-lg">
           Stale orders
         </h1>
         <div>
-          <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-stone-500">
+          <label className="mb-1 block text-[12px] font-semibold uppercase tracking-wide text-stone-500">
             Threshold
           </label>
           <select
@@ -299,7 +290,7 @@ export default function StaleOrdersPage() {
           </select>
         </div>
         <div className="relative min-w-[140px] flex-1 max-w-xs">
-          <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-stone-500">
+          <label className="mb-1 block text-[12px] font-semibold uppercase tracking-wide text-stone-500">
             Search
           </label>
           <Search className="pointer-events-none absolute left-2.5 top-[1.65rem] h-3.5 w-3.5 text-stone-400" />
@@ -320,7 +311,7 @@ export default function StaleOrdersPage() {
           >
             <Columns3 className="h-3.5 w-3.5" />
             Columns
-            <span className="rounded-full bg-warning/15 px-1 py-0.5 text-[10px] font-semibold text-warning">
+            <span className="rounded-full bg-warning/15 px-1 py-0.5 text-[12px] font-semibold text-warning">
               {staleActiveColumns.length}
             </span>
             <ChevronDown
@@ -329,7 +320,7 @@ export default function StaleOrdersPage() {
           </button>
           {staleColumnsOpen && (
             <div className="absolute right-0 top-full z-30 mt-1 w-[min(100vw-2rem,20rem)] rounded-xl border border-border bg-white p-2.5 shadow-lg">
-              <p className="mb-1.5 text-[10px] font-semibold text-stone-700">Visible columns</p>
+              <p className="mb-1.5 text-[12px] font-semibold text-stone-700">Visible columns</p>
               <div className="max-h-44 space-y-1 overflow-y-auto">
                 {STALE_ORDER_TABLE_COLUMNS.map((col) => {
                   const checked = staleVisibleColumns.includes(col.key);
@@ -337,7 +328,7 @@ export default function StaleOrdersPage() {
                   return (
                     <label
                       key={col.key}
-                      className={`flex items-center gap-2 rounded px-1.5 py-1 text-[11px] ${
+                      className={`flex items-center gap-2 rounded px-1.5 py-1 text-[12px] ${
                         locked
                           ? "cursor-not-allowed opacity-60"
                           : "cursor-pointer hover:bg-brand-50/40"
@@ -359,14 +350,14 @@ export default function StaleOrdersPage() {
                 <button
                   type="button"
                   onClick={selectAllStaleColumns}
-                  className="text-[10px] font-medium text-brand-600 hover:text-brand-800"
+                  className="text-[12px] font-medium text-brand-600 hover:text-brand-800"
                 >
                   Show all
                 </button>
                 <button
                   type="button"
                   onClick={resetStaleColumns}
-                  className="text-[10px] font-medium text-stone-600 hover:text-stone-800"
+                  className="text-[12px] font-medium text-stone-600 hover:text-stone-800"
                 >
                   Reset default
                 </button>
@@ -425,7 +416,7 @@ export default function StaleOrdersPage() {
         </div>
       </div>
 
-      <p className="mb-2 text-[10px] text-stone-500">
+      <p className="mb-2 text-[12px] text-stone-500">
         {staleLoading ? (
           "Loading…"
         ) : (
@@ -442,15 +433,15 @@ export default function StaleOrdersPage() {
       </p>
 
       {staleLoading ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-border bg-white py-16 text-stone-500">
+        <div className="list-empty flex flex-col items-center justify-center gap-2 py-16 text-stone-500">
           <RefreshCw className="h-6 w-6 animate-spin text-brand-600" />
-          <p className="text-[11px]">Loading stale orders…</p>
+          <p className="text-[12px]">Loading stale orders…</p>
         </div>
       ) : filteredStaleOrders.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-white py-16 text-stone-500">
+        <div className="list-empty flex flex-col items-center justify-center py-16 text-stone-500">
           <CheckCircle className="mb-2 h-8 w-8 text-success" />
           <p className="text-sm font-medium text-stone-700">No stale orders</p>
-          <p className="mt-1 text-[11px]">
+          <p className="mt-1 text-[12px]">
             {staleSearch.trim()
               ? "No matches for your search"
               : `All clear for ${staleHours}+ hour threshold`}
@@ -459,21 +450,21 @@ export default function StaleOrdersPage() {
       ) : (
         <>
           <div className={tableScrollShell}>
-            <table className="w-full min-w-[880px] border-collapse text-left text-[11px]">
+            <table className="w-full min-w-[880px] border-collapse text-left text-[12px]">
               <thead className="sticky top-0 z-10 border-b border-border bg-canvas-muted">
                 <tr>
-                  <th className="w-8 px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-stone-500">
+                  <th className="w-8 px-2 py-1.5 text-[12px] font-semibold uppercase tracking-wide text-stone-500">
                     #
                   </th>
                   {staleActiveColumns.map((col) => (
                     <th
                       key={col.key}
-                      className={`whitespace-nowrap px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-stone-500 ${col.headerClass || ""}`}
+                      className={`whitespace-nowrap px-2 py-1.5 text-[12px] font-semibold uppercase tracking-wide text-stone-500 ${col.headerClass || ""}`}
                     >
                       {col.label}
                     </th>
                   ))}
-                  <th className="px-2 py-1.5 text-right text-[10px] font-semibold uppercase tracking-wide text-stone-500">
+                  <th className="px-2 py-1.5 text-right text-[12px] font-semibold uppercase tracking-wide text-stone-500">
                     Action
                   </th>
                 </tr>
@@ -484,13 +475,13 @@ export default function StaleOrdersPage() {
                     key={`${row.orderId}-${row.sku}-${idx}`}
                     className="border-t border-border/80 transition-colors hover:bg-brand-50/30"
                   >
-                    <td className="px-2 py-1.5 text-[10px] text-stone-400">
+                    <td className="px-2 py-1.5 text-[12px] text-stone-400">
                       {(stalePage - 1) * STALE_PAGE_SIZE + idx + 1}
                     </td>
                     {staleActiveColumns.map((col) => (
                       <td
                         key={col.key}
-                        className={`px-2 py-1 text-[10px] ${col.cellClass || ""}`}
+                        className={`px-2 py-1 text-[12px] ${col.cellClass || ""}`}
                         title={
                           col.key === "sku" || col.key === "customerName"
                             ? String(col.render(row) ?? "")
@@ -504,7 +495,7 @@ export default function StaleOrdersPage() {
                       <button
                         type="button"
                         onClick={() => openOrder(row.orderId)}
-                        className="rounded px-1 py-0.5 text-[10px] font-semibold text-brand-600 hover:bg-brand-50"
+                        className="rounded px-1 py-0.5 text-[12px] font-semibold text-brand-600 hover:bg-brand-50"
                       >
                         Open
                       </button>
@@ -514,7 +505,7 @@ export default function StaleOrdersPage() {
               </tbody>
             </table>
           </div>
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[10px] text-stone-600">
+          <div className="list-foot flex flex-wrap items-center justify-between gap-2 text-[12px] text-stone-600">
             <span>
               Showing{" "}
               <span className="font-medium text-stone-800">

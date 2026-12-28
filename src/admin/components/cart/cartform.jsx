@@ -1,25 +1,26 @@
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Loader2, Plus, Trash2 } from "lucide-react";
+import { Loader2, Plus, Trash2 } from "lucide-react";
 import {
   createCartCharges,
   updateCartCharges,
   getSingleCartCharge,
 } from "../../apis/Cartapi";
 import { useAdminPanelBasePath } from "../../../context/AdminPanelBasePathContext";
+import { Crumbs } from "../../ui/Crumbs";
 
 const fieldClass =
-  "w-full rounded-lg border border-border bg-white px-2.5 py-1.5 text-[11px] text-stone-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:cursor-not-allowed disabled:bg-canvas-muted";
+  "w-full rounded-lg border border-border bg-white px-2.5 py-1.5 text-[12px] text-stone-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:cursor-not-allowed disabled:bg-canvas-muted";
 const fieldSmClass =
-  "rounded-lg border border-border bg-white px-2 py-1.5 text-[11px] outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100";
-const labelClass = "mb-1 block text-[10px] font-semibold uppercase tracking-wide text-stone-500";
+  "rounded-lg border border-border bg-white px-2 py-1.5 text-[12px] outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100";
+const labelClass = "mb-1 block text-[12px] font-semibold uppercase tracking-wide text-stone-500";
 
 function FormSection({ title, hint, children }) {
   return (
     <section className="rounded-xl border border-border bg-white p-3 shadow-sm">
-      <div className="mb-2.5 border-b border-border pb-2">
+      <div className="box-head">
         <h2 className="text-xs font-semibold text-stone-900">{title}</h2>
-        {hint ? <p className="mt-0.5 text-[10px] text-stone-500">{hint}</p> : null}
+        {hint ? <p className="mt-0.5 text-[12px] text-stone-500">{hint}</p> : null}
       </div>
       {children}
     </section>
@@ -162,6 +163,12 @@ const CartChargesConfigForm = () => {
       setLoading(true);
       setError(null);
 
+      if (!formData.cartCharge.some((charge) => (charge.rules || []).length)) {
+        setError("Add at least one charge type before you save");
+        setLoading(false);
+        return;
+      }
+
       const invalidCharges = formData.cartCharge.filter(
         (charge) => !charge.key || charge.key.trim() === "",
       );
@@ -217,35 +224,19 @@ const CartChargesConfigForm = () => {
 
   return (
     <div className="mx-auto max-w-4xl text-stone-900">
-      <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex min-w-0 items-center gap-2">
-          <button
-            type="button"
-            onClick={() => navigate(ap("cart-charges"))}
-            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-border bg-white px-2.5 py-1.5 text-[11px] font-semibold text-stone-700 transition-colors hover:bg-canvas-muted"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Back
-          </button>
-          <div className="min-w-0">
-            <h1 className="truncate text-base font-bold tracking-tight sm:text-lg">
-              {isEdit ? "Edit Cart Charges" : "Create Cart Charges"}
-            </h1>
-            <p className="truncate text-[11px] text-stone-500">
-              Delivery, packing, platform fees, and other cart rules
-            </p>
-          </div>
-        </div>
-      </div>
+      <Crumbs
+        title={isEdit ? "Edit Cart Charges" : "Create Cart Charges"}
+        onBack={() => navigate(ap("cart-charges"))}
+      />
 
       {error ? (
-        <div className="mb-3 rounded-xl border border-danger/30 bg-danger-bg px-3 py-2 text-[11px] text-danger">
+        <div className="mb-3 rounded-xl border border-danger/30 bg-danger-bg px-3 py-2 text-[12px] text-danger">
           {error}
         </div>
       ) : null}
 
       {loadingConfig ? (
-        <div className="mb-3 flex items-center gap-2 rounded-xl border border-border bg-canvas-muted px-3 py-3 text-[11px] text-stone-600">
+        <div className="mb-3 flex items-center gap-2 rounded-xl border border-border bg-canvas-muted px-3 py-3 text-[12px] text-stone-600">
           <Loader2 className="h-4 w-4 animate-spin text-brand-600" />
           Loading configuration…
         </div>
@@ -253,7 +244,7 @@ const CartChargesConfigForm = () => {
 
       <form onSubmit={handleSubmit} className="space-y-3">
         <FormSection title="Configuration" hint="Enable or disable this charge set.">
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-[11px] font-medium text-brand-800">
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-[12px] font-medium text-brand-800">
             <input
               type="checkbox"
               id="isActive"
@@ -294,7 +285,7 @@ const CartChargesConfigForm = () => {
                     type="button"
                     onClick={() => removeCharge(index)}
                     disabled={formDisabled}
-                    className="inline-flex items-center gap-1 rounded-lg border border-danger/30 bg-danger-bg px-2.5 py-1.5 text-[11px] font-medium text-danger hover:opacity-90 disabled:opacity-50"
+                    className="inline-flex items-center gap-1 rounded-lg border border-danger/30 bg-danger-bg px-2.5 py-1.5 text-[12px] font-medium text-danger hover:opacity-90 disabled:opacity-50"
                   >
                     <Trash2 size={12} />
                     Remove
@@ -303,7 +294,7 @@ const CartChargesConfigForm = () => {
 
                 {charge.key ? (
                   <div className="space-y-2 border-t border-border pt-2">
-                    <label className="inline-flex items-center gap-2 rounded-lg border border-border bg-white px-2.5 py-1.5 text-[11px] text-stone-700">
+                    <label className="inline-flex items-center gap-2 rounded-lg border border-border bg-white px-2.5 py-1.5 text-[12px] text-stone-700">
                       <input
                         type="checkbox"
                         checked={!!charge.isCODSpecial}
@@ -388,7 +379,7 @@ const CartChargesConfigForm = () => {
                           type="button"
                           onClick={() => removeRuleField(index, ruleIndex)}
                           disabled={formDisabled}
-                          className="mb-0.5 rounded-lg px-2 py-1 text-[10px] font-medium text-danger hover:bg-danger-bg"
+                          className="mb-0.5 rounded-lg px-2 py-1 text-[12px] font-medium text-danger hover:bg-danger-bg"
                         >
                           Remove
                         </button>
@@ -399,7 +390,7 @@ const CartChargesConfigForm = () => {
                       type="button"
                       onClick={() => addRuleField(index)}
                       disabled={formDisabled}
-                      className="text-[11px] font-medium text-brand-600 hover:text-brand-700"
+                      className="text-[12px] font-medium text-brand-600 hover:text-brand-700"
                     >
                       + Add rule
                     </button>
@@ -412,7 +403,7 @@ const CartChargesConfigForm = () => {
               type="button"
               onClick={addNewCharge}
               disabled={formDisabled}
-              className="inline-flex items-center gap-1 rounded-lg border border-dashed border-border bg-white px-3 py-2 text-[11px] font-semibold text-stone-700 transition-colors hover:border-brand-300 hover:bg-brand-50/50 disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-lg border border-dashed border-border bg-white px-3 py-2 text-[12px] font-semibold text-stone-700 transition-colors hover:border-brand-300 hover:bg-brand-50/50 disabled:opacity-50"
             >
               <Plus size={14} />
               Add charge type
@@ -420,18 +411,18 @@ const CartChargesConfigForm = () => {
           </div>
         </FormSection>
 
-        <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center justify-end gap-2 rounded-xl border border-border bg-white/95 px-3 py-2.5 shadow-sm backdrop-blur-sm">
+        <div className="form-foot flex flex-wrap items-center justify-end gap-2">
           <button
             type="button"
             onClick={() => navigate(ap("cart-charges"))}
-            className="rounded-lg border border-border px-4 py-1.5 text-[11px] font-semibold text-stone-700 transition-colors hover:bg-canvas-muted"
+            className="rounded-lg border border-border px-4 py-1.5 text-[12px] font-semibold text-stone-700 transition-colors hover:bg-canvas-muted"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={loading || formDisabled}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-1.5 text-[12px] font-semibold text-white transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {loading ? (
               <>

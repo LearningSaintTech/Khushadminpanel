@@ -22,6 +22,9 @@ import {
 } from "../../apis/designerApi";
 import {
   getDesignerInventoryById as adminGetDesignerInventoryById,
+  getInventoryCodeOptions as adminGetInventoryCodeOptions,
+  listItemListingTemplates as adminListItemListingTemplates,
+  listItemSizeCharts as adminListItemSizeCharts,
   updateDesignerInventory as adminUpdateDesignerInventory,
 } from "../../../admin/apis/Designerapi";
 import { useAdminPanelBasePath } from "../../../context/AdminPanelBasePathContext";
@@ -1037,10 +1040,14 @@ const DesignerInventoryForm = ({ panel = "designer" } = {}) => {
       setCodeLoading(true);
       setCodeLoadError("");
       try {
+        const getCodes = (type) =>
+          isAdminPanel
+            ? adminGetInventoryCodeOptions(type)
+            : getDesignerInventoryCodes({ type, limit: 200 });
         const [categoryRes, fitRes, colorRes] = await Promise.all([
-          getDesignerInventoryCodes({ type: "CATEGORY", limit: 200 }),
-          getDesignerInventoryCodes({ type: "FIT", limit: 200 }),
-          getDesignerInventoryCodes({ type: "COLOR", limit: 200 }),
+          getCodes("CATEGORY"),
+          getCodes("FIT"),
+          getCodes("COLOR"),
         ]);
 
         const categoryOptions = normalizeCodeOptionsResponse(categoryRes);
@@ -1063,14 +1070,16 @@ const DesignerInventoryForm = ({ panel = "designer" } = {}) => {
         setCodeLoading(false);
       }
     })();
-  }, []);
+  }, [isAdminPanel]);
 
   useEffect(() => {
     (async () => {
       setSizeChartTemplateLoading(true);
       setSizeChartTemplateError("");
       try {
-        const res = await listDesignerSizeCharts({ page: 1, limit: 100, isActive: true });
+        const res = isAdminPanel
+          ? await adminListItemSizeCharts(id)
+          : await listDesignerSizeCharts({ page: 1, limit: 100, isActive: true });
         if (res?.success) {
           setSizeChartTemplates(res?.data?.items || []);
         } else {
@@ -1082,14 +1091,16 @@ const DesignerInventoryForm = ({ panel = "designer" } = {}) => {
         setSizeChartTemplateLoading(false);
       }
     })();
-  }, []);
+  }, [id, isAdminPanel]);
 
   useEffect(() => {
     (async () => {
       setListingTemplateLoading(true);
       setListingTemplateError("");
       try {
-        const res = await listDesignerListingTemplates({ page: 1, limit: 100, isActive: true });
+        const res = isAdminPanel
+          ? await adminListItemListingTemplates(id)
+          : await listDesignerListingTemplates({ page: 1, limit: 100, isActive: true });
         if (res?.success) {
           setListingTemplates(res?.data?.items || []);
         } else {
@@ -1101,7 +1112,7 @@ const DesignerInventoryForm = ({ panel = "designer" } = {}) => {
         setListingTemplateLoading(false);
       }
     })();
-  }, []);
+  }, [id, isAdminPanel]);
 
   const setFabric = (k, v) =>
     setForm((s) => ({ ...s, fabric: { ...s.fabric, [k]: v } }));
@@ -1430,7 +1441,9 @@ const DesignerInventoryForm = ({ panel = "designer" } = {}) => {
     setLoading(true);
     setSubmitErrors([]);
     try {
-      const res = await getDesignerSizeChartById(selectedSizeChartTemplateId);
+      const res = isAdminPanel
+        ? { data: sizeChartTemplates.find((t) => String(t._id) === String(selectedSizeChartTemplateId)) }
+        : await getDesignerSizeChartById(selectedSizeChartTemplateId);
       const row = res?.data || res?.template || null;
       if (!row) throw new Error("Template data not found.");
       setForm((s) => ({
@@ -1449,7 +1462,9 @@ const DesignerInventoryForm = ({ panel = "designer" } = {}) => {
     setLoading(true);
     setSubmitErrors([]);
     try {
-      const res = await getDesignerListingTemplateById(selectedDescListingTemplateId);
+      const res = isAdminPanel
+        ? { data: listingTemplates.find((t) => String(t._id) === String(selectedDescListingTemplateId)) }
+        : await getDesignerListingTemplateById(selectedDescListingTemplateId);
       const row = res?.data;
       if (!row) throw new Error("Template not found.");
       setForm((s) => ({
@@ -1475,7 +1490,9 @@ const DesignerInventoryForm = ({ panel = "designer" } = {}) => {
     setLoading(true);
     setSubmitErrors([]);
     try {
-      const res = await getDesignerListingTemplateById(selectedCareListingTemplateId);
+      const res = isAdminPanel
+        ? { data: listingTemplates.find((t) => String(t._id) === String(selectedCareListingTemplateId)) }
+        : await getDesignerListingTemplateById(selectedCareListingTemplateId);
       const row = res?.data;
       if (!row) throw new Error("Template not found.");
       const care = row.care && typeof row.care === "object" ? row.care : {};

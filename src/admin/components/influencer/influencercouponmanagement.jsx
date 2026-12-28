@@ -1,415 +1,355 @@
-import { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import toast from "react-hot-toast";
+import { Link2, Loader2, Plus, Unlink } from "lucide-react";
 import {
-  getInfluencerCoupons,
   attachCouponToInfluencer,
   detachCouponFromInfluencer,
-  getInfluencerCouponHistory,
   getInfluencerAnalytics,
+  getInfluencerCouponHistory,
+  getInfluencerCoupons,
 } from "../../apis/influrncerCouponapi";
 import { getCoupons } from "../../apis/Couponapi";
-import {
-  ArrowLeft,
-  Plus,
-  Unlink,
-  Link2,
-  Search,
-  Clock,
-  ChevronLeft,
-  ChevronRight,
-  Loader2,
-} from "lucide-react";
+import { getInfluencerById } from "../../apis/Influencer";
 import { useAdminPanelBasePath } from "../../../context/AdminPanelBasePathContext";
-import {
-  btnOutline,
-  btnPrimary,
-  FormSection,
-  formPageWrap,
-  formToolbar,
-  tableHeadClass,
-  tableScrollShell,
-  thClass,
-  inputClass,
-} from "./influencerShared";
+import { Crumbs } from "../../ui/Crumbs";
+import { ListActions } from "../../ui/ListActions";
+import { ListFoot, RefreshButton, TableMessage } from "../moneyFeatures/walletUi";
+import { usePagedList } from "../moneyFeatures/usePagedList";
+import { btnOutline, btnPrimary, inputClass, tableHeadClass, tableScrollShell, thClass } from "./influencerShared";
 
-const PAGE_SIZE = 10;
-const ATTACH_PAGE_SIZE = 8;
+const errorText = (error, fallback) => error?.response?.data?.message || error?.message || fallback;
+const rupees = (value) => `₹${Number(value || 0).toLocaleString("en-IN")}`;
+const discountText = (c) => (c.discountType === "PERCENT" ? `${c.discountValue}% off` : `${rupees(c.discountValue)} off`);
+const toPage = (items, data, page) => ({
+  items: items || [],
+  page: data?.page ?? page,
+  totalPages: data?.totalPages || 1,
+  total: data?.total ?? 0,
+});
 
-function PaginationBar({ page, totalPages, onPage, disabled }) {
-  const total = Math.max(1, totalPages);
+/** Pick one of the free influencer coupons for this influencer. */
+function AttachCoupon({ influencerId, name, onClose, onAttached }) {
+  const [coupons, setCoupons] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
+  const [busyId, setBusyId] = useState("");
+
+  useEffect(() => {
+    let left = false;
+    getCoupons(1, 300, "", "true")
+      .then((res) => {
+        if (!left) setCoupons((res?.data?.data || []).filter((c) => c.isInfluencer && !c.influencerId));
+      })
+      .catch((err) => {
+        if (!left) setError(errorText(err, "Could not load the coupons."));
+      })
+      .finally(() => {
+        if (!left) setLoading(false);
+      });
+    return () => {
+      left = true;
+    };
+  }, []);
+
+  const rows = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    return coupons.filter((c) => `${c.code} ${c.description || ""}`.toLowerCase().includes(term));
+  }, [coupons, search]);
+
+  const attach = async (coupon) => {
+    setBusyId(coupon._id);
+    try {
+      await attachCouponToInfluencer(coupon._id, influencerId);
+      toast.success(`${coupon.code} attached`);
+      onAttached();
+    } catch (err) {
+      toast.error(errorText(err, "Could not attach the coupon"));
+      setBusyId("");
+    }
+  };
+
   return (
-    <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border px-2 py-2">
-      <button
-        type="button"
-        disabled={disabled || page <= 1}
-        onClick={() => onPage(page - 1)}
-        className={btnOutline}
-      >
-        <ChevronLeft className="h-3.5 w-3.5" aria-hidden /> Prev
-      </button>
-      <span className="text-[11px] text-stone-600">
-        Page {page} / {total}
-      </span>
-      <button
-        type="button"
-        disabled={disabled || page >= total}
-        onClick={() => onPage(page + 1)}
-        className={btnOutline}
-      >
-        Next <ChevronRight className="h-3.5 w-3.5" aria-hidden />
-      </button>
+    <div className="text-stone-900">
+      <Crumbs title="Attach coupon" detail={name} onBack={onClose} />
+      <div className="list-bar flex flex-wrap items-center gap-2">
+        <h2 className="shrink-0 text-sm font-bold">Free influencer coupons</h2>
+        <input
+          type="search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search code or description…"
+          aria-label="Search coupons"
+          className={`${inputClass} w-[220px]`}
+        />
+      </div>
+      <div className={tableScrollShell}>
+        <table className="w-full min-w-[560px] text-left text-[12px]">
+          <thead className={tableHeadClass}>
+            <tr>
+              <th className={thClass}>Code</th>
+              <th className={thClass}>Description</th>
+              <th className={thClass}>Discount</th>
+              <th className={`${thClass} text-right`}>Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border/60">
+            {loading || error || !rows.length ? (
+              <TableMessage
+                colSpan={4}
+                loading={loading}
+                error={error}
+                empty={coupons.length ? "No coupons match." : "No free influencer coupons. Create one under Coupons first."}
+              />
+            ) : (
+              rows.map((c) => (
+                <tr key={c._id}>
+                  <td className="font-semibold text-brand-700">{c.code}</td>
+                  <td className="text-stone-700">{c.description || "—"}</td>
+                  <td className="whitespace-nowrap">{discountText(c)}</td>
+                  <td className="text-right">
+                    <button type="button" onClick={() => attach(c)} disabled={Boolean(busyId)} className={btnOutline}>
+                      {busyId === c._id ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+                      ) : (
+                        <Link2 className="h-3.5 w-3.5" aria-hidden />
+                      )}
+                      Attach
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+      <div className="list-foot flex items-center">
+        <p className="text-[12px] text-stone-500">
+          {coupons.length ? `Showing ${rows.length} of ${coupons.length} coupons` : ""}
+        </p>
+      </div>
     </div>
   );
 }
 
-const InfluencerCouponManage = () => {
+/** One influencer's coupons, or the orders placed with them. */
+export default function InfluencerCouponManage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const basePath = useAdminPanelBasePath();
-  const ap = (suffix) =>
-    `${basePath}/${String(suffix || "").replace(/^\/+/, "")}`.replace(/\/+/g, "/");
+  const [name, setName] = useState("");
+  const [summary, setSummary] = useState(null);
+  const [view, setView] = useState("coupons");
+  const [attaching, setAttaching] = useState(false);
+  const [busyId, setBusyId] = useState("");
+  const isCoupons = view === "coupons";
 
-  const goBack = () => {
-    if (window.history.length > 1) navigate(-1);
-    else navigate(ap("influencer/coupons"));
-  };
-
-  const [attachedCoupons, setAttachedCoupons] = useState([]);
-  const [allCoupons, setAllCoupons] = useState([]);
-  const [history, setHistory] = useState([]);
-  const [analytics, setAnalytics] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [showAttach, setShowAttach] = useState(false);
-  const [couponSearch, setCouponSearch] = useState("");
-  const [attachBusyId, setAttachBusyId] = useState("");
-  const [detachBusyId, setDetachBusyId] = useState("");
-  const [attachedPage, setAttachedPage] = useState(1);
-  const [attachedTotal, setAttachedTotal] = useState(0);
-  const [historyPage, setHistoryPage] = useState(1);
-  const [historyTotal, setHistoryTotal] = useState(0);
-  const [attachListPage, setAttachListPage] = useState(1);
+  const loadSummary = useCallback(async () => {
+    try {
+      const res = await getInfluencerAnalytics(id);
+      setSummary(res?.data || null);
+    } catch {
+      setSummary(null);
+    }
+  }, [id]);
 
   useEffect(() => {
-    const loadData = async () => {
-      try {
-        setLoading(true);
-        const [attachedRes, historyRes, analyticsRes, allCouponsRes] = await Promise.all([
-          getInfluencerCoupons(id, attachedPage, PAGE_SIZE),
-          getInfluencerCouponHistory(id, historyPage, PAGE_SIZE),
-          getInfluencerAnalytics(id),
-          getCoupons(1, 300, "", "true"),
-        ]);
-        setAttachedCoupons(attachedRes?.data?.coupons || []);
-        setAttachedTotal(attachedRes?.data?.total || 0);
-        setHistory(historyRes?.data?.usages || []);
-        setHistoryTotal(historyRes?.data?.total || 0);
-        setAnalytics(analyticsRes?.data);
-        setAllCoupons(allCouponsRes?.data?.data || []);
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
+    loadSummary();
+    getInfluencerById(id)
+      .then((res) => setName(res?.data?.name || res?.data?.data?.name || ""))
+      .catch(() => setName(""));
+  }, [id, loadSummary]);
+
+  const fetchPage = useCallback(
+    async (page, limit) => {
+      if (isCoupons) {
+        const { data } = await getInfluencerCoupons(id, page, limit);
+        return toPage(data?.coupons, data, page);
       }
-    };
-    loadData();
-  }, [id, attachedPage, historyPage]);
+      const { data } = await getInfluencerCouponHistory(id, page, limit);
+      return toPage(data?.usages, data, page);
+    },
+    [id, isCoupons],
+  );
+  const { list, setList, loading, error, load, limit, setLimit } = usePagedList(fetchPage);
 
-  const handleAttach = async (couponId) => {
+  const changeView = (next) => {
+    // The two lists have different columns, so never draw one with the other's rows.
+    setList({ items: [], page: 1, totalPages: 1, total: 0 });
+    setView(next);
+  };
+
+  const detach = async (coupon) => {
+    // The server also clears the coupon's influencer mark, so it turns into an ordinary shop coupon.
+    const question = `Detach ${coupon.code} from ${name || "this influencer"}?\n\nIt becomes a normal coupon that customers can use. To stop that, turn it off under Coupons.`;
+    if (!window.confirm(question)) return;
+    setBusyId(coupon._id);
     try {
-      setAttachBusyId(couponId);
-      await attachCouponToInfluencer(couponId, id);
-      setShowAttach(false);
-      setCouponSearch("");
-      setAttachListPage(1);
-      const res = await getInfluencerCoupons(id, 1, PAGE_SIZE);
-      setAttachedCoupons(res?.data?.coupons || []);
-      setAttachedTotal(res?.data?.total || 0);
-      setAttachedPage(1);
+      await detachCouponFromInfluencer(coupon._id, id);
+      toast.success(`${coupon.code} detached`);
+      load(list.items.length === 1 && list.page > 1 ? list.page - 1 : list.page);
+      loadSummary();
     } catch (err) {
-      alert("Failed to attach: " + (err?.response?.data?.message || "Error"));
+      toast.error(errorText(err, "Could not detach the coupon"));
     } finally {
-      setAttachBusyId("");
+      setBusyId("");
     }
   };
 
-  const handleDetach = async (couponId) => {
-    if (!window.confirm("Really detach this coupon?")) return;
-    try {
-      setDetachBusyId(couponId);
-      await detachCouponFromInfluencer(couponId, id);
-      setAttachedCoupons((prev) => prev.filter((c) => (c._id || c.couponId) !== couponId));
-    } catch {
-      alert("Detach failed");
-    } finally {
-      setDetachBusyId("");
-    }
-  };
-
-  const availableCoupons = allCoupons.filter(
-    (c) =>
-      c.isInfluencer === true &&
-      !attachedCoupons.some((ac) => (ac._id || ac.couponId) === c._id) &&
-      (!c.influencerId || c.influencerId === id) &&
-      (c.code?.toLowerCase().includes(couponSearch.toLowerCase()) ||
-        c.description?.toLowerCase().includes(couponSearch.toLowerCase())),
-  );
-
-  const attachListTotalPages = Math.ceil(availableCoupons.length / ATTACH_PAGE_SIZE) || 1;
-  const paginatedAvailable = availableCoupons.slice(
-    (attachListPage - 1) * ATTACH_PAGE_SIZE,
-    attachListPage * ATTACH_PAGE_SIZE,
-  );
-
-  const attachedTotalPages = Math.ceil(attachedTotal / PAGE_SIZE) || 1;
-  const historyTotalPages = Math.ceil(historyTotal / PAGE_SIZE) || 1;
-
-  if (loading) {
+  if (attaching) {
     return (
-      <div className={formPageWrap}>
-        <div className={formToolbar}>
-          <button type="button" onClick={goBack} className={btnOutline}>
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-            Back
-          </button>
-          <h1 className="mr-auto text-base font-bold sm:text-lg">Coupon management</h1>
-        </div>
-        <div className="flex items-center justify-center gap-2 py-12 text-[11px] text-stone-500">
-          <Loader2 className="h-4 w-4 animate-spin text-brand-600" aria-hidden />
-          Loading…
-        </div>
-      </div>
+      <AttachCoupon
+        influencerId={id}
+        name={name}
+        onClose={() => setAttaching(false)}
+        onAttached={() => {
+          setAttaching(false);
+          if (isCoupons) load(1);
+          else changeView("coupons");
+          loadSummary();
+        }}
+      />
     );
   }
 
+  const empty = loading || error || !list.items.length;
+
   return (
-    <div className={formPageWrap}>
-      <div className={formToolbar}>
-        <button type="button" onClick={goBack} className={btnOutline} title="Back">
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-          Back
-        </button>
-        <h1 className="mr-auto min-w-0 text-base font-bold tracking-tight sm:text-lg">
-          Coupon management
-        </h1>
-        <button type="button" onClick={() => navigate(ap("influencer/coupons"))} className={btnOutline}>
-          All influencers
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setShowAttach((s) => !s);
-            if (!showAttach) setAttachListPage(1);
-          }}
-          className={showAttach ? btnOutline : btnPrimary}
-        >
-          <Plus className="h-3.5 w-3.5" aria-hidden />
-          {showAttach ? "Hide attach" : "Attach"}
-        </button>
+    <div className="text-stone-900">
+      <Crumbs title="Coupons" detail={name} onBack={() => navigate(`${basePath}/influencer`.replace(/\/+/g, "/"))} />
+      <div className="list-bar flex flex-wrap items-center gap-2">
+        <select value={view} onChange={(e) => changeView(e.target.value)} className={inputClass} aria-label="Show">
+          <option value="coupons">Attached coupons</option>
+          <option value="usage">Orders with these coupons</option>
+        </select>
+        {summary ? (
+          <p className="flex flex-wrap gap-x-4 text-[12px] text-stone-500">
+            <span>
+              Times used <b className="text-stone-900">{summary.totalUsage ?? 0}</b>
+            </span>
+            <span>
+              Discount given <b className="text-stone-900">{rupees(summary.totalDiscount)}</b>
+            </span>
+            <span>
+              Sales <b className="text-stone-900">{rupees(summary.totalRevenue)}</b>
+            </span>
+          </p>
+        ) : null}
+        <ListActions>
+          <RefreshButton
+            loading={loading}
+            onClick={() => {
+              load(list.page);
+              loadSummary();
+            }}
+          />
+          <button type="button" onClick={() => setAttaching(true)} className={btnPrimary}>
+            <Plus className="h-3.5 w-3.5" aria-hidden />
+            Attach coupon
+          </button>
+        </ListActions>
       </div>
 
-      {analytics ? (
-        <div className="mb-2 grid grid-cols-2 gap-2 sm:max-w-md">
-          <div className="rounded-xl border border-border bg-white p-3 shadow-sm">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-stone-500">
-              Redemptions
-            </p>
-            <p className="mt-0.5 text-base font-bold text-stone-900">{analytics.totalUsage ?? 0}</p>
-          </div>
-          <div className="rounded-xl border border-border bg-white p-3 shadow-sm">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-stone-500">
-              Discount given
-            </p>
-            <p className="mt-0.5 text-base font-bold text-success">
-              ₹{(analytics.totalDiscount ?? 0).toLocaleString("en-IN")}
-            </p>
-          </div>
-        </div>
-      ) : null}
-
-      <FormSection
-        title={`Attached coupons (${attachedTotal || attachedCoupons.length})`}
-        hint="Coupons linked to this influencer"
-      >
-        {attachedCoupons.length === 0 ? (
-          <p className="py-8 text-center text-[11px] text-stone-500">No coupons attached yet.</p>
-        ) : (
-          <>
-            <div className={tableScrollShell}>
-              <table className="min-w-[720px] w-full text-[11px]">
-                <thead className={tableHeadClass}>
-                  <tr>
-                    <th className={`${thClass} w-10`}>#</th>
-                    <th className={thClass}>Code</th>
-                    <th className={thClass}>Description</th>
-                    <th className={thClass}>Discount</th>
-                    <th className={`${thClass} text-center`}>Status</th>
-                    <th className={`${thClass} text-right`}>Actions</th>
+      <div className={tableScrollShell}>
+        {isCoupons ? (
+          <table className="w-full min-w-[680px] text-left text-[12px]">
+            <thead className={tableHeadClass}>
+              <tr>
+                <th className={thClass}>Code</th>
+                <th className={thClass}>Description</th>
+                <th className={thClass}>Discount</th>
+                <th className={thClass}>Status</th>
+                <th className={`${thClass} text-right`}>Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/60">
+              {empty ? (
+                <TableMessage
+                  colSpan={5}
+                  loading={loading}
+                  error={error}
+                  empty="No coupons attached yet. Use Attach coupon to add one."
+                />
+              ) : (
+                list.items.map((c) => (
+                  <tr key={c._id}>
+                    <td className="font-semibold text-brand-700">{c.code}</td>
+                    <td className="max-w-xs truncate text-stone-700">{c.description || "—"}</td>
+                    <td className="whitespace-nowrap">{discountText(c)}</td>
+                    <td>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[12px] font-semibold ${
+                          c.isActive === false ? "bg-canvas-muted text-stone-600" : "bg-success-bg text-success"
+                        }`}
+                      >
+                        {c.isActive === false ? "Inactive" : "Active"}
+                      </span>
+                    </td>
+                    <td className="text-right">
+                      <button
+                        type="button"
+                        onClick={() => detach(c)}
+                        disabled={busyId === c._id}
+                        className={`${btnOutline} !text-danger`}
+                      >
+                        <Unlink className="h-3.5 w-3.5" aria-hidden />
+                        Detach
+                      </button>
+                    </td>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-border/60">
-                  {attachedCoupons.map((c, idx) => {
-                    const code = c.code || c.coupon?.code;
-                    const description = c.description || c.coupon?.description;
-                    const discountType = c.discountType || c.coupon?.discountType;
-                    const discountValue = c.discountValue || c.coupon?.discountValue;
-                    const active = c.isActive ?? c.coupon?.isActive ?? true;
-                    const couponId = c._id || c.couponId;
-                    return (
-                      <tr key={couponId} className="hover:bg-canvas-muted/50">
-                        <td className="px-2 py-2 text-[10px] text-stone-500">
-                          {(attachedPage - 1) * PAGE_SIZE + idx + 1}
-                        </td>
-                        <td className="px-2 py-2 font-semibold text-brand-700">{code}</td>
-                        <td className="max-w-xs truncate px-2 py-2 text-stone-700">
-                          {description || "—"}
-                        </td>
-                        <td className="whitespace-nowrap px-2 py-2 text-stone-700">
-                          {discountType === "PERCENT"
-                            ? `${discountValue}% off`
-                            : `₹${discountValue}`}
-                        </td>
-                        <td className="px-2 py-2 text-center">
-                          <span
-                            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                              active ? "bg-success-bg text-success" : "bg-danger-bg text-danger"
-                            }`}
-                          >
-                            {active ? "Active" : "Inactive"}
-                          </span>
-                        </td>
-                        <td className="px-2 py-2 text-right">
-                          <button
-                            type="button"
-                            onClick={() => handleDetach(couponId)}
-                            disabled={detachBusyId === couponId}
-                            className="inline-flex items-center gap-1 rounded-lg border border-danger/30 bg-danger-bg px-2 py-1 text-[10px] font-semibold text-danger hover:bg-danger/10 disabled:opacity-50"
-                          >
-                            <Unlink className="h-3 w-3" aria-hidden />
-                            {detachBusyId === couponId ? "…" : "Detach"}
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-            <PaginationBar
-              page={attachedPage}
-              totalPages={attachedTotalPages}
-              onPage={setAttachedPage}
-            />
-          </>
-        )}
-      </FormSection>
-
-      {showAttach ? (
-        <FormSection title="Attach coupon" hint={`${availableCoupons.length} available`}>
-          <div className="relative max-w-md">
-            <Search
-              className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-stone-400"
-              aria-hidden
-            />
-            <input
-              type="search"
-              placeholder="Search code or description…"
-              value={couponSearch}
-              onChange={(e) => {
-                setCouponSearch(e.target.value);
-                setAttachListPage(1);
-              }}
-              className="w-full rounded-lg border border-border bg-white py-1.5 pl-8 pr-2.5 text-[11px] outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
-            />
-          </div>
-          <div className="divide-y divide-border rounded-lg border border-border">
-            {paginatedAvailable.length === 0 ? (
-              <p className="py-8 text-center text-[11px] text-stone-500">No matching coupons.</p>
-            ) : (
-              paginatedAvailable.map((c) => (
-                <div
-                  key={c._id}
-                  className="flex items-center justify-between gap-2 px-2.5 py-2 hover:bg-canvas-muted/40"
-                >
-                  <div className="min-w-0">
-                    <p className="font-semibold text-stone-900">{c.code}</p>
-                    <p className="truncate text-[10px] text-stone-500">{c.description || "—"}</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleAttach(c._id)}
-                    disabled={attachBusyId === c._id}
-                    className={btnPrimary}
-                  >
-                    <Link2 className="h-3.5 w-3.5" aria-hidden />
-                    {attachBusyId === c._id ? "…" : "Attach"}
-                  </button>
-                </div>
-              ))
-            )}
-          </div>
-          {attachListTotalPages > 1 ? (
-            <PaginationBar
-              page={attachListPage}
-              totalPages={attachListTotalPages}
-              onPage={setAttachListPage}
-            />
-          ) : null}
-        </FormSection>
-      ) : null}
-
-      <FormSection title="Usage history" hint="Redemptions using this influencer's coupons">
-        <div className="mb-1 flex items-center gap-1.5 text-[10px] text-stone-500">
-          <Clock className="h-3.5 w-3.5" aria-hidden />
-          Recent coupon usage
-        </div>
-        {history.length === 0 ? (
-          <p className="py-8 text-center text-[11px] text-stone-500">No usage recorded yet.</p>
+                ))
+              )}
+            </tbody>
+          </table>
         ) : (
-          <>
-            <div className={tableScrollShell}>
-              <table className="min-w-[720px] w-full text-[11px]">
-                <thead className={tableHeadClass}>
-                  <tr>
-                    <th className={thClass}>Order</th>
-                    <th className={thClass}>Customer</th>
-                    <th className={thClass}>Coupon</th>
-                    <th className={`${thClass} text-right`}>Discount</th>
-                    <th className={`${thClass} text-right`}>Used at</th>
+          <table className="w-full min-w-[680px] text-left text-[12px]">
+            <thead className={tableHeadClass}>
+              <tr>
+                <th className={thClass}>Order</th>
+                <th className={thClass}>Customer</th>
+                <th className={thClass}>Coupon</th>
+                <th className={thClass}>Date</th>
+                <th className={`${thClass} text-right`}>Discount</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/60">
+              {empty ? (
+                <TableMessage
+                  colSpan={5}
+                  loading={loading}
+                  error={error}
+                  empty="Nobody has used this influencer's coupons yet."
+                />
+              ) : (
+                list.items.map((u) => (
+                  <tr key={u.orderId}>
+                    <td className="font-medium">#{u.orderId}</td>
+                    <td>
+                      <p>{u.userName}</p>
+                      <p className="text-[12px] text-stone-500">{u.phoneNumber}</p>
+                    </td>
+                    <td>{u.couponCode}</td>
+                    <td className="whitespace-nowrap text-stone-600">
+                      {new Date(u.usedAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
+                    </td>
+                    <td className="text-right font-medium text-success">{rupees(u.discountAmount)}</td>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-border/60">
-                  {history.map((u, i) => (
-                    <tr key={i} className="hover:bg-canvas-muted/50">
-                      <td className="px-2 py-2 font-medium text-stone-900">#{u.orderId}</td>
-                      <td className="px-2 py-2">
-                        <p className="text-stone-800">{u.userName}</p>
-                        <p className="text-[10px] text-stone-500">{u.phoneNumber}</p>
-                      </td>
-                      <td className="px-2 py-2 text-stone-700">{u.couponCode}</td>
-                      <td className="px-2 py-2 text-right font-medium text-success">
-                        ₹{Number(u.discountAmount).toLocaleString("en-IN")}
-                      </td>
-                      <td className="whitespace-nowrap px-2 py-2 text-right text-stone-500">
-                        {new Date(u.usedAt).toLocaleString("en-IN", {
-                          dateStyle: "medium",
-                          timeStyle: "short",
-                        })}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <PaginationBar
-              page={historyPage}
-              totalPages={historyTotalPages}
-              onPage={setHistoryPage}
-            />
-          </>
+                ))
+              )}
+            </tbody>
+          </table>
         )}
-      </FormSection>
+      </div>
+
+      <ListFoot
+        list={list}
+        limit={limit}
+        onLimit={setLimit}
+        onPage={load}
+        loading={loading}
+        noun={isCoupons ? "coupons" : "orders"}
+      />
     </div>
   );
-};
-
-export default InfluencerCouponManage;
+}

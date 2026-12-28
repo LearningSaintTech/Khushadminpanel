@@ -5,7 +5,7 @@ import { getAllSubcategories } from "../../apis/subcategoryapis";
 import { searchItems } from "../../apis/itemapi";
 
 const fieldClass =
-  "w-full rounded-lg border border-border bg-white px-2.5 py-1.5 text-[11px] text-stone-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100";
+  "w-full rounded-lg border border-border bg-white px-2.5 py-1.5 text-[12px] text-stone-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100";
 
 const unwrapList = (res, keys) => {
   const root = res?.data ?? res ?? {};
@@ -30,7 +30,7 @@ function CheckList({ title, rows, selected, onToggle, loading }) {
 
   return (
     <div className="min-w-0">
-      <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-stone-500">
+      <p className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-stone-500">
         {title} <span className="font-normal normal-case text-stone-400">({selected.length} selected)</span>
       </p>
       <input
@@ -42,16 +42,16 @@ function CheckList({ title, rows, selected, onToggle, loading }) {
       />
       <div className="max-h-44 overflow-auto rounded-lg border border-border bg-white p-1.5">
         {loading ? (
-          <p className="flex items-center gap-1.5 p-2 text-[11px] text-stone-500">
+          <p className="flex items-center gap-1.5 p-2 text-[12px] text-stone-500">
             <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading…
           </p>
         ) : visible.length === 0 ? (
-          <p className="p-2 text-[11px] text-stone-500">Nothing found</p>
+          <p className="p-2 text-[12px] text-stone-500">Nothing found</p>
         ) : (
           visible.map((row) => {
             const id = idOf(row);
             return (
-              <label key={id} className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 text-[11px] hover:bg-canvas-muted">
+              <label key={id} className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 text-[12px] hover:bg-canvas-muted">
                 <input
                   type="checkbox"
                   checked={selected.includes(id)}
@@ -100,13 +100,13 @@ function ItemPicker({ selectedItems, onChange }) {
 
   return (
     <div className="min-w-0">
-      <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-stone-500">
+      <p className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-stone-500">
         Products <span className="font-normal normal-case text-stone-400">({selectedItems.length} selected)</span>
       </p>
       {selectedItems.length > 0 ? (
         <div className="mb-1.5 flex flex-wrap gap-1">
           {selectedItems.map((item) => (
-            <span key={item._id} className="inline-flex max-w-full items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] text-brand-700">
+            <span key={item._id} className="inline-flex max-w-full items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[12px] text-brand-700">
               <span className="truncate">{item.name}</span>
               <button type="button" onClick={() => remove(item._id)} aria-label={`Remove ${item.name}`}>
                 <X className="h-3 w-3" />
@@ -128,11 +128,11 @@ function ItemPicker({ selectedItems, onChange }) {
       {query.trim() ? (
         <div className="mt-1.5 max-h-44 overflow-auto rounded-lg border border-border bg-white p-1.5">
           {searching ? (
-            <p className="flex items-center gap-1.5 p-2 text-[11px] text-stone-500">
+            <p className="flex items-center gap-1.5 p-2 text-[12px] text-stone-500">
               <Loader2 className="h-3.5 w-3.5 animate-spin" /> Searching…
             </p>
           ) : results.length === 0 ? (
-            <p className="p-2 text-[11px] text-stone-500">No products found</p>
+            <p className="p-2 text-[12px] text-stone-500">No products found</p>
           ) : (
             results.map((row) => {
               const id = idOf(row);
@@ -143,10 +143,10 @@ function ItemPicker({ selectedItems, onChange }) {
                   type="button"
                   disabled={picked}
                   onClick={() => add(row)}
-                  className="flex w-full items-center justify-between gap-2 rounded px-1.5 py-1 text-left text-[11px] hover:bg-canvas-muted disabled:opacity-50"
+                  className="flex w-full items-center justify-between gap-2 rounded px-1.5 py-1 text-left text-[12px] hover:bg-canvas-muted disabled:opacity-50"
                 >
                   <span className="truncate text-stone-800">{labelOf(row)}</span>
-                  <span className="shrink-0 text-[10px] text-brand-600">{picked ? "Added" : "Add"}</span>
+                  <span className="shrink-0 text-[12px] text-brand-600">{picked ? "Added" : "Add"}</span>
                 </button>
               );
             })
@@ -196,7 +196,7 @@ export default function CouponTargetsPicker({ applicableOn, value, onChange }) {
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
         <CheckList title="Categories" rows={categories} selected={value.categories || []} onToggle={toggle("categories")} loading={loading} />
         <CheckList title="Subcategories" rows={subcategories} selected={value.subcategories || []} onToggle={toggle("subcategories")} loading={loading} />
-        <p className="text-[10px] text-stone-500 sm:col-span-2">
+        <p className="text-[12px] text-stone-500 sm:col-span-2">
           The discount applies only to cart items in a selected category or subcategory.
         </p>
       </div>
@@ -207,7 +207,7 @@ export default function CouponTargetsPicker({ applicableOn, value, onChange }) {
     return (
       <div>
         <ItemPicker selectedItems={value.items || []} onChange={(items) => onChange({ ...value, items })} />
-        <p className="mt-1 text-[10px] text-stone-500">The discount applies only to the selected products.</p>
+        <p className="mt-1 text-[12px] text-stone-500">The discount applies only to the selected products.</p>
       </div>
     );
   }

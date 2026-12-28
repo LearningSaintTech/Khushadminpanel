@@ -1,8 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { Clapperboard, Loader2 } from "lucide-react";
-import { useAdminPanelBasePath } from "../../../context/AdminPanelBasePathContext";
 import {
   deleteAdminCommunityComment,
   getAdminCommunityContent,
@@ -12,12 +9,10 @@ import {
   removeAdminCommunityContent,
   restoreAdminCommunityContent,
 } from "../../apis/Communityapi";
+import { PaginationBar } from "../notifications/notificationsShared";
+import { CheckField, Field } from "../../ui/RecordForm";
 import {
-  CommunityBackLink,
-  DetailDrawer,
-  DetailSection,
-  PageHeader,
-  Pagination,
+  ContentMedia,
   apiMessage,
   authorLabel,
   btnOutline,
@@ -27,105 +22,231 @@ import {
   fieldClass,
   fmtDate,
   fmtInr,
-  inputClass,
-  labelClass,
-  ContentMedia,
   mediaThumb,
-  pageToolbar,
-  videoMedia,
   shortId,
-  statusPill,
   tableHeadClass,
   tableScrollShell,
   thClass,
   unwrapCommunityData,
+  videoMedia,
 } from "./communityShared";
+import { Facts, ListBar, Person, RecordPage, RecordSection, Status, TableMessage } from "./communityUi";
+import { useList, usePanelPath, useRecord, useUrlFilters } from "./communityHooks";
 
+const PAGE_SIZE = 20;
 const TYPES = [
-  { id: "all", label: "All types" },
+  { id: "", label: "Posts and reels" },
   { id: "post", label: "Posts" },
   { id: "reel", label: "Reels" },
 ];
-const STATUSES = ["all", "published", "hidden", "removed", "draft", "processing"];
+const STATUSES = [
+  { id: "", label: "All statuses" },
+  { id: "published", label: "Published" },
+  { id: "hidden", label: "Hidden" },
+  { id: "removed", label: "Removed" },
+  { id: "draft", label: "Draft" },
+  { id: "processing", label: "Processing" },
+];
 const SORTS = [
-  { id: "recent", label: "Newest" },
+  { id: "", label: "Newest" },
   { id: "oldest", label: "Oldest" },
-  { id: "likes", label: "Likes" },
-  { id: "views", label: "Views" },
-  { id: "comments", label: "Comments" },
-  { id: "reports", label: "Reports" },
-  { id: "sales", label: "Sales" },
+  { id: "likes", label: "Most likes" },
+  { id: "views", label: "Most views" },
+  { id: "comments", label: "Most comments" },
+  { id: "reports", label: "Most reports" },
+  { id: "sales", label: "Most sales" },
+];
+const REPORTED = [
+  { id: "", label: "Any" },
+  { id: "true", label: "With open reports" },
 ];
 
-function boughtSet(ids) {
-  return new Set((ids || []).map(String));
+const fetchList = async (query) => communityPageMeta(await listAdminCommunityContent(query));
+const fetchRecord = async (id) => {
+  const [content, comments] = await Promise.all([
+    getAdminCommunityContent(id),
+    listAdminCommunityComments(id, { page: 1, limit: 20 }),
+  ]);
+  return { ...unwrapCommunityData(content), comments: communityPageMeta(comments).items };
+};
+
+function Thumb({ row }) {
+  const image = mediaThumb(row);
+  const video = videoMedia(row);
+  if (image) return <img src={image} alt="" className="h-9 w-9 shrink-0 rounded-md object-cover" />;
+  if (video) {
+    return <video src={video.url} muted playsInline preload="metadata" className="h-9 w-9 shrink-0 rounded-md bg-black object-cover" />;
+  }
+  return <div className="h-9 w-9 shrink-0 rounded-md bg-canvas-muted" />;
 }
 
-const CommunityContent = () => {
-  const basePath = useAdminPanelBasePath();
-  const ap = (s) => `${basePath}/${String(s || "").replace(/^\/+/, "")}`.replace(/\/+/g, "/");
-  const [params, setParams] = useSearchParams();
-
-  const type = params.get("type") || "all";
-  const status = params.get("status") || "all";
-  const sort = params.get("sort") || "recent";
-  const q = params.get("q") || "";
-  const reported = params.get("reported") || "";
-  const sourceId = params.get("sourceId") || "";
-  const authorId = params.get("authorId") || "";
-  const from = params.get("from") || "";
-  const to = params.get("to") || "";
-  const page = Math.max(Number(params.get("page")) || 1, 1);
-  const openId = params.get("id") || "";
-
-  const [items, setItems] = useState([]);
-  const [meta, setMeta] = useState({ page: 1, totalPages: 0, total: 0, salesUnavailable: false });
-  const [loading, setLoading] = useState(true);
-  const [sources, setSources] = useState([]);
-  const [search, setSearch] = useState(q);
-
-  const [detail, setDetail] = useState(null);
-  const [comments, setComments] = useState([]);
-  const [detailLoading, setDetailLoading] = useState(false);
-  const [acting, setActing] = useState(false);
-  const [mode, setMode] = useState(null);
+function ContentRecord({ id, onClose, onChanged }) {
+  const ap = usePanelPath();
+  const { record, loading, error, reload } = useRecord(id, fetchRecord);
   const [reason, setReason] = useState("");
   const [notify, setNotify] = useState(true);
   const [commentReason, setCommentReason] = useState("");
+  const [acting, setActing] = useState(false);
 
-  const setFilter = (key, value) => {
-    const next = new URLSearchParams(params);
-    if (!value || value === "all") next.delete(key);
-    else next.set(key, value);
-    if (key !== "page" && key !== "id") next.delete("page");
-    setParams(next);
-  };
-
-  const load = useCallback(async () => {
-    setLoading(true);
+  const run = async (question, action, done) => {
+    if (!window.confirm(question)) return;
+    setActing(true);
     try {
-      const query = { page, limit: 20, type, status, sort };
-      if (q) query.q = q;
-      if (reported === "true") query.reported = "true";
-      if (sourceId) query.sourceId = sourceId;
-      if (authorId) query.authorId = authorId;
-      if (from) query.from = from;
-      if (to) query.to = to;
-      const res = await listAdminCommunityContent(query);
-      const pageMeta = communityPageMeta(res);
-      setItems(pageMeta.items);
-      setMeta(pageMeta);
+      await action();
+      toast.success(done);
+      setReason("");
+      setCommentReason("");
+      await reload();
+      onChanged();
     } catch (err) {
       toast.error(apiMessage(err));
-      setItems([]);
     } finally {
-      setLoading(false);
+      setActing(false);
     }
-  }, [page, type, status, sort, q, reported, sourceId, authorId, from, to]);
+  };
+  const body = { reason: reason.trim(), notify };
+  const told = notify ? " The author gets a notification." : "";
+  const remove = () =>
+    run(`Remove this ${record.type || "post"} from the app?${told}`, () => removeAdminCommunityContent(record._id, body), "Removed");
+  const restore = () =>
+    run(`Show this ${record.type || "post"} in the app again?${told}`, () => restoreAdminCommunityContent(record._id, body), "Restored");
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  const canRestore = record && ["removed", "hidden"].includes(record.status);
+  const canRemove = record && record.status !== "removed";
+  const bought = new Set((record?.purchasedItemIds || []).map(String));
+  const reports = (record?.reports || []).filter((r) => r.status === "open");
+  const authorId = record?.authorId || record?.author?.userId;
+
+  return (
+    <RecordPage
+      title={record?.type === "reel" ? "Reel" : "Post"}
+      detail={record ? authorLabel(record.author, record.authorId) : undefined}
+      loading={loading}
+      error={error}
+      busy={acting}
+      onClose={onClose}
+      actions={
+        <>
+          {canRestore ? (
+            <button type="button" className={canRemove ? btnOutline : btnPrimary} disabled={acting || record.suppressedForCommunity} onClick={restore}>
+              Restore
+            </button>
+          ) : null}
+          {canRemove ? <button type="button" className={btnPrimary} disabled={acting} onClick={remove}>Remove</button> : null}
+        </>
+      }
+    >
+      {record ? (
+        <>
+          <RecordSection title="Details">
+            <Facts
+              items={[
+                ["Author", <Person key="author" user={record.author || null} id={authorId} to={ap(`community/users?id=${authorId}`)} />],
+                ["Status", <Status key="status" value={record.status} />],
+                ["Source", record.source?.name || "No source"],
+                ["Posted", fmtDate(record.createdAt)],
+                ["Phone", record.author?.phoneNumber ? `${record.author.countryCode || ""} ${record.author.phoneNumber}`.trim() : "—"],
+                ["Orders", record.salesUnavailable ? "Unavailable" : record.sales?.orders || 0],
+                ["Net sales", record.salesUnavailable ? "Unavailable" : fmtInr(record.sales?.netRevenue)],
+                ["Delivered sales", record.salesUnavailable ? "Unavailable" : fmtInr(record.sales?.deliveredRevenue)],
+                ["Caption", record.caption || "No caption", true],
+              ]}
+            />
+          </RecordSection>
+          <RecordSection title="Photos and video">
+            <div className="max-w-md"><ContentMedia media={record.media} /></div>
+          </RecordSection>
+          <RecordSection title="Tagged items">
+            {(record.items || []).length ? (
+              <ul className="space-y-1.5">
+                {record.items.map((item) => (
+                  <li key={item.itemId} className="flex items-center gap-2">
+                    {item.name || shortId(item.itemId)}
+                    {bought.has(String(item.itemId)) ? <Status value="available" label="Bought by the author" /> : null}
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="text-stone-500">None</p>}
+          </RecordSection>
+          <RecordSection title="Open reports">
+            {reports.length ? (
+              <ul className="space-y-1.5">
+                {reports.map((r) => (
+                  <li key={r.id || r._id}>
+                    <span className="font-medium capitalize">{r.reason}</span>
+                    <span className="text-stone-500">{r.details ? `: ${r.details}` : ""}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="text-stone-500">None</p>}
+          </RecordSection>
+          <RecordSection title="Comments" hint="Deleting a comment is permanent and closes its open reports.">
+            {record.comments.length ? (
+              <>
+                <input
+                  className={`${fieldClass} max-w-md`}
+                  value={commentReason}
+                  onChange={(e) => setCommentReason(e.target.value)}
+                  placeholder="Reason for deleting a comment (optional)"
+                  aria-label="Reason for deleting a comment"
+                />
+                <ul className="divide-y divide-border">
+                  {record.comments.map((c) => {
+                    const commentId = c.id || c._id;
+                    return (
+                      <li key={commentId} className="flex items-start justify-between gap-3 py-2">
+                        <div className="min-w-0">
+                          <p className="break-words">{c.text}</p>
+                          <p className="text-[12px] text-stone-500">
+                            {authorLabel(c.user, c.userId)}, {fmtDate(c.createdAt)}
+                            {c.openReports ? `, ${c.openReports} open reports` : ""}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={acting}
+                          className={`${btnOutline} text-danger`}
+                          onClick={() =>
+                            run(
+                              "Delete this comment? This cannot be undone.",
+                              () => deleteAdminCommunityComment(commentId, { reason: commentReason.trim() }),
+                              "Comment deleted",
+                            )
+                          }
+                        >
+                          Delete
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
+            ) : <p className="text-stone-500">None</p>}
+          </RecordSection>
+          <RecordSection title={canRemove ? "Remove from the app" : "Restore to the app"} hint="The record and its sales stay either way.">
+            {record.suppressedForCommunity ? (
+              <p className="text-amber-800">The author deleted their community profile, so this cannot be restored.</p>
+            ) : null}
+            <Field label="Reason">
+              <textarea className={fieldClass} rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />
+            </Field>
+            <CheckField checked={notify} onChange={setNotify}>Notify the author</CheckField>
+          </RecordSection>
+        </>
+      ) : null}
+    </RecordPage>
+  );
+}
+
+export default function CommunityContent() {
+  const url = useUrlFilters();
+  const [sources, setSources] = useState([]);
+  const keys = ["type", "status", "sort", "q", "reported", "sourceId", "authorId", "from", "to"];
+  const query = { page: url.page, limit: PAGE_SIZE };
+  keys.forEach((key) => {
+    if (url.get(key)) query[key] = url.get(key);
+  });
+  const list = useList(fetchList, query);
 
   useEffect(() => {
     listCommunitySources({ limit: 100 })
@@ -133,391 +254,95 @@ const CommunityContent = () => {
       .catch(() => setSources([]));
   }, []);
 
-  useEffect(() => {
-    setSearch(q);
-  }, [q]);
+  const id = url.get("id");
+  if (id) return <ContentRecord key={id} id={id} onClose={url.close} onChanged={list.reload} />;
 
-  const closeDetail = () => {
-    setDetail(null);
-    setComments([]);
-    setMode(null);
-    setReason("");
-    const next = new URLSearchParams(params);
-    next.delete("id");
-    setParams(next, { replace: true });
-  };
-
-  const loadDetail = useCallback(async (id) => {
-    if (!id) return;
-    setDetailLoading(true);
-    setMode(null);
-    try {
-      const [contentRes, commentRes] = await Promise.all([
-        getAdminCommunityContent(id),
-        listAdminCommunityComments(id, { page: 1, limit: 20 }),
-      ]);
-      setDetail(unwrapCommunityData(contentRes));
-      setComments(communityPageMeta(commentRes).items);
-    } catch (err) {
-      toast.error(apiMessage(err));
-      setDetail(null);
-    } finally {
-      setDetailLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!openId) return undefined;
-    loadDetail(openId);
-    return undefined;
-  }, [openId, loadDetail]);
-
-  const refreshOpen = async () => {
-    if (openId) await loadDetail(openId);
-    await load();
-  };
-
-  const confirmRemove = async () => {
-    if (!detail?._id) return;
-    setActing(true);
-    try {
-      await removeAdminCommunityContent(detail._id, { reason: reason.trim(), notify });
-      toast.success(notify ? "Post removed and the author was notified" : "Post removed");
-      setMode(null);
-      await refreshOpen();
-    } catch (err) {
-      toast.error(apiMessage(err));
-    } finally {
-      setActing(false);
-    }
-  };
-
-  const confirmRestore = async () => {
-    if (!detail?._id) return;
-    setActing(true);
-    try {
-      await restoreAdminCommunityContent(detail._id, { reason: reason.trim(), notify });
-      toast.success(notify ? "Content restored and the author was notified" : "Content restored");
-      setMode(null);
-      await refreshOpen();
-    } catch (err) {
-      toast.error(apiMessage(err));
-    } finally {
-      setActing(false);
-    }
-  };
-
-  const removeComment = async (commentId) => {
-    setActing(true);
-    try {
-      await deleteAdminCommunityComment(commentId, { reason: commentReason.trim() });
-      toast.success("Comment deleted");
-      setCommentReason("");
-      await refreshOpen();
-    } catch (err) {
-      toast.error(apiMessage(err));
-    } finally {
-      setActing(false);
-    }
-  };
-
-  const canRestore = detail && (detail.status === "removed" || detail.status === "hidden");
-  const bought = boughtSet(detail?.purchasedItemIds);
+  const search = (q) => (q === url.get("q") ? list.reload() : url.apply({ q }));
 
   return (
     <div className="text-stone-900">
-      <PageHeader
-        icon={Clapperboard}
+      <ListBar
         title="Posts and reels"
-        subtitle="Every post and reel, including hidden and removed. Remove keeps the record for sales."
-        onRefresh={load}
-        loading={loading}
-        backLink={<CommunityBackLink to={ap("community")} />}
+        search={{ value: url.get("q"), placeholder: "Caption, item or hashtag", onSearch: search }}
+        onApply={url.apply}
+        fields={[
+          { key: "type", label: "Type", type: "select", options: TYPES, value: url.get("type") },
+          { key: "status", label: "Status", type: "select", options: STATUSES, value: url.get("status") },
+          { key: "sort", label: "Sort by", type: "select", options: SORTS, value: url.get("sort") },
+          { key: "reported", label: "Reports", type: "select", options: REPORTED, value: url.get("reported") },
+          {
+            key: "sourceId",
+            label: "Source",
+            type: "select",
+            wide: true,
+            value: url.get("sourceId"),
+            options: [{ id: "", label: "All sources" }, ...sources.map((s) => ({ id: String(s.id || s._id), label: s.name }))],
+          },
+          { key: "from", label: "From", type: "date", value: url.get("from") },
+          { key: "to", label: "To", type: "date", value: url.get("to") },
+          { key: "authorId", type: "link", value: url.get("authorId"), chip: "One creator" },
+        ]}
       />
-
-      {meta.salesUnavailable ? (
-        <p className="mb-2 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-800">
-          Sales are unavailable. The list is still current.
-        </p>
-      ) : null}
-
-      <div className={pageToolbar}>
-        <select className={inputClass} value={type} onChange={(e) => setFilter("type", e.target.value)}>
-          {TYPES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
-        </select>
-        <select className={inputClass} value={status} onChange={(e) => setFilter("status", e.target.value)}>
-          {STATUSES.map((s) => <option key={s} value={s}>{s === "all" ? "All statuses" : s}</option>)}
-        </select>
-        <select className={inputClass} value={sort} onChange={(e) => setFilter("sort", e.target.value)}>
-          {SORTS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-        </select>
-        <select className={inputClass} value={sourceId} onChange={(e) => setFilter("sourceId", e.target.value)}>
-          <option value="">All sources</option>
-          {sources.map((s) => (
-            <option key={s.id || s._id} value={s.id || s._id}>{s.name}</option>
-          ))}
-        </select>
-        <select className={inputClass} value={reported} onChange={(e) => setFilter("reported", e.target.value)}>
-          <option value="">Any reports</option>
-          <option value="true">Open reports only</option>
-        </select>
-        <input className={inputClass} type="date" value={from} onChange={(e) => setFilter("from", e.target.value)} />
-        <input className={inputClass} type="date" value={to} onChange={(e) => setFilter("to", e.target.value)} />
-        <form
-          className="flex min-w-[12rem] flex-1 gap-1"
-          onSubmit={(e) => {
-            e.preventDefault();
-            setFilter("q", search.trim());
-          }}
-        >
-          <input
-            className={`${inputClass} min-w-0 flex-1`}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Caption, item, hashtag"
-          />
-          <button type="submit" className={btnOutline}>Search</button>
-        </form>
-      </div>
-
-      {authorId ? (
-        <p className="mb-2 text-[11px] text-stone-600">
-          Filtered to one creator.{" "}
-          <button type="button" className="font-medium text-brand-700 hover:underline" onClick={() => setFilter("authorId", "")}>
-            Clear
-          </button>
-        </p>
-      ) : null}
-
+      {list.salesUnavailable ? <p className="text-[12px] text-amber-800">Sales are unavailable right now.</p> : null}
       <div className={tableScrollShell}>
-        <table className="min-w-full text-left text-[11px]">
+        <table className="w-full min-w-[820px] text-left text-[12px]">
           <thead className={tableHeadClass}>
             <tr>
-              <th className={thClass}>Content</th>
+              <th className={thClass}>Post</th>
               <th className={thClass}>Author</th>
               <th className={thClass}>Status</th>
-              <th className={thClass}>Stats</th>
-              <th className={thClass}>Sales</th>
+              <th className={thClass}>Likes</th>
+              <th className={thClass}>Comments</th>
+              <th className={thClass}>Views</th>
+              <th className={thClass}>Reports</th>
+              <th className={thClass}>Net sales</th>
               <th className={thClass}>Posted</th>
             </tr>
           </thead>
           <tbody>
-            {loading ? (
-              <tr>
-                <td colSpan={6} className="px-3 py-10 text-center text-stone-500">
-                  <Loader2 className="mx-auto mb-1 h-4 w-4 animate-spin text-brand-600" />
-                  Loading content…
+            {list.loading || !list.items.length ? (
+              <TableMessage columns={9} loading={list.loading}>{list.error || "Nothing matches these filters"}</TableMessage>
+            ) : list.items.map((row) => (
+              <tr key={row._id} className="cursor-pointer border-b border-border/70" onClick={() => url.open(row._id)}>
+                <td>
+                  <div className="flex items-center gap-2">
+                    <Thumb row={row} />
+                    <div className="min-w-0">
+                      <button type="button" className="block max-w-[18rem] truncate text-left font-medium text-stone-900 hover:underline">
+                        {row.caption || "No caption"}
+                      </button>
+                      <p className="text-[12px] text-stone-500">
+                        {row.type === "reel" ? "Reel" : "Post"}{row.source?.name ? `, ${row.source.name}` : ""}
+                      </p>
+                    </div>
+                  </div>
                 </td>
+                <td>{authorLabel(row.author, row.authorId)}</td>
+                <td>
+                  <Status value={row.status} />
+                  {row.suppressedForCommunity ? <p className="text-[12px] text-amber-800">Profile deleted</p> : null}
+                </td>
+                <td>{row.likeCount || 0}</td>
+                <td>{row.commentCount || 0}</td>
+                <td>{row.viewCount || 0}</td>
+                <td>{row.openReports || 0}</td>
+                <td>{list.salesUnavailable ? "—" : fmtInr(row.sales?.netRevenue)}</td>
+                <td className="whitespace-nowrap text-stone-600">{fmtDate(row.createdAt)}</td>
               </tr>
-            ) : items.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="px-3 py-10 text-center text-stone-500">No posts match these filters</td>
-              </tr>
-            ) : (
-              items.map((row) => {
-                const thumb = mediaThumb(row);
-                const video = videoMedia(row);
-                return (
-                  <tr
-                    key={row._id}
-                    className="cursor-pointer border-b border-border/70 hover:bg-canvas-muted/30"
-                    onClick={() => setFilter("id", row._id)}
-                  >
-                    <td className="px-3 py-2">
-                      <div className="flex items-center gap-2">
-                        {thumb ? (
-                          <img src={thumb} alt="" className="h-10 w-10 rounded-md object-cover" />
-                        ) : video ? (
-                          <video
-                            src={video.url}
-                            muted
-                            playsInline
-                            preload="metadata"
-                            className="h-10 w-10 rounded-md bg-black object-cover"
-                          />
-                        ) : (
-                          <div className="h-10 w-10 rounded-md bg-canvas-muted" />
-                        )}
-                        <div className="min-w-0">
-                          <p className="font-medium capitalize text-stone-800">{row.type}</p>
-                          <p className="line-clamp-1 max-w-[16rem] text-stone-500">{row.caption || "No caption"}</p>
-                          <p className="text-[10px] text-stone-400">{row.source?.name || "No source"}</p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-3 py-2">{authorLabel(row.author, row.authorId)}</td>
-                    <td className="px-3 py-2">
-                      <span className={statusPill(row.status)}>{row.status}</span>
-                      {row.suppressedForCommunity ? (
-                        <p className="mt-1 text-[10px] text-amber-800">Profile deleted</p>
-                      ) : null}
-                    </td>
-                    <td className="px-3 py-2 text-stone-600">
-                      {row.likeCount || 0} likes · {row.commentCount || 0} comments
-                      <br />
-                      {row.viewCount || 0} views · {row.openReports || 0} reports
-                    </td>
-                    <td className="px-3 py-2">
-                      {meta.salesUnavailable ? "—" : `${fmtInr(row.sales?.netRevenue)} · ${row.sales?.orders || 0}`}
-                    </td>
-                    <td className="px-3 py-2 text-stone-600">{fmtDate(row.createdAt)}</td>
-                  </tr>
-                );
-              })
-            )}
+            ))}
           </tbody>
         </table>
-        <Pagination
-          page={page}
-          totalPages={meta.totalPages || 1}
-          disabled={loading}
-          onPage={(n) => setFilter("page", String(n))}
-        />
       </div>
-      <p className="mt-1 text-[10px] text-stone-500">{meta.total} posts and reels</p>
-
-      {(detail || detailLoading) && (
-        <DetailDrawer
-          title={detail ? `${detail.type || "Content"} · ${detail.status || ""}` : "Content"}
-          subtitle={detail?._id || openId}
-          busy={acting}
-          onClose={closeDetail}
-        >
-          {detailLoading && !detail ? (
-            <div className="flex justify-center py-10">
-              <Loader2 className="h-5 w-5 animate-spin text-brand-600" />
-            </div>
-          ) : detail ? (
-            <>
-              <DetailSection title="Post">
-                <p className="whitespace-pre-wrap">{detail.caption || "No caption"}</p>
-                <p className="mt-1 text-stone-500">
-                  {authorLabel(detail.author, detail.authorId)} · {detail.source?.name || "No source"} · {fmtDate(detail.createdAt)}
-                </p>
-                {detail.author?.phoneNumber ? (
-                  <p className="text-stone-500">{detail.author.countryCode || ""} {detail.author.phoneNumber}</p>
-                ) : null}
-                <div className="mt-2">
-                  <ContentMedia media={detail.media} />
-                </div>
-              </DetailSection>
-
-              <DetailSection title="Tagged items">
-                {(detail.items || []).length === 0 ? (
-                  <p className="text-stone-500">None</p>
-                ) : (
-                  <ul className="space-y-1">
-                    {detail.items.map((item) => (
-                      <li key={item.itemId} className="flex items-center justify-between gap-2">
-                        <span>{item.name || shortId(item.itemId)}</span>
-                        {bought.has(String(item.itemId)) ? (
-                          <span className={statusPill("published")}>bought</span>
-                        ) : null}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </DetailSection>
-
-              <DetailSection title="Sales">
-                {meta.salesUnavailable || detail.salesUnavailable ? (
-                  <p className="text-amber-800">Sales unavailable</p>
-                ) : (
-                  <p>
-                    {detail.sales?.orders || 0} orders · {fmtInr(detail.sales?.netRevenue)} net · {fmtInr(detail.sales?.deliveredRevenue)} delivered
-                  </p>
-                )}
-              </DetailSection>
-
-              <DetailSection title="Open reports">
-                {(detail.reports || []).filter((r) => r.status === "open").length === 0 ? (
-                  <p className="text-stone-500">None</p>
-                ) : (
-                  <ul className="space-y-1">
-                    {(detail.reports || []).filter((r) => r.status === "open").map((r) => (
-                      <li key={r.id || r._id}>{r.reason} · {r.details || "No details"}</li>
-                    ))}
-                  </ul>
-                )}
-              </DetailSection>
-
-              <DetailSection title="Comments">
-                <label className={labelClass}>Reason for delete</label>
-                <input className={`${fieldClass} mb-2`} value={commentReason} onChange={(e) => setCommentReason(e.target.value)} placeholder="Optional" />
-                {comments.length === 0 ? (
-                  <p className="text-stone-500">No comments</p>
-                ) : (
-                  <ul className="space-y-2">
-                    {comments.map((c) => (
-                      <li key={c.id || c._id} className="rounded-md border border-border bg-white p-2">
-                        <p>{c.text}</p>
-                        <p className="mt-0.5 text-[10px] text-stone-500">
-                          {authorLabel(c.user, c.userId)} · {c.openReports || 0} open reports · {fmtDate(c.createdAt)}
-                        </p>
-                        <button type="button" disabled={acting} className={`${btnOutline} mt-1 text-danger`} onClick={() => removeComment(c.id || c._id)}>
-                          Delete comment
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <p className="mt-1 text-[10px] text-stone-500">Deleting a comment is permanent and closes its open reports.</p>
-              </DetailSection>
-
-              {detail.status !== "removed" ? (
-                <div className="mb-2 flex flex-wrap gap-2">
-                  <button type="button" className={btnPrimary} disabled={acting} onClick={() => setMode("remove")}>Remove</button>
-                </div>
-              ) : null}
-              {canRestore ? (
-                <div className="mb-2">
-                  <button
-                    type="button"
-                    className={btnOutline}
-                    disabled={acting || detail.suppressedForCommunity}
-                    onClick={() => {
-                      setNotify(true);
-                      setMode("restore");
-                    }}
-                  >
-                    Restore to published
-                  </button>
-                  {detail.suppressedForCommunity ? (
-                    <p className="mt-1 text-[10px] text-amber-800">
-                      The creator deleted their community profile, so this cannot be restored.
-                    </p>
-                  ) : null}
-                </div>
-              ) : null}
-
-              {mode ? (
-                <DetailSection title={mode === "remove" ? "Remove" : "Restore"}>
-                  <label className={labelClass}>Reason</label>
-                  <textarea className={`${fieldClass} mb-2`} rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />
-                  <label className="mb-2 flex items-center gap-2 text-[11px]">
-                    <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
-                    Notify the author
-                  </label>
-                  <div className="flex gap-2">
-                    <button type="button" className={btnOutline} disabled={acting} onClick={() => setMode(null)}>Cancel</button>
-                    <button
-                      type="button"
-                      className={btnPrimary}
-                      disabled={acting}
-                      onClick={mode === "remove" ? confirmRemove : confirmRestore}
-                    >
-                      {acting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-                      Confirm
-                    </button>
-                  </div>
-                </DetailSection>
-              ) : null}
-            </>
-          ) : null}
-        </DetailDrawer>
-      )}
+      <PaginationBar
+        page={url.page}
+        totalPages={list.totalPages}
+        total={list.total}
+        shown={list.items.length}
+        pageSize={PAGE_SIZE}
+        noun="posts and reels"
+        disabled={list.loading}
+        onPage={url.setPage}
+      />
     </div>
   );
-};
-
-export default CommunityContent;
+}

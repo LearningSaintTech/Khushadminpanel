@@ -15,9 +15,9 @@ import {
 function StatCard({ label, value, sub }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
-      <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">{label}</p>
+      <p className="text-[12px] font-semibold uppercase tracking-wide text-slate-500">{label}</p>
       <p className="mt-0.5 text-base font-bold text-slate-900">{value}</p>
-      {sub ? <p className="mt-0.5 text-[10px] text-slate-500">{sub}</p> : null}
+      {sub ? <p className="mt-0.5 text-[12px] text-slate-500">{sub}</p> : null}
     </div>
   );
 }
@@ -179,10 +179,10 @@ const MoneyFeaturesWallet = () => {
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-2 shadow-sm">
         <div className="min-w-0">
           <h1 className="flex items-center gap-2 truncate text-sm font-semibold text-slate-900">
-            <Wallet className="h-4 w-4 text-indigo-600" />
+            <Wallet className="h-4 w-4 text-brand-600" />
             Wallets & coins
           </h1>
-          <p className="mt-0.5 truncate text-[11px] text-slate-500">
+          <p className="mt-0.5 truncate text-[12px] text-slate-500">
             INR wallets + reward points balances and transactions.
           </p>
         </div>
@@ -200,7 +200,7 @@ const MoneyFeaturesWallet = () => {
       </div>
 
       {loading && !overview ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-6 text-center text-xs text-slate-500 shadow-sm">
+        <div className="list-empty p-6 text-center text-xs text-slate-500">
           Loading overview…
         </div>
       ) : overview ? (
@@ -253,7 +253,7 @@ const MoneyFeaturesWallet = () => {
         <div className="mb-3 grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-3">
           <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
             <h3 className="mb-2 text-xs font-semibold text-slate-800">Cash activity (30 days)</h3>
-            <ul className="space-y-1 text-[11px] text-slate-600">
+            <ul className="space-y-1 text-[12px] text-slate-600">
               {cashSources.map((row, i) => (
                 <li key={i} className="flex justify-between">
                   <span>
@@ -271,7 +271,7 @@ const MoneyFeaturesWallet = () => {
             <h3 className="mb-2 flex items-center gap-1 text-xs font-semibold text-slate-800">
               <Coins size={14} /> Reward points activity (30 days)
             </h3>
-            <ul className="space-y-1 text-[11px] text-slate-600">
+            <ul className="space-y-1 text-[12px] text-slate-600">
               {rewardTypes.map((row, i) => (
                 <li key={i} className="flex justify-between">
                   <span>
@@ -301,7 +301,7 @@ const MoneyFeaturesWallet = () => {
               type="button"
               onClick={() => setTab(key)}
               className={`rounded-md px-3 py-1.5 text-xs font-medium ${
-                tab === key ? "bg-indigo-600 text-white shadow-sm" : "text-slate-600 hover:bg-white"
+                tab === key ? "bg-brand-600 text-white shadow-sm" : "text-slate-600 hover:bg-white"
               }`}
             >
               {label}
@@ -362,7 +362,7 @@ const MoneyFeaturesWallet = () => {
           <button
             type="button"
             onClick={() => loadTab(1)}
-            className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white shadow-sm hover:bg-indigo-700"
+            className="rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-medium text-white shadow-sm hover:bg-brand-700"
           >
             Apply
           </button>
@@ -371,11 +371,11 @@ const MoneyFeaturesWallet = () => {
               type="button"
               disabled={exporting || listLoading}
               onClick={handleDownloadTransactions}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-white px-3 py-1.5 text-xs font-medium text-indigo-700 shadow-sm hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-brand-200 bg-white px-3 py-1.5 text-xs font-medium text-brand-700 shadow-sm hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-50"
               title="Download all matching transactions as CSV"
             >
               {exporting ? (
-                <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-indigo-300 border-t-indigo-700" />
+                <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-brand-300 border-t-brand-700" />
               ) : (
                 <Download size={14} />
               )}
@@ -388,8 +388,8 @@ const MoneyFeaturesWallet = () => {
           {listLoading ? (
             <p className="p-8 text-center text-xs text-slate-500">Loading…</p>
           ) : tab === "cash-wallets" ? (
-            <table className="w-full min-w-[820px] text-[11px] text-left">
-              <thead className="sticky top-0 z-10 bg-slate-50 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+            <table className="w-full min-w-[820px] text-[12px] text-left">
+              <thead className="sticky top-0 z-10 bg-slate-50 text-[12px] font-semibold uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="px-2.5 py-1.5">Customer</th>
                   <th className="px-2.5 py-1.5">Phone</th>
@@ -403,14 +403,14 @@ const MoneyFeaturesWallet = () => {
                     <td className="px-2.5 py-1.5">{row.userName || "—"}</td>
                     <td className="px-2.5 py-1.5 tabular-nums">{row.userPhone || "—"}</td>
                     <td className="px-2.5 py-1.5 font-semibold tabular-nums">{fmtInr(row.balance)}</td>
-                    <td className="px-2.5 py-1.5 font-mono text-[10px] text-slate-500 break-all">{String(row.userId)}</td>
+                    <td className="px-2.5 py-1.5 font-mono text-[12px] text-slate-500 break-all">{String(row.userId)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           ) : tab === "cash-tx" ? (
-            <table className="w-full min-w-[980px] text-[11px] text-left">
-              <thead className="sticky top-0 z-10 bg-slate-50 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+            <table className="w-full min-w-[980px] text-[12px] text-left">
+              <thead className="sticky top-0 z-10 bg-slate-50 text-[12px] font-semibold uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="px-2.5 py-1.5">Date</th>
                   <th className="px-2.5 py-1.5">Customer</th>
@@ -425,7 +425,7 @@ const MoneyFeaturesWallet = () => {
               <tbody className="divide-y divide-slate-100">
                 {cashTx.items.map((row) => (
                   <tr key={String(row._id)} className="hover:bg-slate-50/80">
-                    <td className="px-2.5 py-1.5 whitespace-nowrap text-[10px] text-slate-600">
+                    <td className="px-2.5 py-1.5 whitespace-nowrap text-[12px] text-slate-600">
                       {row.createdAt
                         ? new Date(row.createdAt).toLocaleString("en-IN", {
                             dateStyle: "short",
@@ -453,8 +453,8 @@ const MoneyFeaturesWallet = () => {
               </tbody>
             </table>
           ) : tab === "reward-wallets" ? (
-            <table className="w-full min-w-[820px] text-[11px] text-left">
-              <thead className="sticky top-0 z-10 bg-slate-50 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+            <table className="w-full min-w-[820px] text-[12px] text-left">
+              <thead className="sticky top-0 z-10 bg-slate-50 text-[12px] font-semibold uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="px-2.5 py-1.5">Customer</th>
                   <th className="px-2.5 py-1.5">Phone</th>
@@ -467,17 +467,17 @@ const MoneyFeaturesWallet = () => {
                   <tr key={String(row._id)} className="hover:bg-slate-50/80">
                     <td className="px-2.5 py-1.5">{row.userName || "—"}</td>
                     <td className="px-2.5 py-1.5">{row.userPhone || "—"}</td>
-                    <td className="px-2.5 py-1.5 font-semibold text-indigo-700 tabular-nums">
+                    <td className="px-2.5 py-1.5 font-semibold text-brand-700 tabular-nums">
                       {Number(row.points_balance ?? 0).toLocaleString("en-IN")}
                     </td>
-                    <td className="px-2.5 py-1.5 font-mono text-[10px] text-slate-500 break-all">{String(row.userId)}</td>
+                    <td className="px-2.5 py-1.5 font-mono text-[12px] text-slate-500 break-all">{String(row.userId)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           ) : (
-            <table className="w-full min-w-[900px] text-[11px] text-left">
-              <thead className="sticky top-0 z-10 bg-slate-50 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+            <table className="w-full min-w-[900px] text-[12px] text-left">
+              <thead className="sticky top-0 z-10 bg-slate-50 text-[12px] font-semibold uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="px-2.5 py-1.5">Date</th>
                   <th className="px-2.5 py-1.5">Customer</th>
@@ -490,7 +490,7 @@ const MoneyFeaturesWallet = () => {
               <tbody className="divide-y divide-slate-100">
                 {rewardTx.items.map((row) => (
                   <tr key={String(row._id)} className="hover:bg-slate-50/80">
-                    <td className="px-2.5 py-1.5 whitespace-nowrap text-[10px] text-slate-600">
+                    <td className="px-2.5 py-1.5 whitespace-nowrap text-[12px] text-slate-600">
                       {row.createdAt
                         ? new Date(row.createdAt).toLocaleString("en-IN", {
                             dateStyle: "short",
@@ -534,7 +534,7 @@ const MoneyFeaturesWallet = () => {
         />
       </div>
 
-      <p className="mt-3 text-[11px] text-slate-500 flex items-center gap-1">
+      <p className="mt-3 text-[12px] text-slate-500 flex items-center gap-1">
         <ArrowLeftRight size={12} />
         Users redeem coins to cash wallet via app; configure slabs and redemption under Redeem coins.
       </p>

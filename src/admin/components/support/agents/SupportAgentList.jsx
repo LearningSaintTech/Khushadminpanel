@@ -18,6 +18,7 @@ import {
   tableShell,
   unwrapData,
 } from "../supportShared";
+import { ListActions } from "../../../ui/ListActions";
 
 const LIMIT = 20;
 
@@ -121,19 +122,21 @@ export default function SupportAgentList() {
   };
 
   return (
-    <div className="space-y-4 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <div className="list-bar flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-lg font-semibold text-stone-900">Support Agents</h1>
-          <p className="text-[11px] text-stone-500">Manage chat support staff</p>
+          <p className="text-[12px] text-stone-500">Manage chat support staff</p>
         </div>
-        <button type="button" className={`${btnPrimary} flex items-center gap-1.5`} onClick={() => navigate(ap("support-agents/create"))}>
-          <Plus size={14} />
-          Add Agent
-        </button>
+        <ListActions>
+          <button type="button" className={`${btnPrimary} flex items-center gap-1.5`} onClick={() => navigate(ap("support-agents/create"))}>
+            <Plus size={14} />
+            Add Agent
+          </button>
+        </ListActions>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="list-bar flex flex-wrap items-center gap-2">
         <div className="relative">
           <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-stone-400" />
           <input
@@ -160,8 +163,8 @@ export default function SupportAgentList() {
       </div>
 
       <div className={tableShell}>
-        <table className="min-w-full text-left text-[11px]">
-          <thead className="sticky top-0 z-10 bg-canvas-muted text-[10px] font-semibold uppercase tracking-wide text-stone-500">
+        <table className="min-w-full text-left text-[12px]">
+          <thead className="sticky top-0 z-10 bg-canvas-muted text-[12px] font-semibold uppercase tracking-wide text-stone-500">
             <tr>
               <th className="px-3 py-2">Name</th>
               <th className="px-3 py-2">Phone</th>
@@ -195,7 +198,7 @@ export default function SupportAgentList() {
                   <td className="px-3 py-2 text-stone-600">{agent.ticketNumber || "—"}</td>
                   <td className="px-3 py-2">
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                      className={`rounded-full px-2 py-0.5 text-[12px] font-semibold ${
                         agent.status === "OPEN"
                           ? "bg-emerald-100 text-emerald-800"
                           : "bg-stone-200 text-stone-600"
@@ -213,7 +216,7 @@ export default function SupportAgentList() {
                           ? "bg-amber-50 text-amber-800"
                           : "bg-emerald-50 text-emerald-700"
                         : "bg-stone-100 text-stone-500";
-                      return <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${cls}`}>{label}</span>;
+                      return <span className={`rounded-full px-2 py-0.5 text-[12px] font-semibold ${cls}`}>{label}</span>;
                     })()}
                   </td>
                   <td className="px-3 py-2">
@@ -239,7 +242,7 @@ export default function SupportAgentList() {
                       />
                     </button>
                     <span
-                      className={`ml-2 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                      className={`ml-2 rounded-full px-2 py-0.5 text-[12px] font-semibold ${
                         agent.autoAssignmentEnabled
                           ? "bg-blue-100 text-blue-700"
                           : "bg-stone-200 text-stone-600"
@@ -280,7 +283,7 @@ export default function SupportAgentList() {
         </table>
       </div>
 
-      <div className="flex items-center justify-between text-[11px] text-stone-500">
+      <div className="list-foot flex items-center justify-between text-[12px] text-stone-500">
         <span>Page {page} of {totalPages}</span>
         <div className="flex gap-2">
           <button type="button" className={btnSecondary} disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>

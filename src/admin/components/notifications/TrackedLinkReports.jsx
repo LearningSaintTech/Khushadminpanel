@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { BarChart3, Copy, Download, Link2, Loader2, X } from "lucide-react";
 import { adminNotificationApi } from "../../services/notificationApi.js";
-import { Alert, Field, FormSection, btnPrimary, fieldClass } from "./notificationsShared";
+import { Alert, Field, FormSection, TableActionBtn, btnPrimary, fieldClass, tableScrollShell } from "./notificationsShared";
 
 const inr = (n) => `₹${Math.round(Number(n) || 0).toLocaleString("en-IN")}`;
 
@@ -37,9 +37,9 @@ function downloadPeopleCsv(people, fileName) {
 function Stat({ label, value, sub }) {
   return (
     <div className="rounded-lg border border-border bg-white p-2">
-      <p className="text-[9px] font-semibold uppercase tracking-wide text-stone-500">{label}</p>
+      <p className="text-[12px] font-semibold uppercase tracking-wide text-stone-500">{label}</p>
       <p className="text-sm font-semibold text-stone-900">{value}</p>
-      {sub ? <p className="text-[10px] text-stone-500">{sub}</p> : null}
+      {sub ? <p className="text-[12px] text-stone-500">{sub}</p> : null}
     </div>
   );
 }
@@ -99,19 +99,19 @@ export function BroadcastLinkReportModal({ campaign, onClose }) {
     <ModalShell title={`Link report — ${campaign.title}`} onClose={onClose}>
       {error ? <Alert>{error}</Alert> : null}
       {!report && !error ? (
-        <p className="flex items-center gap-2 text-[11px] text-stone-500">
+        <p className="flex items-center gap-2 text-[12px] text-stone-500">
           <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> Loading…
         </p>
       ) : null}
       {report && !report.trackingEnabled ? (
-        <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-800">
+        <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] text-amber-800">
           This broadcast was sent without an offer link, so clicks can't be traced to people. Add an
           offer link next time (and use a template whose button points to khushpehno.com/r/&#123;&#123;1&#125;&#125;).
         </p>
       ) : null}
       {report && report.trackingEnabled ? (
         <>
-          <p className="mb-2 truncate text-[10px] text-stone-500">Offer link: {report.destinationUrl}</p>
+          <p className="mb-2 truncate text-[12px] text-stone-500">Offer link: {report.destinationUrl}</p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <Stat label="WhatsApp sent" value={wa.sent ?? 0} sub={`${wa.delivered ?? 0} delivered · ${wa.read ?? 0} read`} />
             <Stat
@@ -124,16 +124,16 @@ export function BroadcastLinkReportModal({ campaign, onClose }) {
           </div>
 
           <div className="mt-3 rounded-lg border border-border bg-white p-2">
-            <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-stone-500">Funnel (people)</p>
+            <p className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-stone-500">Funnel (people)</p>
             {[{ key: "clicked", label: "Clicked the link", people: funnel.clickedPeople }, ...funnel.steps].map((step) => {
               const pct = funnel.recipients ? Math.round((step.people / funnel.recipients) * 1000) / 10 : 0;
               return (
                 <div key={step.key} className="mb-1 flex items-center gap-2">
-                  <span className="w-32 shrink-0 text-[10px] text-stone-700">{step.label}</span>
+                  <span className="w-32 shrink-0 text-[12px] text-stone-700">{step.label}</span>
                   <div className="h-2 flex-1 overflow-hidden rounded bg-stone-100">
                     <div className="h-full bg-brand-600" style={{ width: `${Math.min(100, pct)}%` }} />
                   </div>
-                  <span className="w-20 shrink-0 text-right text-[10px] text-stone-600">
+                  <span className="w-20 shrink-0 text-right text-[12px] text-stone-600">
                     {step.people} ({pct}%)
                   </span>
                 </div>
@@ -142,7 +142,7 @@ export function BroadcastLinkReportModal({ campaign, onClose }) {
           </div>
 
           <div className="mt-3 flex items-center justify-between">
-            <p className="text-[11px] font-semibold text-stone-800">People who clicked ({people.length})</p>
+            <p className="text-[12px] font-semibold text-stone-800">People who clicked ({people.length})</p>
             {people.length ? (
               <button
                 type="button"
@@ -154,10 +154,10 @@ export function BroadcastLinkReportModal({ campaign, onClose }) {
             ) : null}
           </div>
           {people.length === 0 ? (
-            <p className="mt-1 text-[11px] text-stone-500">Nobody has opened the link yet.</p>
+            <p className="mt-1 text-[12px] text-stone-500">Nobody has opened the link yet.</p>
           ) : (
             <div className="mt-1 max-h-[50vh] overflow-auto rounded-lg border border-border bg-white">
-              <table className="w-full text-left text-[10px]">
+              <table className="w-full text-left text-[12px]">
                 <thead className="sticky top-0 bg-canvas-muted text-stone-600">
                   <tr>
                     <th className="p-1.5">Customer</th>
@@ -219,10 +219,10 @@ function GenericLinkReportModal({ link, onClose }) {
   return (
     <ModalShell title={`Link report — ${link.name}`} onClose={onClose}>
       {error ? <Alert>{error}</Alert> : null}
-      {!report && !error ? <p className="text-[11px] text-stone-500">Loading…</p> : null}
+      {!report && !error ? <p className="text-[12px] text-stone-500">Loading…</p> : null}
       {report ? (
         <>
-          <p className="mb-2 break-all text-[10px] text-stone-500">
+          <p className="mb-2 break-all text-[12px] text-stone-500">
             {report.link.shortUrl} → {report.link.destinationUrl}
           </p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -238,13 +238,13 @@ function GenericLinkReportModal({ link, onClose }) {
             <Stat label="Checkouts" value={steps.checkout || 0} />
           </div>
           {report.link.kind === "test" ? (
-            <p className="mt-2 text-[10px] text-stone-500">
+            <p className="mt-2 text-[12px] text-stone-500">
               Test send to {[report.link.recipientName, report.link.recipientPhone].filter(Boolean).join(" ") || "one number"}
               {report.link.firstClickedAt ? ` · first opened ${formatWhen(report.link.firstClickedAt)}` : " · not opened yet"}
               {(report.pagesVisited || []).length ? ` · pages: ${report.pagesVisited.join(", ")}` : ""}
             </p>
           ) : (
-            <p className="mt-2 text-[10px] text-stone-500">
+            <p className="mt-2 text-[12px] text-stone-500">
               Shared links aren't personal, so activity is counted per visit rather than per customer.
               Use a broadcast offer link to see who exactly clicked.
             </p>
@@ -306,15 +306,17 @@ export function TrackedLinksSection() {
   };
 
   return (
-    <FormSection
-      title="Tracked links"
-      hint="Make a short link for any offer page. Every click, visit, add-to-cart and order from it is counted. WhatsApp test sends with an offer link show up here too."
-    >
+    <>
       <form onSubmit={create} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1.5fr_0.6fr_auto] sm:items-end">
         <Field label="Name">
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Dussehra sale banner" className={fieldClass} />
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Dussehra sale banner"
+            className={fieldClass}
+          />
         </Field>
-        <Field label="Offer URL">
+        <Field label="Offer page">
           <input
             value={destinationUrl}
             onChange={(e) => setDestinationUrl(e.target.value)}
@@ -323,47 +325,83 @@ export function TrackedLinksSection() {
           />
         </Field>
         <Field label="Shared on">
-          <input value={utmSource} onChange={(e) => setUtmSource(e.target.value)} placeholder="whatsapp" className={fieldClass} />
+          <input
+            value={utmSource}
+            onChange={(e) => setUtmSource(e.target.value)}
+            placeholder="whatsapp"
+            className={fieldClass}
+          />
         </Field>
         <button type="submit" disabled={creating} className={btnPrimary}>
-          {creating ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <Link2 className="h-3.5 w-3.5" aria-hidden />}
-          Create
+          {creating ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+          ) : (
+            <Link2 className="h-3.5 w-3.5" aria-hidden />
+          )}
+          Create link
         </button>
       </form>
-      {error ? <div className="mt-2"><Alert>{error}</Alert></div> : null}
-      {list.length ? (
-        <ul className="mt-2 divide-y divide-border">
-          {list.map((link) => (
-            <li key={link._id} className="flex items-center gap-2 py-1.5">
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[11px] font-semibold text-stone-900">
-                  {link.kind === "test" ? (
-                    <span className="mr-1 rounded bg-amber-100 px-1 text-[9px] font-semibold uppercase text-amber-800">Test send</span>
-                  ) : null}
-                  {link.name}
-                  {link.kind === "test" && (link.recipientName || link.recipientPhone) ? (
-                    <span className="font-normal text-stone-500"> · {[link.recipientName, link.recipientPhone].filter(Boolean).join(" ")}</span>
-                  ) : null}
-                </p>
-                <p className="truncate text-[10px] text-stone-500">
-                  {link.shortUrl} → {link.destinationUrl}
-                </p>
-              </div>
-              <span className="shrink-0 text-[10px] text-stone-600">{link.clickCount} clicks</span>
-              <button type="button" onClick={() => copy(link.shortUrl)} className="shrink-0 rounded p-1 hover:bg-canvas-muted" title="Copy link">
-                <Copy className="h-3.5 w-3.5" aria-hidden />
-              </button>
-              {copied === link.shortUrl ? <span className="text-[10px] text-emerald-700">Copied</span> : null}
-              <button type="button" onClick={() => setReportFor(link)} className="shrink-0 rounded p-1 hover:bg-canvas-muted" title="Report">
-                <BarChart3 className="h-3.5 w-3.5" aria-hidden />
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="mt-2 text-[11px] text-stone-500">No tracked links yet.</p>
-      )}
+      {error ? <Alert>{error}</Alert> : null}
+      <div className={tableScrollShell}>
+        <table className="w-full min-w-[720px] text-left text-[12px]">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Short link</th>
+              <th>Opens</th>
+              <th>Clicks</th>
+              <th className="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {list.length ? (
+              list.map((link) => (
+                <tr key={link._id}>
+                  <td className="font-medium text-stone-900">
+                    {link.name}
+                    {link.kind === "test" ? (
+                      <span className="ml-1.5 rounded-full bg-amber-50 px-2 py-0.5 text-[12px] font-semibold text-amber-700">
+                        Test send
+                      </span>
+                    ) : null}
+                    {link.kind === "test" && (link.recipientName || link.recipientPhone) ? (
+                      <p className="text-[12px] font-normal text-stone-500">
+                        {[link.recipientName, link.recipientPhone].filter(Boolean).join(" ")}
+                      </p>
+                    ) : null}
+                  </td>
+                  <td className="text-stone-700">{link.shortUrl}</td>
+                  <td className="max-w-[280px] truncate text-stone-500" title={link.destinationUrl}>
+                    {link.destinationUrl}
+                  </td>
+                  <td className="tabular-nums">{link.clickCount}</td>
+                  <td className="text-right whitespace-nowrap">
+                    <span className="inline-flex items-center gap-1">
+                      {copied === link.shortUrl ? <span className="text-[12px] text-success">Copied</span> : null}
+                      <TableActionBtn title="Copy link" onClick={() => copy(link.shortUrl)}>
+                        <Copy className="h-3.5 w-3.5" aria-hidden />
+                      </TableActionBtn>
+                      <TableActionBtn title="Report" onClick={() => setReportFor(link)}>
+                        <BarChart3 className="h-3.5 w-3.5" aria-hidden />
+                      </TableActionBtn>
+                    </span>
+                  </td>
+                </tr>
+              ))
+            ) : (
+              <tr>
+                <td colSpan={5} className="py-12 text-center text-stone-500">
+                  No tracked links yet. Create one to count clicks, visits and orders from an offer page.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+      <div className="list-foot flex items-center">
+        <p className="text-[12px] text-stone-500">{list.length ? `Showing the newest ${list.length}` : ""}</p>
+      </div>
       {reportFor ? <GenericLinkReportModal link={reportFor} onClose={() => setReportFor(null)} /> : null}
-    </FormSection>
+    </>
   );
 }

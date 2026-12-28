@@ -54,12 +54,12 @@ export default function SyncTrackingAction({ order, onDone }) {
       <button
         type="submit"
         disabled={saving}
-        className="rounded-lg bg-stone-900 px-4 py-2 text-sm font-medium text-white hover:bg-stone-800 disabled:opacity-50"
+        className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
       >
         {saving ? "Syncing…" : "Sync tracking"}
       </button>
       {lastResult ? (
-        <pre className="max-h-40 overflow-auto rounded-lg bg-stone-50 p-3 text-[11px] text-stone-600">
+        <pre className="max-h-40 overflow-auto rounded-lg bg-stone-50 p-3 text-[12px] text-stone-600">
           {JSON.stringify(lastResult, null, 2)}
         </pre>
       ) : null}

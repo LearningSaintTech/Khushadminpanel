@@ -1,17 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { auditLogApi } from "../../apis/AuditLogapi";
 import { moduleAccessApi } from "../../apis/ModuleAccessapi";
-import { Shield, Search, X, Loader2, ChevronLeft, ChevronRight } from "lucide-react";
-import {
-  alertDanger,
-  btnOutline,
-  btnPrimary,
-  inputClass,
-  pageToolbar,
-  tableHeadClass,
-  tableScrollShell,
-  thClass,
-} from "./auditShared";
+import { CircleCheck, CircleX, Loader2 } from "lucide-react";
+import { ActiveFilters, FilterMenu } from "../../ui/FilterMenu";
+import { ListWorkspace } from "../../ui/ListWorkspace";
+import { PanelRow, PanelSection, SidePanel } from "../../ui/SidePanel";
+import { rowPanelProps } from "../../ui/rowPanel";
+import { Badge, Button, EmptyState, ErrorState, Field, Input, Select } from "../../ui/ui";
+import { prettyJson, simpleFields } from "../../utils/readableRecord";
 
 const LIMIT_OPTIONS = [20, 50, 100, 200];
 const EMPTY_FILTERS = {
@@ -57,16 +53,6 @@ function formatDate(val) {
   });
 }
 
-function prettyJson(val) {
-  if (val === undefined) return "—";
-  if (val === null) return "null";
-  try {
-    return JSON.stringify(val, null, 2);
-  } catch {
-    return String(val);
-  }
-}
-
 function describeTask(row) {
   const stored = row?.action;
   if (stored === "CREATE" || stored === "UPDATE" || stored === "DELETE") {
@@ -100,6 +86,56 @@ function displayTask(row) {
   return describeTask(row);
 }
 
+/** What happened, in the server's own words when it said something useful; else the stored summary. */
+function activityText(row) {
+  const message = row?.responseBody?.message;
+  if (typeof message === "string" && message.trim().includes(" ")) return message.trim();
+  return displayTask(row).replace(/ \(ID: [^)]+\)/, "").replace(/\.$/, "");
+}
+
+function areaName(row) {
+  const name = displayModule(row).replace(/[-_]/g, " ");
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+const ACTION_KINDS = {
+  CREATE: { label: "Created", tone: "success" },
+  UPDATE: { label: "Updated", tone: "info" },
+  DELETE: { label: "Deleted", tone: "danger" },
+  READ: { label: "Viewed", tone: "neutral" },
+};
+
+function actionKind(row) {
+  return ACTION_KINDS[String(row?.action || "").toUpperCase()] || { label: row?.action || "—", tone: "neutral" };
+}
+
+function formatDay(val) {
+  const d = new Date(val);
+  if (!val || Number.isNaN(d.getTime())) return "No date";
+  const text = d.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const daysAgo = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 864e5);
+  return daysAgo === 0 ? `Today, ${text}` : daysAgo === 1 ? `Yesterday, ${text}` : text;
+}
+
+function formatTime(val) {
+  const d = new Date(val);
+  return !val || Number.isNaN(d.getTime()) ? "—" : d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+}
+
+function Result({ code }) {
+  if (code == null) return <span className="text-muted">—</span>;
+  const failed = Number(code) >= 400;
+  return (
+    <span className={`inline-flex items-center gap-1 ${failed ? "text-danger-700" : "text-success-700"}`}>
+      {failed ? <CircleX size={14} aria-hidden /> : <CircleCheck size={14} aria-hidden />}
+      {failed ? `Failed (${code})` : "Done"}
+    </span>
+  );
+}
+
+const th = "border-b border-line px-3 py-1.5 text-xs font-semibold";
+const td = "border-b border-line px-3 py-1.5 align-top";
+
 export default function AuditLogsPage() {
   const [list, setList] = useState([]);
   const [total, setTotal] = useState(0);
@@ -109,7 +145,6 @@ export default function AuditLogsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selectedLog, setSelectedLog] = useState(null);
-  const [selectedDetailsTab, setSelectedDetailsTab] = useState("summary");
   const [draftFilters, setDraftFilters] = useState(EMPTY_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState(EMPTY_FILTERS);
   const [panelOptions, setPanelOptions] = useState([]);
@@ -197,6 +232,26 @@ export default function AuditLogsPage() {
     setPage(1);
   };
 
+  const setDraft = (key) => (e) => setDraftFilters((f) => ({ ...f, [key]: e.target.value }));
+
+  const removeFilter = (key) => {
+    setAppliedFilters((f) => ({ ...f, [key]: "" }));
+    setPage(1);
+  };
+
+  const optionLabel = (options, value) => options.find((o) => o.value === value)?.label || value;
+  const activeFilters = [
+    ["userName", (v) => `User: ${v}`],
+    ["role", (v) => `Role: ${optionLabel(roleOptions, v)}`],
+    ["operation", (v) => `Action: ${optionLabel(crudOptions, v)}`],
+    ["moduleKey", (v) => `Panel: ${optionLabel(panelOptions, v)}`],
+    ["statusCode", (v) => `Status: ${v}`],
+    ["from", (v) => `From: ${v}`],
+    ["to", (v) => `To: ${v}`],
+  ]
+    .filter(([key]) => appliedFilters[key])
+    .map(([key, label]) => ({ key, label: label(appliedFilters[key]) }));
+
   const goToPage = (next) => {
     const safe = Math.max(1, Math.min(totalPages, next));
     if (safe === page) return;
@@ -207,422 +262,225 @@ export default function AuditLogsPage() {
   const rangeStart = total === 0 ? 0 : (page - 1) * limit + 1;
   const rangeEnd = total === 0 ? 0 : Math.min(page * limit, total);
 
-  const tabActive = "rounded-md bg-brand-600 px-2.5 py-1 text-[11px] font-medium text-white";
-  const tabInactive =
-    "rounded-md border border-border bg-white px-2.5 py-1 text-[11px] font-medium text-stone-600 hover:bg-canvas-muted";
+  const days = [];
+  for (const row of list) {
+    const day = formatDay(row.createdAt);
+    if (days.at(-1)?.day !== day) days.push({ day, rows: [] });
+    days.at(-1).rows.push(row);
+  }
+
+  const renderPanel = () => {
+    const log = selectedLog;
+    if (!log) return null;
+    const kind = actionKind(log);
+    const sent = simpleFields(log.requestBody);
+    const technical = [
+      ["Stored summary", displayTask(log)],
+      ["Module key", log.moduleKey],
+      ["Method", log.method],
+      ["Status code", log.statusCode],
+      ["Route", log.routePath],
+      ["Full address", log.path],
+      ["IP address", log.ip],
+      ["Device", log.userAgent],
+      ["Time taken", log.durationMs != null ? `${log.durationMs} ms` : ""],
+    ].filter(([, value]) => value != null && value !== "");
+    const raw = [
+      ["Changes", log.changes],
+      ["Sent", log.requestBody],
+      ["Query", log.query],
+      ["Parameters", log.params],
+      ["Answer", log.responseBody ?? log.changes?.response],
+    ].filter(([, value]) => value != null && (typeof value !== "object" || Object.keys(value).length));
+    return (
+      <SidePanel docked title={activityText(log)} subtitle={formatDate(log.createdAt)} onClose={() => setSelectedLog(null)}>
+        <PanelSection title="Details">
+          <PanelRow label="Done by">{displayActor(log)}</PanelRow>
+          <PanelRow label="Role">{formatRoleLabel(log.role)}</PanelRow>
+          <PanelRow label="Action"><Badge tone={kind.tone}>{kind.label}</Badge></PanelRow>
+          <PanelRow label="Area">{areaName(log)}</PanelRow>
+          {log.entityId ? <PanelRow label="Record ID"><span className="font-mono text-xs">{log.entityId}</span></PanelRow> : null}
+          <PanelRow label="Result"><Result code={log.statusCode} /></PanelRow>
+        </PanelSection>
+        {sent.length ? (
+          <PanelSection title="What was entered">
+            {sent.map(([label, value]) => (
+              <PanelRow key={label} label={label}>{value}</PanelRow>
+            ))}
+          </PanelSection>
+        ) : null}
+        <details className="rounded-lg border border-line">
+          <summary className="cursor-pointer px-3 py-2 text-[13px] font-medium text-ink-soft hover:text-ink">Technical details</summary>
+          <dl className="space-y-2 border-t border-line px-3 py-3 text-xs">
+            {technical.map(([label, value]) => (
+              <div key={label}>
+                <dt className="text-muted">{label}</dt>
+                <dd className="break-all text-ink">{value}</dd>
+              </div>
+            ))}
+            {raw.map(([label, value]) => (
+              <div key={label}>
+                <dt className="mb-1 text-muted">{label}</dt>
+                <dd>
+                  <pre className="scrollbar-thin max-h-60 overflow-auto rounded-md bg-sunken p-2 font-mono text-[12px] text-ink">{prettyJson(value)}</pre>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+      </SidePanel>
+    );
+  };
 
   return (
-    <div className="text-stone-900">
-      <form
-        className={`${pageToolbar} flex-nowrap items-center overflow-x-auto`}
-        onSubmit={(e) => {
-          e.preventDefault();
-          applyFilters();
-        }}
+    <>
+      <h1 className="sr-only">Audit logs</h1>
+      <ListWorkspace
+        panel={renderPanel()}
+        toolbar={
+          <>
+            <p className="text-[13px] text-muted">
+              <span className="font-semibold text-ink tabular-nums">{total.toLocaleString("en-IN")}</span>{" "}
+              {total === 1 ? "entry" : "entries"}
+            </p>
+            <ActiveFilters items={activeFilters} onRemove={removeFilter} onClear={resetFilters} />
+            <div className="ml-auto">
+            <FilterMenu
+              count={activeFilters.length}
+              onOpen={() => setDraftFilters(appliedFilters)}
+              onApply={applyFilters}
+              onReset={resetFilters}
+            >
+              <Field label="User name" htmlFor="audit-user" className="col-span-2">
+                <Input id="audit-user" value={draftFilters.userName} onChange={setDraft("userName")} placeholder="Any user" />
+              </Field>
+              <Field label="Role" htmlFor="audit-role">
+                <Select id="audit-role" value={draftFilters.role} onChange={setDraft("role")}>
+                  {roleOptions.map((o) => (
+                    <option key={o.value || "all"} value={o.value}>{o.label}</option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label="Action" htmlFor="audit-action">
+                <Select id="audit-action" value={draftFilters.operation} onChange={setDraft("operation")}>
+                  {crudOptions.map((o) => (
+                    <option key={o.value || "all"} value={o.value}>{o.label}</option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label="Panel" htmlFor="audit-panel">
+                <Select id="audit-panel" value={draftFilters.moduleKey} onChange={setDraft("moduleKey")}>
+                  <option value="">All panels</option>
+                  {panelOptions.map((o) => (
+                    <option key={o.value} value={o.value}>{o.label}</option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label="Status code" htmlFor="audit-status">
+                <Input id="audit-status" value={draftFilters.statusCode} onChange={setDraft("statusCode")} placeholder="e.g. 200" />
+              </Field>
+              <Field label="From" htmlFor="audit-from">
+                <Input id="audit-from" type="date" value={draftFilters.from} onChange={setDraft("from")} />
+              </Field>
+              <Field label="To" htmlFor="audit-to">
+                <Input id="audit-to" type="date" value={draftFilters.to} onChange={setDraft("to")} />
+              </Field>
+            </FilterMenu>
+            </div>
+          </>
+        }
+        footer={
+          <>
+            <p className="text-xs text-muted tabular-nums">
+              {total ? `${rangeStart}–${rangeEnd} of ${total.toLocaleString("en-IN")}` : "No entries"}
+            </p>
+            <div className="flex items-center gap-2 text-xs text-muted">
+              <label className="flex items-center gap-2">
+                <span className="hidden sm:inline">Rows</span>
+                <Select
+                  className="w-[72px]"
+                  value={limit}
+                  aria-label="Rows per page"
+                  onChange={(e) => {
+                    setLimit(parseInt(e.target.value, 10) || 20);
+                    setPage(1);
+                  }}
+                >
+                  {LIMIT_OPTIONS.map((n) => (
+                    <option key={n} value={n}>{n}</option>
+                  ))}
+                </Select>
+              </label>
+              <span className="px-1 tabular-nums">Page {page} of {totalPages}</span>
+              <Button variant="secondary" size="sm" disabled={loading || page <= 1} onClick={() => goToPage(page - 1)}>Previous</Button>
+              <Button variant="secondary" size="sm" disabled={loading || page >= totalPages} onClick={() => goToPage(page + 1)}>Next</Button>
+            </div>
+          </>
+        }
       >
-        <Shield className="h-4 w-4 shrink-0 text-brand-600" aria-hidden />
-        <div className="mr-auto shrink-0 min-w-0">
-          <h1 className="whitespace-nowrap text-base font-bold tracking-tight sm:text-lg">
-            Audit logs
-          </h1>
-          <p className="whitespace-nowrap text-[10px] text-stone-500">
-            Admin activity across modules
+        {error ? (
+          <ErrorState title="Audit logs could not be loaded" message={error} onRetry={() => loadPage(page)} />
+        ) : loading && !list.length ? (
+          <p className="flex items-center justify-center gap-2 py-16 text-[13px] text-muted">
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Loading…
           </p>
-        </div>
-        <select
-          value={draftFilters.role}
-          onChange={(e) => setDraftFilters((f) => ({ ...f, role: e.target.value }))}
-          className={`${inputClass} w-[120px]`}
-          title="Role"
-          aria-label="Role"
-        >
-          {roleOptions.map((o) => (
-            <option key={o.value || "all"} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
-        <div className="relative w-[120px] shrink-0">
-          <Search
-            className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-stone-400"
-            aria-hidden
-          />
-          <input
-            value={draftFilters.userName}
-            onChange={(e) => setDraftFilters((f) => ({ ...f, userName: e.target.value }))}
-            placeholder="User name"
-            className="w-full rounded-lg border border-border bg-white py-1.5 pl-7 pr-2 text-[11px] outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
-            title="User name"
-          />
-        </div>
-        <select
-          value={draftFilters.moduleKey}
-          onChange={(e) => setDraftFilters((f) => ({ ...f, moduleKey: e.target.value }))}
-          className={`${inputClass} w-[148px]`}
-          title="Panel / module"
-          aria-label="Panel module"
-        >
-          <option value="">All panels</option>
-          {panelOptions.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
-        <select
-          value={draftFilters.operation}
-          onChange={(e) => setDraftFilters((f) => ({ ...f, operation: e.target.value }))}
-          className={`${inputClass} w-[108px]`}
-          title="Operation"
-          aria-label="Operation"
-        >
-          {crudOptions.map((o) => (
-            <option key={o.value || "all"} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
-        <input
-          value={draftFilters.statusCode}
-          onChange={(e) => setDraftFilters((f) => ({ ...f, statusCode: e.target.value }))}
-          placeholder="Status"
-          className={`${inputClass} w-[72px]`}
-          title="HTTP status"
-        />
-        <input
-          type="date"
-          value={draftFilters.from}
-          onChange={(e) => setDraftFilters((f) => ({ ...f, from: e.target.value }))}
-          className={`${inputClass} w-[132px]`}
-          title="From"
-          aria-label="From date"
-        />
-        <input
-          type="date"
-          value={draftFilters.to}
-          onChange={(e) => setDraftFilters((f) => ({ ...f, to: e.target.value }))}
-          className={`${inputClass} w-[132px]`}
-          title="To"
-          aria-label="To date"
-        />
-        <select
-          value={limit}
-          onChange={(e) => {
-            setLimit(parseInt(e.target.value, 10) || 20);
-            setPage(1);
-          }}
-          className={`${inputClass} w-[108px]`}
-          title="Per page"
-        >
-          {LIMIT_OPTIONS.map((n) => (
-            <option key={n} value={n}>
-              {n} / page
-            </option>
-          ))}
-        </select>
-        <button type="submit" className={btnPrimary}>
-          Apply
-        </button>
-        <button type="button" onClick={resetFilters} className={btnOutline}>
-          Reset
-        </button>
-      </form>
-
-      {error ? <div className={`${alertDanger} mb-2`}>{error}</div> : null}
-
-      <div className={tableScrollShell}>
-        <table className="min-w-[1020px] w-full text-[11px]">
-          <thead className={tableHeadClass}>
-            <tr>
-              <th className={thClass}>Date</th>
-              <th className={thClass}>User</th>
-              <th className={thClass}>Role</th>
-              <th className={thClass}>Action</th>
-              <th className={thClass}>Panel</th>
-              <th className={thClass}>Method</th>
-              <th className={thClass}>Task</th>
-              <th className={thClass}>Status</th>
-              <th className={thClass}>IP</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border/60">
-            {loading && list.length === 0 ? (
-              <tr>
-                <td colSpan={9} className="py-12 text-center text-stone-500">
-                  <span className="inline-flex items-center gap-2">
-                    <Loader2 className="h-4 w-4 animate-spin text-brand-600" aria-hidden />
-                    Loading…
-                  </span>
-                </td>
+        ) : !list.length ? (
+          <EmptyState title="No entries found" description={activeFilters.length ? "Try removing a filter." : undefined} />
+        ) : (
+          <table className={`w-full text-[13px] transition-opacity ${loading ? "opacity-60" : ""}`}>
+            <thead className="sticky top-0 z-10">
+              <tr className="text-left">
+                <th className={`${th} w-[104px]`}>Time</th>
+                <th className={th}>Activity</th>
+                <th className={`${th} hidden w-[190px] sm:table-cell`}>Done by</th>
+                <th className={`${th} hidden w-[110px] md:table-cell`}>Action</th>
+                <th className={`${th} hidden w-[110px] md:table-cell`}>Result</th>
               </tr>
-            ) : list.length === 0 ? (
-              <tr>
-                <td colSpan={9} className="py-10 text-center text-stone-500">
-                  No audit logs found.
-                </td>
-              </tr>
-            ) : (
-              list.map((row) => (
-                <tr
-                  key={row._id}
-                  className="cursor-pointer hover:bg-canvas-muted/50"
-                  onClick={() => {
-                    setSelectedLog(row);
-                    setSelectedDetailsTab("summary");
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      setSelectedLog(row);
-                      setSelectedDetailsTab("summary");
-                    }
-                  }}
-                  tabIndex={0}
-                  role="button"
-                >
-                  <td className="whitespace-nowrap px-2 py-2 text-stone-500">
-                    {formatDate(row.createdAt)}
-                  </td>
-                  <td className="max-w-[140px] truncate px-2 py-2 font-medium text-stone-900" title={displayActor(row)}>
-                    {displayActor(row)}
-                  </td>
-                  <td className="px-2 py-2 font-medium text-stone-900">{formatRoleLabel(row.role)}</td>
-                  <td className="px-2 py-2 font-medium text-stone-900">{row.action || "—"}</td>
-                  <td className="max-w-[140px] truncate px-2 py-2 text-stone-700" title={displayModule(row)}>
-                    {displayModule(row)}
-                  </td>
-                  <td className="whitespace-nowrap px-2 py-2 text-stone-700">{row.method || "—"}</td>
-                  <td
-                    className="max-w-[360px] truncate px-2 py-2 text-stone-700"
-                    title={displayTask(row)}
-                  >
-                    {displayTask(row)}
-                  </td>
-                  <td className="whitespace-nowrap px-2 py-2 tabular-nums text-stone-700">
-                    {row.statusCode ?? "—"}
-                  </td>
-                  <td className="whitespace-nowrap px-2 py-2 text-stone-600">{row.ip || "—"}</td>
+            </thead>
+            {days.map(({ day, rows }) => (
+              <tbody key={day}>
+                <tr>
+                  <th scope="rowgroup" colSpan={5} className="border-b border-line bg-canvas px-3 py-1 text-left text-xs font-semibold text-muted">
+                    {day}
+                  </th>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[11px] text-stone-500">
-          {loading ? (
-            "Loading…"
-          ) : total === 0 ? (
-            "0 logs"
-          ) : (
-            <>
-              Showing <span className="font-medium text-stone-700">{rangeStart}</span>–
-              <span className="font-medium text-stone-700">{rangeEnd}</span> of{" "}
-              <span className="font-medium text-stone-700">{total}</span> total · Page{" "}
-              <span className="font-medium text-stone-700">{page}</span> of{" "}
-              <span className="font-medium text-stone-700">{totalPages}</span>
-            </>
-          )}
-        </p>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            disabled={loading || page <= 1}
-            onClick={() => goToPage(page - 1)}
-            className={btnOutline}
-          >
-            <ChevronLeft className="h-3.5 w-3.5" aria-hidden /> Prev
-          </button>
-          <button
-            type="button"
-            disabled={loading || page >= totalPages}
-            onClick={() => goToPage(page + 1)}
-            className={btnOutline}
-          >
-            Next <ChevronRight className="h-3.5 w-3.5" aria-hidden />
-          </button>
-        </div>
-      </div>
-
-      {selectedLog ? (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
-          onClick={() => setSelectedLog(null)}
-          role="presentation"
-        >
-          <div
-            className="max-h-[90vh] w-full max-w-3xl overflow-hidden rounded-xl border border-border bg-white shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Audit log details"
-          >
-            <div className="sticky top-0 z-10 border-b border-border bg-white p-3">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <h2 className="text-sm font-bold text-stone-900">Audit log details</h2>
-                  <p className="truncate text-[11px] font-medium text-stone-700">
-                    {displayTask(selectedLog)}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  className="rounded-lg p-1.5 hover:bg-canvas-muted"
-                  onClick={() => setSelectedLog(null)}
-                  aria-label="Close"
-                >
-                  <X className="h-4 w-4" aria-hidden />
-                </button>
-              </div>
-              <div className="mt-2 inline-flex rounded-lg border border-border bg-canvas-muted/50 p-0.5">
-                {[
-                  { key: "summary", label: "Summary" },
-                  { key: "changes", label: "Changes" },
-                  { key: "response", label: "Response" },
-                  { key: "meta", label: "Meta" },
-                  { key: "request", label: "Request" },
-                ].map((t) => (
-                  <button
-                    key={t.key}
-                    type="button"
-                    onClick={() => setSelectedDetailsTab(t.key)}
-                    className={
-                      selectedDetailsTab === t.key ? tabActive : tabInactive
-                    }
-                  >
-                    {t.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="max-h-[60vh] space-y-3 overflow-auto p-3 text-[11px]">
-              {selectedDetailsTab === "summary" ? (
-                <>
-                  {selectedLog.description ? (
-                    <div className="rounded-lg border border-brand-200 bg-brand-50 px-3 py-2">
-                      <p className="text-[10px] font-semibold uppercase text-brand-700">
-                        Plain summary
-                      </p>
-                      <p className="mt-1 font-medium text-stone-900">{selectedLog.description}</p>
-                    </div>
-                  ) : (
-                    <p className="text-[10px] text-stone-500">
-                      Technical summary (no plain-language description stored).
-                    </p>
-                  )}
-                  <div className="rounded-lg border border-border bg-canvas-muted/30 px-3 py-2">
-                    <p className="text-[10px] font-semibold uppercase text-stone-500">Task</p>
-                    <p className="font-medium text-stone-900">{displayTask(selectedLog)}</p>
-                  </div>
-                  {selectedLog.entityId ? (
-                    <div className="rounded-lg border border-border bg-white px-3 py-2">
-                      <p className="text-[10px] font-semibold uppercase text-stone-500">Entity ID</p>
-                      <p className="font-mono text-[10px] font-medium text-stone-900">
-                        {selectedLog.entityId}
-                      </p>
-                    </div>
-                  ) : null}
-                </>
-              ) : null}
-
-              {selectedDetailsTab === "changes" ? (
-                <div>
-                  <p className="mb-1 text-[10px] font-semibold uppercase text-stone-500">
-                    Structured changes (request + response)
-                  </p>
-                  <pre className="max-h-[50vh] overflow-auto rounded-lg border border-border bg-canvas-muted p-2 font-mono text-[10px]">
-                    {prettyJson(selectedLog.changes ?? selectedLog.requestBody)}
-                  </pre>
-                </div>
-              ) : null}
-
-              {selectedDetailsTab === "response" ? (
-                <div>
-                  <p className="mb-1 text-[10px] font-semibold uppercase text-stone-500">
-                    Response body
-                  </p>
-                  <pre className="max-h-[50vh] overflow-auto rounded-lg border border-border bg-canvas-muted p-2 font-mono text-[10px]">
-                    {prettyJson(selectedLog.responseBody ?? selectedLog.changes?.response)}
-                  </pre>
-                </div>
-              ) : null}
-
-              {selectedDetailsTab === "meta" ? (
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  {[
-                    { label: "User", value: displayActor(selectedLog) },
-                    { label: "Action", value: selectedLog.action || "—" },
-                    { label: "Role", value: formatRoleLabel(selectedLog.role) },
-                    { label: "Panel", value: displayModule(selectedLog) },
-                    { label: "Module key", value: selectedLog.moduleKey || "—" },
-                    { label: "Entity ID", value: selectedLog.entityId || "—" },
-                    { label: "Method", value: selectedLog.method || "—" },
-                    { label: "Status", value: selectedLog.statusCode ?? "—" },
-                    { label: "IP", value: selectedLog.ip || "—" },
-                    {
-                      label: "Duration",
-                      value:
-                        selectedLog.durationMs != null
-                          ? `${selectedLog.durationMs} ms`
-                          : "—",
-                    },
-                  ].map((f) => (
-                    <div
-                      key={f.label}
-                      className="rounded-lg border border-border bg-white px-3 py-2"
+                {rows.map((row) => {
+                  const kind = actionKind(row);
+                  return (
+                    <tr
+                      key={row._id}
+                      {...rowPanelProps({
+                        open: selectedLog?._id === row._id,
+                        onToggle: () => setSelectedLog((open) => (open?._id === row._id ? null : row)),
+                        label: `Show log: ${activityText(row)}`,
+                      })}
                     >
-                      <p className="text-[10px] font-semibold uppercase text-stone-500">
-                        {f.label}
-                      </p>
-                      <p className="font-medium text-stone-900">{f.value}</p>
-                    </div>
-                  ))}
-                  <div className="rounded-lg border border-border bg-white px-3 py-2 sm:col-span-2">
-                    <p className="text-[10px] font-semibold uppercase text-stone-500">
-                      User agent
-                    </p>
-                    <p className="break-all font-medium text-stone-900">
-                      {selectedLog.userAgent || "—"}
-                    </p>
-                  </div>
-                </div>
-              ) : null}
-
-              {selectedDetailsTab === "request" ? (
-                <div className="space-y-3">
-                  <div>
-                    <p className="mb-1 text-[10px] font-semibold uppercase text-stone-500">
-                      Route path
-                    </p>
-                    <p className="break-all rounded-lg border border-border bg-canvas-muted px-2 py-1.5 font-mono text-[10px]">
-                      {selectedLog.routePath || "—"}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="mb-1 text-[10px] font-semibold uppercase text-stone-500">
-                      Full path
-                    </p>
-                    <p className="break-all rounded-lg border border-border bg-canvas-muted px-2 py-1.5 font-mono text-[10px]">
-                      {selectedLog.path || "—"}
-                    </p>
-                  </div>
-                  {["query", "params", "requestBody"].map((key) => (
-                    <div key={key}>
-                      <p className="mb-1 text-[10px] font-semibold uppercase text-stone-500">
-                        {key === "requestBody" ? "Request body" : key}
-                      </p>
-                      <pre className="max-h-40 overflow-auto rounded-lg border border-border bg-canvas-muted p-2 font-mono text-[10px]">
-                        {prettyJson(selectedLog[key])}
-                      </pre>
-                    </div>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-          </div>
-        </div>
-      ) : null}
-    </div>
+                      <td className={`${td} whitespace-nowrap text-muted tabular-nums`}>{formatTime(row.createdAt)}</td>
+                      <td className={td}>
+                        <div className="lg:flex lg:items-baseline lg:gap-2">
+                          <span className="line-clamp-2 font-medium text-ink">{activityText(row)}</span>
+                          <span className="block shrink-0 text-xs text-muted">
+                            {areaName(row)}
+                            <span className="sm:hidden"> · {displayActor(row)}</span>
+                          </span>
+                        </div>
+                      </td>
+                      <td className={`${td} hidden sm:table-cell`}>
+                        <div className="lg:flex lg:items-baseline lg:gap-2">
+                          <span className="block truncate text-ink">{displayActor(row)}</span>
+                          <span className="block shrink-0 text-xs text-muted">{formatRoleLabel(row.role)}</span>
+                        </div>
+                      </td>
+                      <td className={`${td} hidden md:table-cell`}><Badge tone={kind.tone}>{kind.label}</Badge></td>
+                      <td className={`${td} hidden md:table-cell`}><Result code={row.statusCode} /></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            ))}
+          </table>
+        )}
+      </ListWorkspace>
+    </>
   );
 }

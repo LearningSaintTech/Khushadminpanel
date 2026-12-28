@@ -17,7 +17,7 @@ export default function EditModal({ isOpen, onClose, onSave, title, children }) 
           </button>
           <button
             onClick={onSave}
-            className="px-4 sm:px-6 py-2 sm:py-2.5 bg-black text-white rounded-lg hover:bg-gray-800 text-sm sm:text-base font-medium transition-colors"
+            className="px-4 sm:px-6 py-2 sm:py-2.5 bg-brand-600 text-white rounded-lg hover:bg-brand-700 text-sm sm:text-base font-medium transition-colors"
           >
             Save
           </button>

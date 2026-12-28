@@ -1,5 +1,6 @@
-﻿import React, { useState, useEffect } from "react";
-import { useParams, useNavigate, Link } from "react-router-dom";
+﻿import { Crumbs } from "../../ui/Crumbs";
+import React, { useState, useEffect } from "react";
+import { useParams, useNavigate, } from "react-router-dom";
 import {
   createInventoryCode,
   updateInventoryCode,
@@ -7,7 +8,8 @@ import {
   INVENTORY_CODE_TYPES,
 } from "../../apis/inventoryCodeApi";
 import { useAdminPanelBasePath } from "../../../context/AdminPanelBasePathContext";
-import { Save, ArrowLeft, AlertCircle, Layers } from "lucide-react";
+import { Save, AlertCircle, } from "lucide-react";
+import { formStickyFooter } from "../Section/sectionShared";
 
 const typeLabels = {
   CATEGORY: "Category (e.g. TW-TS)",
@@ -123,30 +125,11 @@ const InventoryCodeForm = () => {
   };
 
   return (
-    <div className="min-h-screen px-4 py-6 sm:px-6 lg:px-8 bg-canvas-muted">
-      <div className="mx-auto max-w-2xl">
-        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <Link
-            to={ap("inventory-codes")}
-            className="inline-flex items-center gap-2 text-sm font-medium text-stone-600 hover:text-stone-900 w-fit"
-          >
-            <ArrowLeft size={18} /> Back to list
-          </Link>
-          <Link
-            to={ap("inventory-codes/sku-formula")}
-            className="inline-flex items-center justify-center gap-2 border-2 border-gray-900 bg-white px-4 py-2 text-sm font-medium text-stone-900 hover:bg-brand-50/30 w-fit"
-          >
-            <Layers size={18} /> SKU &amp; sku_uid formula
-          </Link>
-        </div>
-
-        <div className="rounded-xl border border-border bg-white p-6 shadow-sm">
-          <h1 className="text-xl font-bold text-stone-900">
-            {isEdit ? "Edit inventory code" : "Add inventory code"}
-          </h1>
-          <p className="mt-1 text-sm text-stone-500">
-            Codes are stored in uppercase. Type + code must be unique.
-          </p>
+    <div className="text-stone-900">
+      <div>
+        <Crumbs title={isEdit ? "Edit code" : "Add code"} onBack={() => navigate(ap("inventory-codes"))} />
+        <div className="rounded-xl border border-border bg-white p-4 shadow-sm">
+          <p className="text-[13px] text-stone-500">Codes are saved in capital letters. Each code can be used once per type.</p>
 
           {error && (
             <div className="mt-4 flex items-center gap-2 rounded-lg bg-red-50 p-3 text-red-800 text-sm">
@@ -155,7 +138,7 @@ const InventoryCodeForm = () => {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+          <form onSubmit={handleSubmit} className="mt-4 grid gap-4 sm:grid-cols-2">
             <div>
               <label className="block text-sm font-medium text-stone-700">Type</label>
               <select
@@ -238,14 +221,16 @@ const InventoryCodeForm = () => {
               />
             </div>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-brand-600 py-2.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50 sm:w-auto sm:px-8"
-            >
-              <Save size={18} />
-              {loading ? "Saving…" : isEdit ? "Update" : "Create"}
-            </button>
+            <div className={`${formStickyFooter} sm:col-span-2`}>
+              <button
+                type="submit"
+                disabled={loading}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-brand-600 py-2.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50 sm:w-auto sm:px-8"
+              >
+                <Save size={18} />
+                {loading ? "Saving…" : isEdit ? "Update" : "Create"}
+              </button>
+            </div>
           </form>
         </div>
       </div>

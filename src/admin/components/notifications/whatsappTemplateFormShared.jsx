@@ -59,7 +59,7 @@ function HeaderSampleUpload({ format, onUploaded }) {
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border bg-white px-2.5 py-1.5 text-[11px] font-medium text-stone-700 hover:bg-canvas-muted">
+      <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border bg-white px-2.5 py-1.5 text-[12px] font-medium text-stone-700 hover:bg-canvas-muted">
         <Image className="h-3.5 w-3.5" aria-hidden />
         {uploading ? "Uploading…" : "Upload from computer"}
         <input
@@ -70,9 +70,9 @@ function HeaderSampleUpload({ format, onUploaded }) {
           className="hidden"
         />
       </label>
-      <span className="text-[10px] text-stone-500">{HEADER_SAMPLE_LIMIT_HINT[format]}</span>
+      <span className="text-[12px] text-stone-500">{HEADER_SAMPLE_LIMIT_HINT[format]}</span>
       {status ? (
-        <span className={`text-[10px] ${status.ok ? "text-emerald-700" : "text-red-700"}`}>
+        <span className={`text-[12px] ${status.ok ? "text-emerald-700" : "text-red-700"}`}>
           {status.text}
         </span>
       ) : null}
@@ -212,6 +212,7 @@ export function WhatsappTemplateConfigFields({
   modules = {},
   readOnlyMeta = false,
   showPreview = true,
+  children,
 }) {
   const [variables, setVariables] = useState([]);
   const [varsLoading, setVarsLoading] = useState(false);
@@ -330,6 +331,7 @@ export function WhatsappTemplateConfigFields({
   return (
     <div className="grid gap-3 lg:grid-cols-[1fr_220px]">
       <div className="space-y-3 min-w-0">
+        {children}
         <FormSection
           title="Module & events"
           hint="Module loads its variables. Common vars (name, media URL) work everywhere."
@@ -368,7 +370,7 @@ export function WhatsappTemplateConfigFields({
                       <button
                         type="button"
                         onClick={() => setPrimaryEvent(isPrimary ? "" : ev)}
-                        className={`rounded-md border px-2 py-0.5 text-[10px] font-medium ${
+                        className={`rounded-md border px-2 py-0.5 text-[12px] font-medium ${
                           isPrimary
                             ? "border-brand-500 bg-brand-50 text-brand-800"
                             : "border-border bg-white text-stone-600 hover:bg-canvas-muted"
@@ -380,7 +382,7 @@ export function WhatsappTemplateConfigFields({
                         <button
                           type="button"
                           onClick={() => toggleEvent(ev)}
-                          className={`rounded-md border px-1.5 py-0.5 text-[9px] ${
+                          className={`rounded-md border px-1.5 py-0.5 text-[12px] ${
                             isAttached
                               ? "border-emerald-400 bg-emerald-50 text-emerald-800"
                               : "border-stone-200 text-stone-400"
@@ -510,7 +512,7 @@ export function WhatsappTemplateConfigFields({
               value={form.bodyText || ""}
               onChange={(e) => setForm((f) => ({ ...f, bodyText: e.target.value }))}
               rows={4}
-              className={`${fieldClass} min-h-[5rem] resize-y font-mono text-[10px]`}
+              className={`${fieldClass} min-h-[5rem] resize-y font-mono text-[12px]`}
               placeholder="Hello {{1}}, order {{2}} is confirmed."
               required={!readOnlyMeta}
               readOnly={readOnlyMeta}
@@ -520,18 +522,18 @@ export function WhatsappTemplateConfigFields({
           {bodySlots.length > 0 ? (
             <div className="space-y-2 rounded-lg border border-border bg-canvas-muted/40 p-2">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-[10px] font-semibold uppercase text-stone-500">Body variable mapping</p>
+                <p className="text-[12px] font-semibold uppercase text-stone-500">Body variable mapping</p>
                 <button
                   type="button"
                   onClick={() => setRegisterOpen((o) => !o)}
-                  className="text-[10px] font-medium text-brand-700 hover:underline"
+                  className="text-[12px] font-medium text-brand-700 hover:underline"
                 >
                   + Register variable
                 </button>
               </div>
               {bodySlots.map((slot) => (
                 <div key={slot} className="flex flex-wrap items-center gap-2">
-                  <span className="w-12 shrink-0 font-mono text-[11px] font-bold text-brand-700">
+                  <span className="w-12 shrink-0 font-mono text-[12px] font-bold text-brand-700">
                     {`{{${slot}}}`}
                   </span>
                   <VariableSelect
@@ -541,7 +543,7 @@ export function WhatsappTemplateConfigFields({
                     varsLoading={varsLoading}
                   />
                   {slotMap.get(slot) ? (
-                    <span className="text-[9px] text-stone-500">
+                    <span className="text-[12px] text-stone-500">
                       → data.{variables.find((v) => v.key === slotMap.get(slot))?.dataPath || slotMap.get(slot)}
                     </span>
                   ) : null}
@@ -549,13 +551,13 @@ export function WhatsappTemplateConfigFields({
               ))}
             </div>
           ) : (
-            <p className="text-[10px] text-stone-500">Add {"{{1}}"}, {"{{2}}"}… in the body to map variables.</p>
+            <p className="text-[12px] text-stone-500">Add {"{{1}}"}, {"{{2}}"}… in the body to map variables.</p>
           )}
 
           {registerOpen ? (
             <div className="rounded-lg border border-brand-200 bg-brand-50/30 p-2.5 space-y-2">
-              <p className="text-[10px] font-semibold text-brand-800">Register variable in {moduleDef.label}</p>
-              {registerError ? <p className="text-[10px] text-red-600">{registerError}</p> : null}
+              <p className="text-[12px] font-semibold text-brand-800">Register variable in {moduleDef.label}</p>
+              {registerError ? <p className="text-[12px] text-red-600">{registerError}</p> : null}
               <div className="grid gap-2 sm:grid-cols-2">
                 <input
                   placeholder="key e.g. trackingCode"
@@ -585,7 +587,7 @@ export function WhatsappTemplateConfigFields({
               <button
                 type="button"
                 onClick={handleRegister}
-                className="rounded-lg bg-brand-600 px-2.5 py-1 text-[10px] font-medium text-white"
+                className="rounded-lg bg-brand-600 px-2.5 py-1 text-[12px] font-medium text-white"
               >
                 Save variable
               </button>
@@ -613,7 +615,7 @@ export function WhatsappTemplateConfigFields({
             {(form.buttons || []).map((btn, idx) => (
               <div key={idx} className="rounded-lg border border-border bg-white p-2 space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-semibold text-stone-600">
+                  <span className="text-[12px] font-semibold text-stone-600">
                     {btn.type === "PHONE_NUMBER" ? (
                       <Phone className="mr-1 inline h-3 w-3" />
                     ) : btn.type === "URL" ? (
@@ -659,7 +661,7 @@ export function WhatsappTemplateConfigFields({
                       />
                       {btn.url?.includes("{{1}}") ? (
                         <div className="sm:col-span-2 flex flex-wrap items-center gap-2">
-                          <span className="text-[9px] text-stone-500">Dynamic {"{{1}}"} →</span>
+                          <span className="text-[12px] text-stone-500">Dynamic {"{{1}}"} →</span>
                           <VariableSelect
                             value={btn.variableKey}
                             onChange={(v) => updateButton(idx, { variableKey: v })}
@@ -687,7 +689,7 @@ export function WhatsappTemplateConfigFields({
             <button
               type="button"
               onClick={addButton}
-              className="mt-2 flex items-center gap-1 text-[10px] font-medium text-brand-700 hover:underline"
+              className="mt-2 flex items-center gap-1 text-[12px] font-medium text-brand-700 hover:underline"
             >
               <Plus className="h-3 w-3" />
               Add button
@@ -697,8 +699,8 @@ export function WhatsappTemplateConfigFields({
       </div>
 
       {showPreview ? (
-        <div className="lg:sticky lg:top-4 lg:self-start">
-          <p className="mb-2 text-[10px] font-semibold uppercase text-stone-500">Live preview</p>
+        <div className="p-3 lg:sticky lg:top-0 lg:self-start">
+          <p className="mb-2 text-[12px] font-semibold text-stone-700">Live preview</p>
           <WhatsappTemplatePreview form={form} variables={variables} />
         </div>
       ) : null}

@@ -1,3 +1,4 @@
+import toast from "react-hot-toast";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -28,6 +29,7 @@ import {
   tableScrollShell,
   thClass,
 } from "./policyShared";
+import { ListActions } from "../../ui/ListActions";
 
 const LIMIT_OPTIONS = [10, 20, 50];
 
@@ -78,7 +80,7 @@ const Exchange = () => {
       fetchExchanges();
     } catch (err) {
       console.error("Delete failed:", err);
-      alert("Failed to delete policy");
+      toast.error("Failed to delete policy");
     }
   };
 
@@ -95,7 +97,7 @@ const Exchange = () => {
       fetchExchanges();
     } catch (err) {
       console.error("Toggle failed:", err);
-      alert("Failed to update status");
+      toast.error("Failed to update status");
     }
   };
 
@@ -105,32 +107,19 @@ const Exchange = () => {
         <h1 className="shrink-0 whitespace-nowrap text-base font-bold tracking-tight sm:text-lg">
           Exchange policies
         </h1>
-        <select
-          className="w-[108px] shrink-0 rounded-lg border border-border bg-white px-2.5 py-1.5 text-[11px] text-stone-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
-          value={limit}
-          onChange={(e) => {
-            setPage(1);
-            setLimit(Number(e.target.value) || 10);
-          }}
-          title="Rows per page"
-        >
-          {LIMIT_OPTIONS.map((n) => (
-            <option key={n} value={n}>
-              {n} / page
-            </option>
-          ))}
-        </select>
-        <button type="button" onClick={() => navigate(ap("exchange/create"))} className={btnPrimary}>
-          <Plus className="h-3.5 w-3.5" aria-hidden />
-          Create
-        </button>
+        <ListActions>
+          <button type="button" onClick={() => navigate(ap("exchange/create"))} className={btnPrimary}>
+            <Plus className="h-3.5 w-3.5" aria-hidden />
+            Create
+          </button>
+        </ListActions>
       </div>
-      <p className="mb-2 text-[10px] text-stone-500">Only one policy can be active at a time.</p>
+      <p className="mb-2 text-[12px] text-stone-500">Only one policy can be active at a time.</p>
 
       {error ? <div className={alertDanger}>{error}</div> : null}
 
       <div className={tableScrollShell}>
-        <table className="min-w-[880px] w-full divide-y divide-border text-[11px]">
+        <table className="min-w-[880px] w-full divide-y divide-border text-[12px]">
           <thead className={tableHeadClass}>
             <tr>
               <th className={`${thClass} w-10 text-center`}>#</th>
@@ -167,7 +156,7 @@ const Exchange = () => {
             ) : (
               exchanges.map((policy, idx) => (
                 <tr key={policy._id} className="hover:bg-canvas-muted/50">
-                  <td className="px-2 py-2 text-center text-[10px] font-semibold text-stone-500">
+                  <td className="px-2 py-2 text-center text-[12px] font-semibold text-stone-500">
                     {(page - 1) * limit + idx + 1}
                   </td>
                   <td className="whitespace-nowrap px-2 py-2 font-medium text-stone-900">
@@ -185,7 +174,7 @@ const Exchange = () => {
                   </td>
                   <td className="px-2 py-2 text-center">
                     <span
-                      className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                      className={`inline-flex rounded-full px-2 py-0.5 text-[12px] font-semibold ${
                         policy.isActive ? badgeActive : badgeInactive
                       }`}
                     >
@@ -229,12 +218,28 @@ const Exchange = () => {
         </table>
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[11px] text-stone-500">
+      <div className="list-foot flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[12px] text-stone-500">
           Page {page} of {totalPages}
           {totalPolicies > 0 ? ` (${totalPolicies} total)` : ""}
         </p>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
+        <select
+          className="w-[108px] shrink-0 rounded-lg border border-border bg-white px-2.5 py-1.5 text-[12px] text-stone-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+          value={limit}
+          onChange={(e) => {
+            setPage(1);
+            setLimit(Number(e.target.value) || 10);
+          }}
+          title="Rows per page"
+          aria-label="Rows per page"
+        >
+          {LIMIT_OPTIONS.map((n) => (
+            <option key={n} value={n}>
+              {n} / page
+            </option>
+          ))}
+        </select>
           <button
             type="button"
             onClick={() => setPage((p) => Math.max(1, p - 1))}

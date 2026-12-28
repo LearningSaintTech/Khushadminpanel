@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, ImageIcon, Loader2, Plus, Trash2 } from "lucide-react";
+import { ImageIcon, Loader2, Plus, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 import {
   createBlogPost,
@@ -9,10 +9,14 @@ import {
 } from "../../apis/BlogApi";
 import { getAllBlogCategories } from "../../apis/BlogCategoryApi";
 import { useAdminPanelBasePath } from "../../../context/AdminPanelBasePathContext";
+import { Crumbs } from "../../ui/Crumbs";
+import { btnOutline, btnPrimary } from "../Section/sectionShared";
 
 const fieldClass =
-  "w-full rounded-lg border border-border bg-white px-2.5 py-1.5 text-[11px] text-stone-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:cursor-not-allowed disabled:bg-canvas-muted disabled:text-stone-500";
-const labelClass = "mb-1 block text-[10px] font-semibold uppercase tracking-wide text-stone-500";
+  "w-full rounded-lg border border-border bg-white px-2.5 py-1.5 text-[12px] text-stone-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:cursor-not-allowed disabled:bg-canvas-muted disabled:text-stone-500";
+const labelClass = "mb-1 block text-[12px] font-semibold text-stone-700";
+const removeClass =
+  "inline-flex items-center gap-1 text-[12px] font-semibold text-danger hover:underline disabled:opacity-60";
 
 function createSection(overrides = {}) {
   return {
@@ -68,9 +72,9 @@ const emptyForm = {
 function FormSection({ title, hint, children }) {
   return (
     <section className="rounded-xl border border-border bg-white p-3 shadow-sm">
-      <div className="mb-2.5 border-b border-border pb-2">
+      <div className="box-head">
         <h2 className="text-xs font-semibold text-stone-900">{title}</h2>
-        {hint ? <p className="mt-0.5 text-[10px] text-stone-500">{hint}</p> : null}
+        {hint ? <p className="mt-0.5 text-[12px] text-stone-500">{hint}</p> : null}
       </div>
       <div className="space-y-2.5">{children}</div>
     </section>
@@ -93,7 +97,7 @@ function ImageUploadField({ label, required, preview, onChange, hint }) {
   return (
     <Field label={label} required={required}>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
-        <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-border bg-canvas-muted/40 px-3 py-2 text-[11px] font-medium text-stone-700 hover:bg-white">
+        <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-border bg-canvas-muted/40 px-3 py-2 text-[12px] font-medium text-stone-700 hover:bg-white">
           <ImageIcon size={14} />
           Choose image
           <input type="file" accept="image/*" className="hidden" onChange={onChange} />
@@ -102,11 +106,11 @@ function ImageUploadField({ label, required, preview, onChange, hint }) {
           <img
             src={preview}
             alt=""
-            className="h-28 w-full max-w-[220px] rounded-lg border border-border object-cover"
+            className="h-28 w-full max-w-[220px] rounded-lg border border-border bg-canvas-muted object-contain"
           />
         ) : null}
       </div>
-      {hint ? <p className="mt-1 text-[10px] text-stone-500">{hint}</p> : null}
+      {hint ? <p className="mt-1 text-[12px] text-stone-500">{hint}</p> : null}
     </Field>
   );
 }
@@ -417,36 +421,26 @@ export default function BlogForm() {
 
   return (
     <div className="mx-auto max-w-4xl text-stone-900">
-      <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex min-w-0 items-center gap-2">
-          <button
-            type="button"
-            onClick={() => navigate(ap("blog"))}
-            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-border bg-white px-2.5 py-1.5 text-[11px] font-semibold text-stone-700 transition-colors hover:bg-canvas-muted"
-          >
-            <ArrowLeft size={14} />
-            Back
-          </button>
-          <h1 className="truncate text-base font-bold sm:text-lg">
-            {isEdit ? "Edit blog post" : "Create blog post"}
-          </h1>
-        </div>
-      </div>
+      <Crumbs
+        title={isEdit ? "Edit post" : "Create post"}
+        detail={isEdit ? form.title : undefined}
+        onBack={() => navigate(ap("blog"))}
+      />
 
       {loadingPost ? (
-        <div className="flex items-center gap-2 rounded-xl border border-border bg-white p-6 text-[11px] text-stone-500">
+        <div className="flex items-center gap-2 rounded-xl border border-border bg-white p-6 text-[12px] text-stone-500">
           <Loader2 size={16} className="animate-spin" />
           Loading post...
         </div>
       ) : loadError ? (
-        <div className="rounded-xl border border-danger/30 bg-red-50 p-4 text-[11px] text-danger">
+        <div className="rounded-xl border border-danger/30 bg-red-50 p-4 text-[12px] text-danger">
           {loadError}
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-3">
           <FormSection
-            title="Article hero"
-            hint="Matches the top hero section on the blog details page."
+            title="Post"
+            hint="The top of the article, and how it shows in lists."
           >
             <Field label="Title" required>
               <input
@@ -468,7 +462,7 @@ export default function BlogForm() {
                 placeholder="Auto-generated from title if left blank"
               />
               {isEdit ? (
-                <p className="mt-1 text-[10px] text-stone-500">
+                <p className="mt-1 text-[12px] text-stone-500">
                   Changing the title keeps this link. Edit the slug only if you really want a new URL;
                   links already shared will stop working.
                 </p>
@@ -526,7 +520,7 @@ export default function BlogForm() {
                   required={!isEdit}
                 />
                 {form.isPublished && form.publishedAt && new Date(form.publishedAt) > new Date() ? (
-                  <p className="mt-1 text-[10px] text-sky-700">Scheduled: shows in the app from this date and time.</p>
+                  <p className="mt-1 text-[12px] text-sky-700">Scheduled: shows in the app from this date and time.</p>
                 ) : null}
               </Field>
               <Field label="Read time (minutes)" required>
@@ -543,7 +537,7 @@ export default function BlogForm() {
                 />
               </Field>
               <Field label="Published">
-                <label className="mt-1 inline-flex items-center gap-2 text-[11px] text-stone-700">
+                <label className="mt-1 inline-flex items-center gap-2 text-[12px] text-stone-700">
                   <input
                     type="checkbox"
                     name="isPublished"
@@ -555,7 +549,7 @@ export default function BlogForm() {
                 </label>
               </Field>
               <Field label="Featured">
-                <label className="mt-1 inline-flex items-center gap-2 text-[11px] text-stone-700">
+                <label className="mt-1 inline-flex items-center gap-2 text-[12px] text-stone-700">
                   <input
                     type="checkbox"
                     name="isFeatured"
@@ -586,8 +580,8 @@ export default function BlogForm() {
           </FormSection>
 
           <FormSection
-            title="Article intro"
-            hint="Opening paragraph shown before all body sections."
+            title="Intro"
+            hint="The first paragraph, before the sections."
           >
             <Field label="Intro paragraph" required>
               <textarea
@@ -602,24 +596,12 @@ export default function BlogForm() {
             </Field>
           </FormSection>
 
-          <div className="space-y-3">
             {sections.map((section, index) => (
               <FormSection
                 key={section.key}
-                title={`Body section ${index + 1}`}
-                hint="Each section has its own subheading, image, paragraphs, and optional quote."
+                title={`Section ${index + 1}`}
+                hint="A heading, a picture, the text and an optional quote."
               >
-                <div className="flex justify-end">
-                  <button
-                    type="button"
-                    onClick={() => removeSection(section.key)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-[10px] font-semibold text-danger hover:bg-red-50"
-                    disabled={sections.length <= 1 || formDisabled}
-                  >
-                    <Trash2 size={12} />
-                    Remove section
-                  </button>
-                </div>
                 <Field label="Subheading" required>
                   <input
                     value={section.subheading}
@@ -665,43 +647,38 @@ export default function BlogForm() {
                     placeholder="Optional quote after this section"
                   />
                 </Field>
+                <div className="flex flex-wrap items-center gap-4">
+                  {index === sections.length - 1 ? (
+                    <button type="button" onClick={addSection} disabled={formDisabled} className={btnOutline}>
+                      <Plus size={14} aria-hidden />
+                      Add another section
+                    </button>
+                  ) : null}
+                  {sections.length > 1 ? (
+                    <button
+                      type="button"
+                      onClick={() => removeSection(section.key)}
+                      disabled={formDisabled}
+                      className={removeClass}
+                    >
+                      <Trash2 size={13} aria-hidden />
+                      Remove section {index + 1}
+                    </button>
+                  ) : null}
+                </div>
               </FormSection>
             ))}
 
-            <button
-              type="button"
-              onClick={addSection}
-              disabled={formDisabled}
-              className="inline-flex w-full items-center justify-center gap-1 rounded-xl border border-dashed border-border bg-white py-2.5 text-[11px] font-semibold text-brand-700 hover:bg-brand-50"
-            >
-              <Plus size={14} />
-              Add another body section
-            </button>
-
             <FormSection
-              title={`FAQs (${faqs.length})`}
+              title="FAQs"
               hint="Optional questions and answers shown at the end of the post."
             >
               {faqs.length === 0 ? (
-                <p className="text-[11px] text-stone-500">No FAQs yet.</p>
+                <p className="text-[12px] text-stone-500">No FAQs yet.</p>
               ) : null}
               {faqs.map((faq, index) => (
-                <div key={faq.key} className="space-y-2 rounded-lg border border-border bg-canvas p-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-semibold uppercase tracking-wide text-stone-500">
-                      Question {index + 1}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => removeFaq(faq.key)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-border bg-white px-2 py-1 text-[10px] font-semibold text-danger hover:bg-red-50"
-                      disabled={formDisabled}
-                    >
-                      <Trash2 size={12} />
-                      Remove
-                    </button>
-                  </div>
-                  <Field label="Question" required>
+                <div key={faq.key} className="space-y-2.5 border-b border-border/60 pb-3">
+                  <Field label={`Question ${index + 1}`} required>
                     <input
                       value={faq.question}
                       onChange={(e) => updateFaq(faq.key, { question: e.target.value })}
@@ -721,25 +698,28 @@ export default function BlogForm() {
                       disabled={formDisabled}
                     />
                   </Field>
+                  <button type="button" onClick={() => removeFaq(faq.key)} disabled={formDisabled} className={removeClass}>
+                    <Trash2 size={13} aria-hidden />
+                    Remove question {index + 1}
+                  </button>
                 </div>
               ))}
               <button
                 type="button"
                 onClick={addFaq}
                 disabled={formDisabled || faqs.length >= MAX_FAQS}
-                className="inline-flex w-full items-center justify-center gap-1 rounded-lg border border-dashed border-border bg-white py-2 text-[11px] font-semibold text-brand-700 hover:bg-brand-50 disabled:opacity-60"
+                className={btnOutline}
               >
                 <Plus size={14} />
                 Add a question
               </button>
             </FormSection>
-          </div>
 
-          <div className="sticky bottom-2 z-10 flex justify-end gap-2 rounded-xl border border-border bg-white/95 p-2 shadow-sm backdrop-blur">
+          <div className="form-foot flex justify-end gap-2">
             <button
               type="button"
               onClick={() => navigate(ap("blog"))}
-              className="rounded-lg border border-border px-3 py-1.5 text-[11px] font-semibold text-stone-700"
+              className={btnOutline}
               disabled={loading}
             >
               Cancel
@@ -747,7 +727,7 @@ export default function BlogForm() {
             <button
               type="submit"
               disabled={loading || formDisabled}
-              className="inline-flex items-center gap-1 rounded-lg bg-brand-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
+              className={btnPrimary}
             >
               {loading ? <Loader2 size={14} className="animate-spin" /> : null}
               {isEdit ? "Save changes" : "Create post"}

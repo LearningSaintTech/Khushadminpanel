@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Loader2, ShieldCheck } from "lucide-react";
+import { Loader2, ShieldCheck } from "lucide-react";
 import { moduleAccessApi } from "../../apis/ModuleAccessapi";
 import {
   getSubAdminById,
@@ -22,9 +22,9 @@ import {
   FormSection,
   formPageWrap,
   formStickyFooter,
-  formToolbar,
-} from "./subadminShared";
+  } from "./subadminShared";
 import { ModuleAccessCheckboxGroups } from "./ModuleAccessCheckboxGroups";
+import { Crumbs } from "../../ui/Crumbs";
 
 const emptyLevels = (keys, level = ACCESS_LEVEL_FULL) =>
   Object.fromEntries((keys || []).map((key) => [key, level]));
@@ -132,23 +132,11 @@ export default function SubadminUserModuleAccessPage() {
 
   return (
     <div className={formPageWrap}>
-      <div className={formToolbar}>
-        <button type="button" onClick={goBack} className={btnOutline} title="Back">
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-          Back
-        </button>
-        <div className="mr-auto min-w-0">
-          <h1 className="truncate text-base font-bold tracking-tight sm:text-lg">
-            User module access
-          </h1>
-          {subadminName ? (
-            <p className="truncate text-[10px] text-stone-500">{subadminName}</p>
-          ) : null}
-        </div>
-        <button type="button" onClick={() => navigate(ap("subadmin"))} className={btnOutline}>
-          Close
-        </button>
-      </div>
+      <Crumbs
+        title="User module access"
+        detail={subadminName}
+        onBack={goBack}
+      />
 
       {error ? <div className={alertDanger}>{error}</div> : null}
       {success ? <div className={alertSuccess}>{success}</div> : null}
@@ -163,12 +151,12 @@ export default function SubadminUserModuleAccessPage() {
         }
       >
         {loading ? (
-          <div className="flex items-center justify-center gap-2 py-10 text-[11px] text-stone-500">
+          <div className="flex items-center justify-center gap-2 py-10 text-[12px] text-stone-500">
             <Loader2 className="h-4 w-4 animate-spin text-brand-600" aria-hidden />
             Loading…
           </div>
         ) : availableModules.length === 0 ? (
-          <p className="py-6 text-center text-[11px] text-stone-500">No modules available.</p>
+          <p className="py-6 text-center text-[12px] text-stone-500">No modules available.</p>
         ) : (
           <>
             <div className="mb-2 flex flex-wrap justify-end gap-2">

@@ -1,14 +1,14 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { adminNotificationApi } from "../../services/notificationApi.js";
-import { Users, Send, Settings2, Eye, Loader2, CheckCircle2, Clock, History, CalendarClock, X } from "lucide-react";
+import { Users, Send, Settings2, Eye, Loader2, CheckCircle2, Clock, RefreshCw, X } from "lucide-react";
 import {
-  PageToolbar,
   Alert,
   LoadingBlock,
   EmptyBlock,
   TableActionBtn,
   tableScrollShell,
   fieldClass,
+  inputClass,
   btnPrimary,
   btnOutline,
   FormSection,
@@ -17,6 +17,7 @@ import {
   PersonalisedPreview,
 } from "./notificationsShared";
 import { insertAtCursor } from "./personalisation.js";
+import { ListActions } from "../../ui/ListActions";
 
 const MODULE_LABELS = {
   cart: "Cart",
@@ -95,17 +96,22 @@ const CHANNEL_OPTIONS = [
   { id: "mobile_push", label: "Mobile push" },
 ];
 
+function formatWhen(value) {
+  if (!value) return "—";
+  return new Date(value).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+}
+
 function PhaseBadge({ phase, implemented }) {
   if (implemented) {
     return (
-      <span className="inline-flex items-center gap-0.5 rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-800">
+      <span className="inline-flex items-center gap-0.5 rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[12px] font-semibold text-emerald-800">
         <CheckCircle2 className="h-3 w-3" />
         Ready
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-0.5 rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[9px] font-semibold text-amber-800">
+    <span className="inline-flex items-center gap-0.5 rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[12px] font-semibold text-amber-800">
       <Clock className="h-3 w-3" />
       Phase {phase}
     </span>
@@ -120,7 +126,9 @@ function TriggerBadge({ triggerType, cronEnabled }) {
   };
   const cls = colors[triggerType] || colors.batch;
   return (
-    <span className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[9px] font-semibold capitalize ${cls}`}>
+    <span
+      className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[12px] font-semibold capitalize ${cls}`}
+    >
       {triggerType || "batch"}
       {triggerType === "cron" && cronEnabled === false ? " · cron off" : null}
     </span>
@@ -140,7 +148,7 @@ function batchSendTitle(row) {
 function AnalyticsRequirementsBlock({ requirements, note }) {
   if (!requirements && !note) return null;
   return (
-    <div className="mb-2 rounded-lg border border-indigo-200 bg-indigo-50 px-2 py-1.5 text-[10px] text-indigo-900 space-y-0.5">
+    <div className="mb-2 rounded-lg border border-indigo-200 bg-indigo-50 px-2 py-1.5 text-[12px] text-indigo-900 space-y-0.5">
       {note ? <p className="font-medium">{note}</p> : null}
       {requirements?.includeEvents?.length ? (
         <p>
@@ -406,7 +414,10 @@ export default function AdminNotificationSegmentsPage() {
     setAudienceLoading(true);
     setError("");
     try {
-      const data = await fetchSegmentAudience(audienceRow, { limit: resolveAudienceLimit(), recordHistory: false });
+      const data = await fetchSegmentAudience(audienceRow, {
+        limit: resolveAudienceLimit(),
+        recordHistory: false,
+      });
       setAudienceData(data?.data ?? data);
     } catch (e) {
       setError(e?.message || "Failed to reload audience");
@@ -455,7 +466,9 @@ export default function AdminNotificationSegmentsPage() {
       const data = await adminNotificationApi.sendNotificationSegment(sendRow.code, body);
       if (isSchedule) {
         const when = data?.schedule?.scheduledFor ?? data?.data?.schedule?.scheduledFor;
-        setSuccess(`Segment ${sendRow.code} scheduled${when ? ` for ${new Date(when).toLocaleString()}` : ""}.`);
+        setSuccess(
+          `Segment ${sendRow.code} scheduled${when ? ` for ${new Date(when).toLocaleString()}` : ""}.`,
+        );
       } else {
         const sent = data?.sent ?? data?.data?.sent ?? 0;
         const total = data?.total ?? data?.data?.total ?? 0;
@@ -507,266 +520,250 @@ export default function AdminNotificationSegmentsPage() {
     }));
   };
 
+  const busy = viewMode === "segments" ? loading : historyLoading;
+  const shownCount = { segments: list, history, schedules }[viewMode].length;
+  const refresh = { segments: loadList, history: loadHistory, schedules: loadSchedules }[viewMode];
+
   return (
-    <div className="min-w-0 p-2 sm:p-3">
-      <PageToolbar
-        icon={Users}
-        title="Notification segments"
-        subtitle="Attach WhatsApp templates to audience segments — preview count, then send."
-        accentClass="text-violet-600"
-      />
+    <div className="text-stone-900">
+      <div className="list-bar flex flex-wrap items-center gap-2">
+        <h1 className="shrink-0">Segments</h1>
+        <select
+          value={viewMode}
+          onChange={(e) => setViewMode(e.target.value)}
+          className={inputClass}
+          aria-label="Show"
+        >
+          <option value="segments">All segments</option>
+          <option value="history">Send history</option>
+          <option value="schedules">Scheduled sends</option>
+        </select>
+        {viewMode === "segments" ? (
+          <>
+            <select
+              value={moduleFilter}
+              onChange={(e) => setModuleFilter(e.target.value)}
+              className={inputClass}
+              aria-label="Module"
+            >
+              <option value="">All modules</option>
+              {Object.entries(MODULE_LABELS).map(([id, label]) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            <select
+              value={readyOnly ? "ready" : ""}
+              onChange={(e) => setReadyOnly(e.target.value === "ready")}
+              className={inputClass}
+              aria-label="Status"
+            >
+              <option value="">Any status</option>
+              <option value="ready">Ready only</option>
+            </select>
+          </>
+        ) : null}
+        <ListActions>
+          <button type="button" onClick={refresh} disabled={busy} className={btnOutline}>
+            <RefreshCw className={`h-3.5 w-3.5 ${busy ? "animate-spin" : ""}`} aria-hidden />
+            Refresh
+          </button>
+        </ListActions>
+      </div>
 
       {error ? <Alert>{error}</Alert> : null}
       {success ? <Alert variant="success">{success}</Alert> : null}
 
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        {[
-          { id: "segments", label: "Segments", icon: Users },
-          { id: "history", label: "Send history", icon: History },
-          { id: "schedules", label: "Scheduled", icon: CalendarClock },
-        ].map(({ id, label, icon: Icon }) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => setViewMode(id)}
-            className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium ${
-              viewMode === id
-                ? "border-violet-300 bg-violet-50 text-violet-800"
-                : "border-border bg-white text-stone-600 hover:bg-stone-50"
-            }`}
-          >
-            <Icon className="h-3.5 w-3.5" />
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {viewMode === "history" ? (
-        <div className="rounded-xl border border-border bg-white p-2 shadow-sm">
-          {historyLoading ? (
-            <LoadingBlock label="Loading history…" />
-          ) : history.length === 0 ? (
-            <EmptyBlock message="No segment sends recorded yet." />
-          ) : (
-            <div className={tableScrollShell}>
-              <table className="w-full min-w-[960px] text-left text-[10px]">
-                <thead>
-                  <tr className="border-b border-border text-stone-500">
-                    <th className="p-2">When</th>
-                    <th className="p-2">Segment</th>
-                    <th className="p-2">Trigger</th>
-                    <th className="p-2">Status</th>
-                    <th className="p-2">Sent</th>
-                    <th className="p-2">Audience</th>
-                    <th className="p-2">Cooldown skip</th>
-                    <th className="p-2">WA delivered</th>
-                    <th className="p-2">Orders (48h)</th>
-                    <th className="p-2" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {history.map((row) => (
-                    <tr key={row._id} className="border-b border-border/60">
-                      <td className="p-2">{row.createdAt ? new Date(row.createdAt).toLocaleString() : "—"}</td>
-                      <td className="p-2 font-semibold">{row.segmentCode}</td>
-                      <td className="p-2">{row.triggerType}</td>
-                      <td className="p-2">{row.status}</td>
-                      <td className="p-2">{row.sentCount ?? 0}</td>
-                      <td className="p-2">{row.audienceCount ?? 0}</td>
-                      <td className="p-2">{row.cooldownSkipped ?? 0}</td>
-                      <td className="p-2">
-                        {row.attribution
-                          ? `${row.attribution.whatsappDelivered ?? 0}${row.attribution.whatsappFailed ? ` / ${row.attribution.whatsappFailed} fail` : ""}`
-                          : "—"}
-                      </td>
-                      <td className="p-2 font-medium text-emerald-700">
-                        {row.attribution?.ordersWithinWindow ?? "—"}
-                      </td>
-                      <td className="p-2 text-right">
-                        <button
-                          type="button"
-                          onClick={() => openHistoryDetail(row._id)}
-                          className="text-violet-700 hover:underline"
-                        >
-                          Detail
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      ) : null}
-
-      {viewMode === "schedules" ? (
-        <div className="rounded-xl border border-border bg-white p-2 shadow-sm">
-          {historyLoading ? (
-            <LoadingBlock label="Loading schedules…" />
-          ) : schedules.length === 0 ? (
-            <EmptyBlock message="No pending scheduled sends." />
-          ) : (
-            <div className={tableScrollShell}>
-              <table className="w-full min-w-[640px] text-left text-[10px]">
-                <thead>
-                  <tr className="border-b border-border text-stone-500">
-                    <th className="p-2">Scheduled for</th>
-                    <th className="p-2">Segment</th>
-                    <th className="p-2">Limit</th>
-                    <th className="p-2">Status</th>
-                    <th className="p-2" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {schedules.map((row) => (
-                    <tr key={row._id} className="border-b border-border/60">
-                      <td className="p-2">{row.scheduledFor ? new Date(row.scheduledFor).toLocaleString() : "—"}</td>
-                      <td className="p-2 font-semibold">{row.segmentCode}</td>
-                      <td className="p-2">{row.payload?.limit ?? 500}</td>
-                      <td className="p-2">{row.status}</td>
-                      <td className="p-2 text-right">
-                        {row.status === "pending" ? (
-                          <button
-                            type="button"
-                            onClick={() => cancelSchedule(row._id)}
-                            className="inline-flex items-center gap-0.5 text-rose-600 hover:underline"
-                          >
-                            <X className="h-3 w-3" />
-                            Cancel
-                          </button>
-                        ) : null}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      ) : null}
-
-      {viewMode === "segments" ? (
-      <>
-      <div className="mb-3 flex flex-wrap items-end gap-2 rounded-xl border border-border bg-white p-2 shadow-sm">
-        <div>
-          <label className="mb-1 block text-[10px] font-semibold uppercase text-stone-500">Module</label>
-          <select value={moduleFilter} onChange={(e) => setModuleFilter(e.target.value)} className={fieldClass}>
-            <option value="">All modules</option>
-            {Object.entries(MODULE_LABELS).map(([id, label]) => (
-              <option key={id} value={id}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <label className="flex items-center gap-1.5 text-[11px] text-stone-600">
-          <input type="checkbox" checked={readyOnly} onChange={(e) => setReadyOnly(e.target.checked)} />
-          Batch-ready only
-        </label>
-        <button type="button" onClick={loadList} className={btnOutline}>
-          Refresh
-        </button>
-      </div>
-
-      {loading ? (
+      {busy ? (
         <LoadingBlock />
+      ) : viewMode === "history" ? (
+        history.length === 0 ? (
+          <EmptyBlock message="No segment sends recorded yet." />
+        ) : (
+          <div className={tableScrollShell}>
+            <table className="w-full min-w-[960px] text-left text-[12px]">
+              <thead>
+                <tr>
+                  <th>When</th>
+                  <th>Segment</th>
+                  <th>Trigger</th>
+                  <th>Status</th>
+                  <th>Sent</th>
+                  <th>Audience</th>
+                  <th title="Left out because they were messaged recently">Skipped</th>
+                  <th>WhatsApp delivered</th>
+                  <th>Orders in 48 hours</th>
+                  <th className="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {history.map((row) => (
+                  <tr key={row._id}>
+                    <td className="whitespace-nowrap">{formatWhen(row.createdAt)}</td>
+                    <td className="font-semibold">{row.segmentCode}</td>
+                    <td className="capitalize">{row.triggerType}</td>
+                    <td className="capitalize">{String(row.status || "").replace(/_/g, " ")}</td>
+                    <td>{row.sentCount ?? 0}</td>
+                    <td>{row.audienceCount ?? 0}</td>
+                    <td>{row.cooldownSkipped ?? 0}</td>
+                    <td>
+                      {row.attribution
+                        ? `${row.attribution.whatsappDelivered ?? 0}${row.attribution.whatsappFailed ? ` (${row.attribution.whatsappFailed} failed)` : ""}`
+                        : "—"}
+                    </td>
+                    <td className="font-medium text-success">{row.attribution?.ordersWithinWindow ?? "—"}</td>
+                    <td className="text-right">
+                      <TableActionBtn title="Details" onClick={() => openHistoryDetail(row._id)}>
+                        <Eye className="h-3.5 w-3.5" />
+                      </TableActionBtn>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )
+      ) : viewMode === "schedules" ? (
+        schedules.length === 0 ? (
+          <EmptyBlock message="Nothing scheduled." />
+        ) : (
+          <div className={tableScrollShell}>
+            <table className="w-full min-w-[640px] text-left text-[12px]">
+              <thead>
+                <tr>
+                  <th>Scheduled for</th>
+                  <th>Segment</th>
+                  <th>Most people</th>
+                  <th>Status</th>
+                  <th className="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {schedules.map((row) => (
+                  <tr key={row._id}>
+                    <td className="whitespace-nowrap">{formatWhen(row.scheduledFor)}</td>
+                    <td className="font-semibold">{row.segmentCode}</td>
+                    <td>{row.payload?.limit ?? 500}</td>
+                    <td className="capitalize">{String(row.status || "").replace(/_/g, " ")}</td>
+                    <td className="text-right">
+                      {row.status === "pending" ? (
+                        <TableActionBtn
+                          variant="delete"
+                          title="Cancel send"
+                          onClick={() => cancelSchedule(row._id)}
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </TableActionBtn>
+                      ) : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )
       ) : list.length === 0 ? (
         <EmptyBlock message="No segments found." />
       ) : (
-        <div className="space-y-4">
-          {grouped.map(([module, rows]) => (
-            <div key={module} className="rounded-xl border border-border bg-white shadow-sm overflow-hidden">
-              <div className="border-b border-border bg-canvas-muted/60 px-3 py-2">
-                <h3 className="text-[12px] font-semibold capitalize text-stone-800">
-                  {MODULE_LABELS[module] || module}
-                  <span className="ml-2 text-[10px] font-normal text-stone-500">({rows.length} segments)</span>
-                </h3>
-              </div>
-              <div className={tableScrollShell}>
-                <table className="w-full min-w-[1020px] border-collapse text-left text-[11px]">
-                  <thead className="bg-canvas-muted/40 text-[10px] font-semibold uppercase text-stone-500">
-                    <tr>
-                      <th className="px-2 py-2 w-12">Code</th>
-                      <th className="px-2 py-2">Segment</th>
-                      <th className="px-2 py-2">Trigger</th>
-                      <th className="px-2 py-2">Template</th>
-                      <th className="px-2 py-2">Status</th>
-                      <th className="px-2 py-2">Preview</th>
-                      <th className="px-2 py-2">Last send</th>
-                      <th className="px-2 py-2 text-center">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
-                    {rows.map((row) => (
-                      <tr key={row.code} className="hover:bg-canvas-muted/30">
-                        <td className="px-2 py-2 font-mono text-[10px] font-bold text-brand-700">{row.code}</td>
-                        <td className="px-2 py-2">
-                          <p className="font-medium text-stone-800">{row.name}</p>
-                          <p className="text-[9px] text-stone-500 line-clamp-1">{row.description}</p>
-                          {row.analyticsNote ? (
-                            <p className="mt-0.5 text-[9px] text-indigo-700 line-clamp-2" title={row.analyticsNote}>
-                              {row.analyticsNote}
-                            </p>
-                          ) : null}
-                        </td>
-                        <td className="px-2 py-2">
-                          <TriggerBadge triggerType={row.triggerType} cronEnabled={row.cronEnabled} />
-                        </td>
-                        <td className="px-2 py-2 text-[9px] text-stone-600">
-                          <span className="font-mono text-brand-800">
-                            {row.templateKey || row.defaultTemplateKey || "—"}
-                          </span>
-                          {row.channels?.length ? (
-                            <p className="text-stone-400">{row.channels.join(", ")}</p>
-                          ) : null}
-                        </td>
-                        <td className="px-2 py-2">
-                          <PhaseBadge phase={row.phase} implemented={row.implemented} />
-                          {!row.isActive ? (
-                            <span className="ml-1 text-[9px] text-red-600">disabled</span>
-                          ) : null}
-                        </td>
-                        <td className="px-2 py-2 text-[9px] text-stone-500">
-                          {row.lastPreviewCount != null ? `${row.lastPreviewCount} users` : "—"}
-                        </td>
-                        <td className="px-2 py-2 text-[9px] text-stone-500">
-                          {row.lastSentAt
-                            ? `${row.lastSentCount ?? 0} · ${new Date(row.lastSentAt).toLocaleDateString("en-IN")}`
-                            : "—"}
-                        </td>
-                        <td className="px-2 py-2 text-center">
-                          <div className="inline-flex gap-0.5">
-                            <TableActionBtn title="Attach template" onClick={() => openConfig(row)}>
-                              <Settings2 className="h-3.5 w-3.5" />
-                            </TableActionBtn>
-                            <TableActionBtn
-                              title={row.implemented ? "View all users in segment" : "Segment not queryable"}
-                              onClick={() => row.implemented && openAudience(row)}
-                              disabled={!row.implemented || !row.isActive}
-                            >
-                              <Users className="h-3.5 w-3.5" />
-                            </TableActionBtn>
-                            <TableActionBtn
-                              title={batchSendTitle(row)}
-                              onClick={() => canBatchSend(row) && openSend(row)}
-                              disabled={!canBatchSend(row)}
-                            >
-                              <Send className="h-3.5 w-3.5" />
-                            </TableActionBtn>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          ))}
+        <div className={tableScrollShell}>
+          <table className="w-full min-w-[1020px] text-left text-[12px]">
+            <thead>
+              <tr>
+                <th className="w-12">Code</th>
+                <th>Segment</th>
+                <th>Trigger</th>
+                <th>Template</th>
+                <th>Status</th>
+                <th>Preview</th>
+                <th>Last send</th>
+                <th className="text-right">Actions</th>
+              </tr>
+            </thead>
+            {grouped.map(([module, rows]) => (
+              <tbody key={module} className="divide-y divide-border border-b border-border">
+                <tr className="bg-canvas-muted">
+                  <td colSpan={8} className="font-semibold text-stone-900">
+                    {MODULE_LABELS[module] || module}
+                    <span className="ml-2 font-normal text-stone-500">{rows.length}</span>
+                  </td>
+                </tr>
+                {rows.map((row) => (
+                  <tr key={row.code} className="hover:bg-canvas-muted/30">
+                    <td className="px-2 py-2 font-mono text-[12px] font-bold text-brand-700">{row.code}</td>
+                    <td className="px-2 py-2">
+                      <p className="font-medium text-stone-800">{row.name}</p>
+                      <p className="text-[12px] text-stone-500 line-clamp-1">{row.description}</p>
+                      {row.analyticsNote ? (
+                        <p
+                          className="mt-0.5 text-[12px] text-indigo-700 line-clamp-2"
+                          title={row.analyticsNote}
+                        >
+                          {row.analyticsNote}
+                        </p>
+                      ) : null}
+                    </td>
+                    <td className="px-2 py-2">
+                      <TriggerBadge triggerType={row.triggerType} cronEnabled={row.cronEnabled} />
+                    </td>
+                    <td className="px-2 py-2 text-[12px] text-stone-600">
+                      <span className="font-mono text-brand-800">
+                        {row.templateKey || row.defaultTemplateKey || "—"}
+                      </span>
+                      {row.channels?.length ? (
+                        <p className="text-stone-400">{row.channels.join(", ")}</p>
+                      ) : null}
+                    </td>
+                    <td className="px-2 py-2">
+                      <PhaseBadge phase={row.phase} implemented={row.implemented} />
+                      {!row.isActive ? <span className="ml-1 text-[12px] text-red-600">disabled</span> : null}
+                    </td>
+                    <td className="px-2 py-2 text-[12px] text-stone-500">
+                      {row.lastPreviewCount != null ? `${row.lastPreviewCount} users` : "—"}
+                    </td>
+                    <td className="px-2 py-2 text-[12px] text-stone-500">
+                      {row.lastSentAt
+                        ? `${row.lastSentCount ?? 0} · ${new Date(row.lastSentAt).toLocaleDateString("en-IN")}`
+                        : "—"}
+                    </td>
+                    <td className="px-2 py-2 text-right">
+                      <div className="inline-flex gap-1">
+                        <TableActionBtn title="Edit template and channels" onClick={() => openConfig(row)}>
+                          <Settings2 className="h-3.5 w-3.5" />
+                        </TableActionBtn>
+                        <TableActionBtn
+                          title={row.implemented ? "View all users in segment" : "Segment not queryable"}
+                          onClick={() => row.implemented && openAudience(row)}
+                          disabled={!row.implemented || !row.isActive}
+                        >
+                          <Users className="h-3.5 w-3.5" />
+                        </TableActionBtn>
+                        <TableActionBtn
+                          title={batchSendTitle(row)}
+                          onClick={() => canBatchSend(row) && openSend(row)}
+                          disabled={!canBatchSend(row)}
+                        >
+                          <Send className="h-3.5 w-3.5" />
+                        </TableActionBtn>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            ))}
+          </table>
         </div>
       )}
-      </>
-      ) : null}
+
+      <div className="list-foot flex items-center">
+        <p className="text-[12px] text-stone-500">
+          {busy || !shownCount
+            ? ""
+            : viewMode === "segments"
+              ? `${shownCount} segments`
+              : `Showing the newest ${shownCount}`}
+        </p>
+      </div>
 
       {audienceOpen && audienceRow ? (
         <div className="fixed inset-0 z-90 flex items-center justify-center bg-black/40 p-4">
@@ -776,7 +773,7 @@ export default function AdminNotificationSegmentsPage() {
                 <h3 className="text-sm font-semibold">
                   Audience — {audienceRow.code} {audienceRow.name}
                 </h3>
-                <p className="text-[11px] text-stone-500">{audienceRow.description}</p>
+                <p className="text-[12px] text-stone-500">{audienceRow.description}</p>
               </div>
               <button
                 type="button"
@@ -809,14 +806,15 @@ export default function AdminNotificationSegmentsPage() {
                   className={fieldClass}
                   aria-label="Max users to load"
                 />
-                <p className="mt-1 text-[10px] text-stone-500">
-                  Very large values may take longer to load.
-                </p>
+                <p className="mt-1 text-[12px] text-stone-500">Very large values may take longer to load.</p>
               </Field>
-              <button type="button" onClick={reloadAudience} disabled={audienceLoading} className={btnOutline}>
-                {audienceLoading ? (
-                  <Loader2 className="mr-1 inline h-3.5 w-3.5 animate-spin" />
-                ) : null}
+              <button
+                type="button"
+                onClick={reloadAudience}
+                disabled={audienceLoading}
+                className={btnOutline}
+              >
+                {audienceLoading ? <Loader2 className="mr-1 inline h-3.5 w-3.5 animate-spin" /> : null}
                 Reload
               </button>
             </div>
@@ -828,48 +826,59 @@ export default function AdminNotificationSegmentsPage() {
                 <>
                   <AnalyticsRequirementsBlock
                     requirements={audienceRow.analyticsRequirements}
-                    note={audienceData?.meta?.previewNote || audienceData?.meta?.analyticsNote || audienceRow.analyticsNote}
+                    note={
+                      audienceData?.meta?.previewNote ||
+                      audienceData?.meta?.analyticsNote ||
+                      audienceRow.analyticsNote
+                    }
                   />
                   {(audienceData?.users?.length ?? audienceData?.sample?.length ?? 0) === 0 &&
                   (audienceData?.meta?.realtimeOnly || audienceData?.meta?.notImplemented) ? (
-                    <p className="text-[11px] text-amber-700">
-                      {audienceData.meta.message || "This segment is event-triggered only — no batch audience list."}
+                    <p className="text-[12px] text-amber-700">
+                      {audienceData.meta.message ||
+                        "This segment is event-triggered only — no batch audience list."}
                     </p>
                   ) : (audienceData?.users?.length ?? audienceData?.sample?.length ?? 0) === 0 ? (
                     <EmptyBlock message="No users match this segment with current config." />
                   ) : (
-                <>
-                  <p className="mb-2 text-[11px] font-semibold text-stone-700">
-                    {audienceData.count ?? 0} user(s)
-                    {((audienceData.users ?? audienceData.sample)?.length ?? 0) < (audienceData.count ?? 0)
-                      ? ` — showing first ${(audienceData.users ?? audienceData.sample).length} (increase limit to load more)`
-                      : ""}
-                  </p>
-                  <div className={tableScrollShell}>
-                    <table className="w-full min-w-[520px] text-left text-[10px]">
-                      <thead className="sticky top-0 bg-white text-stone-500">
-                        <tr className="border-b border-border">
-                          <th className="px-2 py-1.5 w-8">#</th>
-                          <th className="px-2 py-1.5">Name</th>
-                          <th className="px-2 py-1.5">Phone</th>
-                          <th className="px-2 py-1.5">Email</th>
-                          <th className="px-2 py-1.5">User ID</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {(audienceData.users ?? audienceData.sample ?? []).map((u, idx) => (
-                          <tr key={String(u.userId)} className="border-b border-border/60 hover:bg-canvas-muted/30">
-                            <td className="px-2 py-1.5 text-stone-400">{idx + 1}</td>
-                            <td className="px-2 py-1.5 font-medium text-stone-800">{u.name || "—"}</td>
-                            <td className="px-2 py-1.5">{u.phone || "—"}</td>
-                            <td className="px-2 py-1.5">{u.email || "—"}</td>
-                            <td className="px-2 py-1.5 font-mono text-[9px] text-stone-500">{String(u.userId)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </>
+                    <>
+                      <p className="mb-2 text-[12px] font-semibold text-stone-700">
+                        {audienceData.count ?? 0} user(s)
+                        {((audienceData.users ?? audienceData.sample)?.length ?? 0) <
+                        (audienceData.count ?? 0)
+                          ? ` — showing first ${(audienceData.users ?? audienceData.sample).length} (increase limit to load more)`
+                          : ""}
+                      </p>
+                      <div className={tableScrollShell}>
+                        <table className="w-full min-w-[520px] text-left text-[12px]">
+                          <thead className="sticky top-0 bg-white text-stone-500">
+                            <tr className="border-b border-border">
+                              <th className="px-2 py-1.5 w-8">#</th>
+                              <th className="px-2 py-1.5">Name</th>
+                              <th className="px-2 py-1.5">Phone</th>
+                              <th className="px-2 py-1.5">Email</th>
+                              <th className="px-2 py-1.5">User ID</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {(audienceData.users ?? audienceData.sample ?? []).map((u, idx) => (
+                              <tr
+                                key={String(u.userId)}
+                                className="border-b border-border/60 hover:bg-canvas-muted/30"
+                              >
+                                <td className="px-2 py-1.5 text-stone-400">{idx + 1}</td>
+                                <td className="px-2 py-1.5 font-medium text-stone-800">{u.name || "—"}</td>
+                                <td className="px-2 py-1.5">{u.phone || "—"}</td>
+                                <td className="px-2 py-1.5">{u.email || "—"}</td>
+                                <td className="px-2 py-1.5 font-mono text-[12px] text-stone-500">
+                                  {String(u.userId)}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </>
                   )}
                 </>
               )}
@@ -891,7 +900,7 @@ export default function AdminNotificationSegmentsPage() {
                   Send to segment
                 </button>
               ) : audienceRow.triggerType === "realtime" ? (
-                <p className="text-[10px] text-stone-500 mr-auto self-center">
+                <p className="text-[12px] text-stone-500 mr-auto self-center">
                   Event-triggered only — no manual batch send.
                 </p>
               ) : null}
@@ -903,10 +912,8 @@ export default function AdminNotificationSegmentsPage() {
       {configOpen && configRow ? (
         <div className="fixed inset-0 z-90 flex items-center justify-center bg-black/40 p-4">
           <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-xl border border-border bg-white p-4 shadow-xl">
-            <h3 className="text-sm font-semibold">
-              Configure segment {configRow.code}
-            </h3>
-            <p className="text-[11px] text-stone-500">{configRow.name}</p>
+            <h3 className="text-sm font-semibold">Configure segment {configRow.code}</h3>
+            <p className="text-[12px] text-stone-500">{configRow.name}</p>
             <form onSubmit={saveConfig} className="mt-3 space-y-3">
               <Field label="WhatsApp template (approved)">
                 <select
@@ -934,7 +941,7 @@ export default function AdminNotificationSegmentsPage() {
               <Field label="Channels">
                 <div className="flex flex-wrap gap-2">
                   {CHANNEL_OPTIONS.map((ch) => (
-                    <label key={ch.id} className="flex items-center gap-1 text-[10px]">
+                    <label key={ch.id} className="flex items-center gap-1 text-[12px]">
                       <input
                         type="checkbox"
                         checked={configForm.channels.includes(ch.id)}
@@ -990,8 +997,7 @@ export default function AdminNotificationSegmentsPage() {
                             ...f,
                             config: {
                               ...f.config,
-                              cooldownHours:
-                                e.target.value === "" ? "" : Number(e.target.value),
+                              cooldownHours: e.target.value === "" ? "" : Number(e.target.value),
                             },
                           }))
                         }
@@ -1001,13 +1007,11 @@ export default function AdminNotificationSegmentsPage() {
                     </Field>
                   </div>
                   {configRow.triggerType === "cron" ? (
-                    <label className="mt-2 flex items-center gap-2 text-[11px]">
+                    <label className="mt-2 flex items-center gap-2 text-[12px]">
                       <input
                         type="checkbox"
                         checked={configForm.cronEnabled}
-                        onChange={(e) =>
-                          setConfigForm((f) => ({ ...f, cronEnabled: e.target.checked }))
-                        }
+                        onChange={(e) => setConfigForm((f) => ({ ...f, cronEnabled: e.target.checked }))}
                       />
                       Enable automatic cron sends (requires SEGMENT_CRON_ENABLED)
                     </label>
@@ -1025,8 +1029,7 @@ export default function AdminNotificationSegmentsPage() {
                           ...f,
                           config: {
                             ...f.config,
-                            cooldownHours:
-                              e.target.value === "" ? "" : Number(e.target.value),
+                            cooldownHours: e.target.value === "" ? "" : Number(e.target.value),
                           },
                         }))
                       }
@@ -1037,11 +1040,11 @@ export default function AdminNotificationSegmentsPage() {
                 </FormSection>
               )}
               {configRow.analyticsNote ? (
-                <p className="rounded-lg border border-indigo-200 bg-indigo-50 px-2 py-1.5 text-[10px] text-indigo-900">
+                <p className="rounded-lg border border-indigo-200 bg-indigo-50 px-2 py-1.5 text-[12px] text-indigo-900">
                   {configRow.analyticsNote}
                 </p>
               ) : null}
-              <label className="flex items-center gap-2 text-[11px]">
+              <label className="flex items-center gap-2 text-[12px]">
                 <input
                   type="checkbox"
                   checked={configForm.isActive}
@@ -1068,23 +1071,29 @@ export default function AdminNotificationSegmentsPage() {
             <h3 className="text-sm font-semibold">
               Send — {sendRow.code} {sendRow.name}
             </h3>
-            <p className="text-[10px] text-stone-500">
+            <p className="text-[12px] text-stone-500">
               Template: {sendRow.templateKey || sendRow.defaultTemplateKey}
             </p>
             {sendRow.triggerType === "realtime" ? (
-              <p className="mt-1 rounded-lg border border-amber-200 bg-amber-50 px-2 py-1.5 text-[10px] text-amber-800">
+              <p className="mt-1 rounded-lg border border-amber-200 bg-amber-50 px-2 py-1.5 text-[12px] text-amber-800">
                 This segment is event-triggered only and cannot be sent manually.
               </p>
             ) : null}
             <div className="mt-3 space-y-3">
-              {(sendRow.code === "G5" || sendRow.code === "CUSTOM") ? (
+              {sendRow.code === "G5" || sendRow.code === "CUSTOM" ? (
                 <>
                   <PlaceholderChips
                     onInsert={(token) => {
                       if (segmentLastFieldRef.current === "title") {
-                        setSendForm((f) => ({ ...f, title: insertAtCursor(segmentTitleRef.current, f.title, token) }));
+                        setSendForm((f) => ({
+                          ...f,
+                          title: insertAtCursor(segmentTitleRef.current, f.title, token),
+                        }));
                       } else {
-                        setSendForm((f) => ({ ...f, body: insertAtCursor(segmentBodyRef.current, f.body, token) }));
+                        setSendForm((f) => ({
+                          ...f,
+                          body: insertAtCursor(segmentBodyRef.current, f.body, token),
+                        }));
                       }
                     }}
                   />
@@ -1115,7 +1124,7 @@ export default function AdminNotificationSegmentsPage() {
                   <PersonalisedPreview title={sendForm.title} body={sendForm.body} warnUnknown={false} />
                 </>
               ) : null}
-              {(sendRow.code === "G1" || sendRow.code === "G2" || sendRow.code === "G4") ? (
+              {sendRow.code === "G1" || sendRow.code === "G2" || sendRow.code === "G4" ? (
                 <>
                   <Field label="Coupon code" hint="Passed as {{couponCode}} in template variables.">
                     <input
@@ -1131,7 +1140,9 @@ export default function AdminNotificationSegmentsPage() {
                       min={0}
                       max={100}
                       value={sendForm.discountPercent}
-                      onChange={(e) => setSendForm((f) => ({ ...f, discountPercent: Number(e.target.value) }))}
+                      onChange={(e) =>
+                        setSendForm((f) => ({ ...f, discountPercent: Number(e.target.value) }))
+                      }
                       className={fieldClass}
                     />
                   </Field>
@@ -1162,7 +1173,7 @@ export default function AdminNotificationSegmentsPage() {
                 />
               </Field>
 
-              <label className="flex items-center gap-2 text-[11px]">
+              <label className="flex items-center gap-2 text-[12px]">
                 <input
                   type="checkbox"
                   checked={sendForm.scheduleMode}
@@ -1191,7 +1202,7 @@ export default function AdminNotificationSegmentsPage() {
               </button>
 
               {preview ? (
-                <div className="rounded-lg border border-border bg-canvas-muted/40 p-2 text-[10px]">
+                <div className="rounded-lg border border-border bg-canvas-muted/40 p-2 text-[12px]">
                   <AnalyticsRequirementsBlock
                     requirements={sendRow.analyticsRequirements}
                     note={preview.meta?.previewNote || preview.meta?.analyticsNote}
@@ -1202,12 +1213,10 @@ export default function AdminNotificationSegmentsPage() {
                       ? ` (showing ${preview.users?.length ?? preview.sample?.length ?? 0} of ${preview.count})`
                       : ""}
                   </p>
-                  {preview.meta?.message ? (
-                    <p className="text-amber-700">{preview.meta.message}</p>
-                  ) : null}
+                  {preview.meta?.message ? <p className="text-amber-700">{preview.meta.message}</p> : null}
                   {(preview.users?.length ? preview.users : preview.sample)?.length ? (
                     <div className={`mt-2 ${preview.users?.length > 8 ? "max-h-48 overflow-y-auto" : ""}`}>
-                      <table className="w-full text-left text-[9px]">
+                      <table className="w-full text-left text-[12px]">
                         <thead>
                           <tr className="border-b border-border text-stone-500">
                             <th className="py-1 pr-2">Name</th>
@@ -1245,11 +1254,7 @@ export default function AdminNotificationSegmentsPage() {
                     (sendForm.scheduleMode && !sendForm.scheduledFor)
                   }
                 >
-                  {submitting
-                    ? "Working…"
-                    : sendForm.scheduleMode
-                      ? "Schedule send"
-                      : "Send notifications"}
+                  {submitting ? "Working…" : sendForm.scheduleMode ? "Schedule send" : "Send notifications"}
                 </button>
               </div>
             </div>
@@ -1264,7 +1269,7 @@ export default function AdminNotificationSegmentsPage() {
               <div>
                 <h3 className="text-sm font-semibold">Send history detail</h3>
                 {historyDetail?.history ? (
-                  <p className="text-[11px] text-stone-500">
+                  <p className="text-[12px] text-stone-500">
                     {historyDetail.history.segmentCode} · {historyDetail.history.triggerType} ·{" "}
                     {historyDetail.history.status}
                   </p>
@@ -1284,7 +1289,7 @@ export default function AdminNotificationSegmentsPage() {
                 <LoadingBlock label="Loading detail…" />
               ) : historyDetail?.history ? (
                 <>
-                  <div className="mb-3 grid gap-2 sm:grid-cols-3 text-[10px]">
+                  <div className="mb-3 grid gap-2 sm:grid-cols-3 text-[12px]">
                     <div className="rounded-lg border border-border p-2">
                       <div className="text-stone-500">Sent / audience</div>
                       <div className="font-semibold">
@@ -1305,7 +1310,7 @@ export default function AdminNotificationSegmentsPage() {
                     </div>
                   </div>
                   {historyDetail.history.attribution ? (
-                    <p className="mb-3 text-[10px] text-stone-600">
+                    <p className="mb-3 text-[12px] text-stone-600">
                       WhatsApp: {historyDetail.history.attribution.whatsappDelivered ?? 0} delivered/sent ·{" "}
                       {historyDetail.history.attribution.whatsappFailed ?? 0} failed ·{" "}
                       {historyDetail.history.attribution.whatsappQueued ?? 0} queued ·{" "}
@@ -1314,7 +1319,7 @@ export default function AdminNotificationSegmentsPage() {
                   ) : null}
                   {(historyDetail.whatsappMessages || []).length ? (
                     <div className={tableScrollShell}>
-                      <table className="w-full min-w-[640px] text-left text-[10px]">
+                      <table className="w-full min-w-[640px] text-left text-[12px]">
                         <thead className="text-stone-500">
                           <tr className="border-b border-border">
                             <th className="p-2">Phone</th>
@@ -1328,7 +1333,7 @@ export default function AdminNotificationSegmentsPage() {
                           {historyDetail.whatsappMessages.map((msg) => (
                             <tr key={msg._id} className="border-b border-border/60">
                               <td className="p-2">{msg.phone || "—"}</td>
-                              <td className="p-2 font-mono text-[9px]">{msg.templateKey || "—"}</td>
+                              <td className="p-2 font-mono text-[12px]">{msg.templateKey || "—"}</td>
                               <td className="p-2">{msg.status}</td>
                               <td className="p-2">
                                 {msg.sentAt || msg.deliveredAt || msg.createdAt

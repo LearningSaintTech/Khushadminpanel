@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Pencil, Trash2, Eye, EyeOff, FileText, Star, MessageSquare } from "lucide-react";
+import { Pencil, Trash2, Eye, EyeOff, FileText, Star, MessageSquare, Plus } from "lucide-react";
 import toast from "react-hot-toast";
 import {
   deleteBlogPost,
@@ -13,9 +13,11 @@ import {
 import { getAllBlogCategories } from "../../apis/BlogCategoryApi";
 import { useAdminPanelBasePath } from "../../../context/AdminPanelBasePathContext";
 import { formatPublishDateTime, getBlogStatus } from "./blogStatus";
+import { ListActions } from "../../ui/ListActions";
+import { btnOutline, btnPrimary } from "../Section/sectionShared";
 
 const inputClass =
-  "shrink-0 rounded-lg border border-border bg-white px-2.5 py-1.5 text-[11px] outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100";
+  "shrink-0 rounded-lg border border-border bg-white px-2.5 py-1.5 text-[12px] outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100";
 
 export default function Blog() {
   const navigate = useNavigate();
@@ -102,9 +104,9 @@ export default function Blog() {
       const nextEnabled = !blogEnabled;
       await updateBlogSettings({ isEnabled: nextEnabled });
       setBlogEnabled(nextEnabled);
-      toast.success(nextEnabled ? "Blog feature enabled" : "Blog feature disabled");
+      toast.success(nextEnabled ? "Blog is now shown to customers" : "Blog is now hidden from customers");
     } catch (error) {
-      toast.error(error?.response?.data?.message || "Failed to update blog feature flag");
+      toast.error(error?.response?.data?.message || "Could not change the blog setting");
     } finally {
       setSettingsLoading(false);
     }
@@ -146,43 +148,16 @@ export default function Blog() {
 
   return (
     <div className="text-stone-900">
-      <div className="mb-2 rounded-xl border border-border bg-white p-3 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-xs font-semibold text-stone-900">Blog feature flag</h2>
-            <p className="mt-0.5 text-[10px] text-stone-500">
-              When disabled, public website blog APIs return empty results.
-            </p>
-          </div>
-          <label className="inline-flex items-center gap-2 text-[11px] font-medium text-stone-700">
-            <input
-              type="checkbox"
-              checked={blogEnabled}
-              disabled={settingsLoading}
-              onChange={handleToggleFeature}
-            />
-            {blogEnabled ? "Enabled on website" : "Disabled on website"}
-          </label>
-        </div>
-      </div>
-
-      <div className="mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-white p-1.5 shadow-sm">
-        <h1 className="mr-auto min-w-0 shrink-0 text-base font-bold tracking-tight sm:text-lg">
-          All Blogs
+      <div className="list-bar flex flex-wrap items-center gap-2">
+        <h1 className="shrink-0">
+          Blog
         </h1>
-        <button
-          type="button"
-          onClick={() => navigate(ap("blog/comments"))}
-          className={inputClass}
-        >
-          Moderate comments
-        </button>
         <input
           type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search title, author..."
-          className={`${inputClass} min-w-[160px] flex-1 sm:max-w-[220px]`}
+          className={`${inputClass} w-[180px]`}
         />
         <select
           value={categoryFilter}
@@ -205,26 +180,33 @@ export default function Blog() {
           <option value="true">Published</option>
           <option value="false">Draft</option>
         </select>
-        <select
-          className={`${inputClass} min-w-[108px]`}
-          value={limit}
-          onChange={(e) => setLimit(parseInt(e.target.value, 10) || 20)}
-        >
-          <option value={10}>10 / page</option>
-          <option value={20}>20 / page</option>
-          <option value={50}>50 / page</option>
-        </select>
-        <button
-          type="button"
-          onClick={() => navigate(ap("blog/create"))}
-          className="inline-flex shrink-0 items-center justify-center rounded-full bg-brand-600 px-3 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-brand-700"
-        >
-          Create post
-        </button>
+        <ListActions>
+          <label
+            className="inline-flex cursor-pointer items-center gap-2 text-[12px] font-semibold text-stone-700"
+            title="When off, customers see no blog posts at all"
+          >
+            <input
+              type="checkbox"
+              checked={blogEnabled}
+              disabled={settingsLoading}
+              onChange={handleToggleFeature}
+              className="h-4 w-4 accent-brand-600"
+            />
+            Blog shown to customers
+          </label>
+          <button type="button" onClick={() => navigate(ap("blog/comments"))} className={btnOutline}>
+            <MessageSquare className="h-3.5 w-3.5" aria-hidden />
+            Comments
+          </button>
+          <button type="button" onClick={() => navigate(ap("blog/create"))} className={btnPrimary}>
+            <Plus className="h-3.5 w-3.5" aria-hidden />
+            Create
+          </button>
+        </ListActions>
       </div>
 
-      <div className="max-h-[calc(100vh-14rem)] overflow-auto overscroll-contain rounded-xl border border-border bg-white shadow-sm [-webkit-overflow-scrolling:touch]">
-        <table className="min-w-full text-left text-[11px]">
+      <div className="list-table overflow-auto [-webkit-overflow-scrolling:touch]">
+        <table className="min-w-full text-left text-[12px]">
           <thead className="sticky top-0 z-10 border-b border-border bg-canvas-muted/80 backdrop-blur">
             <tr>
               <th className="px-3 py-2 font-semibold text-stone-600">#</th>
@@ -272,17 +254,17 @@ export default function Blog() {
                     <button
                       type="button"
                       onClick={() => navigate(ap(`blog/detail/${post.id}`))}
-                      className="text-left"
+                      className="block w-[200px] text-left"
                     >
                       <p className="font-semibold text-stone-900 hover:text-brand-700">
                         {post.title}
                       </p>
                       {post.isFeatured ? (
-                        <span className="mt-1 inline-flex rounded-full bg-amber-50 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-amber-700">
+                        <span className="mt-1 inline-flex rounded-full bg-amber-50 px-1.5 py-0.5 text-[12px] font-semibold uppercase tracking-wide text-amber-700">
                           Featured
                         </span>
                       ) : null}
-                      <p className="mt-0.5 truncate text-[10px] text-stone-500">/{post.slug}</p>
+                      <p className="mt-0.5 truncate text-[12px] text-stone-500">/{post.slug}</p>
                     </button>
                   </td>
                   <td className="px-3 py-2">{post.category}</td>
@@ -308,7 +290,7 @@ export default function Blog() {
                   </td>
                   <td className="px-3 py-2">
                     <span
-                      className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${getBlogStatus(post).className}`}
+                      className={`inline-flex rounded-full px-2 py-0.5 text-[12px] font-semibold ${getBlogStatus(post).className}`}
                       title={
                         getBlogStatus(post).label === "Scheduled"
                           ? "Published, but hidden in the app until the publish date"
@@ -383,29 +365,38 @@ export default function Blog() {
         </table>
       </div>
 
-      {totalPages > 1 ? (
-        <div className="mt-2 flex items-center justify-end gap-2">
+      <div className="list-foot flex flex-wrap items-center justify-end gap-2">
+        <select
+          title="Rows per page"
+          aria-label="Rows per page"
+          className={`${inputClass} min-w-[108px]`}
+          value={limit}
+          onChange={(e) => setLimit(parseInt(e.target.value, 10) || 20)}
+        >
+          <option value={10}>10 / page</option>
+          <option value={20}>20 / page</option>
+          <option value={50}>50 / page</option>
+        </select>
           <button
             type="button"
             disabled={currentPage <= 1}
             onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
-            className="rounded-lg border border-border px-2.5 py-1 text-[11px] disabled:opacity-50"
+            className="rounded-lg border border-border px-2.5 py-1 text-[12px] disabled:opacity-50"
           >
             Previous
           </button>
-          <span className="text-[11px] text-stone-500">
+          <span className="text-[12px] text-stone-500">
             Page {currentPage} of {totalPages}
           </span>
           <button
             type="button"
             disabled={currentPage >= totalPages}
             onClick={() => setCurrentPage((page) => page + 1)}
-            className="rounded-lg border border-border px-2.5 py-1 text-[11px] disabled:opacity-50"
+            className="rounded-lg border border-border px-2.5 py-1 text-[12px] disabled:opacity-50"
           >
             Next
           </button>
         </div>
-      ) : null}
     </div>
   );
 }

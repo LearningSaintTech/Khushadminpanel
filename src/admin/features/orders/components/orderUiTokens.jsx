@@ -2,21 +2,21 @@ import React from "react";
 import { Package, RefreshCw, Truck } from "lucide-react";
 
 export const btnDocSm =
-  "inline-flex items-center justify-center gap-0.5 rounded border px-1.5 py-0.5 text-[9px] font-medium leading-tight whitespace-nowrap transition-colors disabled:opacity-50";
+  "inline-flex items-center justify-center gap-0.5 rounded border px-1.5 py-0.5 text-[12px] font-medium leading-tight whitespace-nowrap transition-colors disabled:opacity-50";
 export const btnDocSmLabel =
-  "inline-flex items-center justify-center gap-0.5 rounded border border-brand-200 bg-brand-50 px-1.5 py-0.5 text-[9px] font-medium text-brand-700 transition hover:bg-brand-100 disabled:opacity-50";
+  "inline-flex items-center justify-center gap-0.5 rounded border border-brand-200 bg-brand-50 px-1.5 py-0.5 text-[12px] font-medium text-brand-700 transition hover:bg-brand-100 disabled:opacity-50";
 export const btnDocSmManifest =
-  "inline-flex items-center justify-center gap-0.5 rounded border border-border bg-canvas-muted px-1.5 py-0.5 text-[9px] font-medium text-stone-700 transition hover:bg-white disabled:opacity-50";
+  "inline-flex items-center justify-center gap-0.5 rounded border border-border bg-canvas-muted px-1.5 py-0.5 text-[12px] font-medium text-stone-700 transition hover:bg-white disabled:opacity-50";
 export const btnDocSmInvoice =
-  "inline-flex items-center justify-center gap-0.5 rounded border border-brand-200 bg-brand-50 px-1.5 py-0.5 text-[9px] font-medium text-brand-700 transition hover:bg-brand-100 disabled:opacity-50";
+  "inline-flex items-center justify-center gap-0.5 rounded border border-brand-200 bg-brand-50 px-1.5 py-0.5 text-[12px] font-medium text-brand-700 transition hover:bg-brand-100 disabled:opacity-50";
 export const btnDocSmReprint =
-  "inline-flex items-center justify-center gap-0.5 rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[9px] font-medium text-amber-800 transition hover:bg-amber-100 disabled:opacity-50";
+  "inline-flex items-center justify-center gap-0.5 rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[12px] font-medium text-amber-800 transition hover:bg-amber-100 disabled:opacity-50";
 
 export const orderLabelClass =
-  "text-[10px] font-semibold uppercase tracking-wide text-stone-500";
+  "text-[12px] font-semibold uppercase tracking-wide text-stone-500";
 export const orderSectionTitle = "text-xs font-semibold text-stone-800";
 export const orderFormInput =
-  "rounded-lg border border-border bg-white px-2.5 py-1.5 text-[11px] text-stone-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:opacity-60";
+  "rounded-lg border border-border bg-white px-2.5 py-1.5 text-[12px] text-stone-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:opacity-60";
 export const orderFormSelect = `${orderFormInput} min-w-[10rem]`;
 export const orderDetailCard =
   "overflow-hidden rounded-xl border border-border bg-white shadow-sm";

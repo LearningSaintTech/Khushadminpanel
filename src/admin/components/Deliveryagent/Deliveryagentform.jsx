@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
-import { ArrowLeft, Loader2, Save, X } from "lucide-react";
+import { Loader2, Save } from "lucide-react";
 import { useAdminPanelBasePath } from "../../../context/AdminPanelBasePathContext";
 import {
   createDeliveryAgent,
@@ -17,9 +17,9 @@ import {
   FormSection,
   formPageWrap,
   formStickyFooter,
-  formToolbar,
   unwrapData,
 } from "./deliveryAgentShared";
+import { Crumbs } from "../../ui/Crumbs";
 
 function getBackendErrorMessage(err, fallback = "Something went wrong") {
   if (err == null) return fallback;
@@ -56,8 +56,11 @@ const DeliveryAgentForm = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const basePath = useAdminPanelBasePath();
-  const ap = (suffix) =>
-    `${basePath}/${String(suffix || "").replace(/^\/+/, "")}`.replace(/\/+/g, "/");
+  // Stable, so the load effect below runs once and does not overwrite what is being typed.
+  const ap = useCallback(
+    (suffix) => `${basePath}/${String(suffix || "").replace(/^\/+/, "")}`.replace(/\/+/g, "/"),
+    [basePath],
+  );
   const isEdit = !!id;
 
   const goBack = () => {
@@ -220,16 +223,11 @@ const DeliveryAgentForm = () => {
   if (fetching) {
     return (
       <div className={formPageWrap}>
-        <div className={formToolbar}>
-          <button type="button" onClick={goBack} className={btnOutline}>
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-            Back
-          </button>
-          <h1 className="mr-auto min-w-0 text-base font-bold tracking-tight sm:text-lg">
-            Edit delivery agent
-          </h1>
-        </div>
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-white py-12 text-[11px] text-stone-500 shadow-sm">
+        <Crumbs
+          title="Edit delivery agent"
+          onBack={goBack}
+        />
+        <div className="list-empty flex items-center justify-center gap-2 py-12 text-[12px] text-stone-500">
           <Loader2 className="h-4 w-4 animate-spin text-brand-600" aria-hidden />
           Loading…
         </div>
@@ -239,19 +237,10 @@ const DeliveryAgentForm = () => {
 
   return (
     <div className={formPageWrap}>
-      <div className={formToolbar}>
-        <button type="button" onClick={goBack} className={btnOutline} title="Back">
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-          Back
-        </button>
-        <h1 className="mr-auto min-w-0 text-base font-bold tracking-tight sm:text-lg">
-          {isEdit ? "Edit delivery agent" : "Create delivery agent"}
-        </h1>
-        <button type="button" onClick={() => navigate(ap("driver"))} className={btnOutline}>
-          <X className="h-3.5 w-3.5" aria-hidden />
-          Close
-        </button>
-      </div>
+      <Crumbs
+        title={isEdit ? "Edit delivery agent" : "Create delivery agent"}
+        onBack={goBack}
+      />
 
       <form onSubmit={handleSubmit} className="space-y-3">
         {error ? <div className={alertDanger}>{error}</div> : null}
@@ -409,7 +398,7 @@ const DeliveryAgentForm = () => {
                 type="file"
                 accept="image/*"
                 onChange={(e) => setLicenseImageFile(e.target.files?.[0] || null)}
-                className={`${fieldClass} file:mr-2 file:rounded file:border-0 file:bg-brand-50 file:px-2 file:py-1 file:text-[10px] file:font-semibold file:text-brand-700`}
+                className={`${fieldClass} file:mr-2 file:rounded file:border-0 file:bg-brand-50 file:px-2 file:py-1 file:text-[12px] file:font-semibold file:text-brand-700`}
               />
               {(licensePreviewUrl || (isEdit && existingLicenseImageUrl && !licenseImageFile)) && (
                 <div className="relative mt-2 inline-block">
@@ -422,7 +411,7 @@ const DeliveryAgentForm = () => {
                     <button
                       type="button"
                       onClick={() => setLicenseImageFile(null)}
-                      className="absolute right-1 top-1 rounded bg-danger px-1.5 py-0.5 text-[10px] text-white"
+                      className="absolute right-1 top-1 rounded bg-danger px-1.5 py-0.5 text-[12px] text-white"
                     >
                       Remove
                     </button>
@@ -435,7 +424,7 @@ const DeliveryAgentForm = () => {
                 type="file"
                 accept="image/*"
                 onChange={(e) => setProfileImageFile(e.target.files?.[0] || null)}
-                className={`${fieldClass} file:mr-2 file:rounded file:border-0 file:bg-brand-50 file:px-2 file:py-1 file:text-[10px] file:font-semibold file:text-brand-700`}
+                className={`${fieldClass} file:mr-2 file:rounded file:border-0 file:bg-brand-50 file:px-2 file:py-1 file:text-[12px] file:font-semibold file:text-brand-700`}
               />
               {(profilePreviewUrl || (isEdit && existingProfileImageUrl && !profileImageFile)) && (
                 <div className="relative mt-2 inline-block">
@@ -448,7 +437,7 @@ const DeliveryAgentForm = () => {
                     <button
                       type="button"
                       onClick={() => setProfileImageFile(null)}
-                      className="absolute right-1 top-1 rounded bg-danger px-1.5 py-0.5 text-[10px] text-white"
+                      className="absolute right-1 top-1 rounded bg-danger px-1.5 py-0.5 text-[12px] text-white"
                     >
                       Remove
                     </button>
@@ -460,7 +449,7 @@ const DeliveryAgentForm = () => {
         </FormSection>
 
         <FormSection title="Status">
-          <label className="flex cursor-pointer items-center gap-2 text-[11px] text-stone-700">
+          <label className="flex cursor-pointer items-center gap-2 text-[12px] text-stone-700">
             <input
               type="checkbox"
               name="isActive"

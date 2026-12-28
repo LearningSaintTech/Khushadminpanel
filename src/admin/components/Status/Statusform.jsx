@@ -1,4 +1,5 @@
 // src/components/StatusForm.jsx
+import toast from "react-hot-toast";
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { createStatus, updateStatus, getSingleStatus } from '../../apis/Statusapi';
@@ -49,10 +50,10 @@ const StatusForm = () => {
     try {
       if (isEdit) {
         await updateStatus(id, formData);
-        alert('Status updated successfully!');
+        toast.success('Status updated successfully!');
       } else {
         await createStatus(formData);
-        alert('Status created successfully!');
+        toast.success('Status created successfully!');
       }
       navigate('/admin/status');
     } catch (err) {
@@ -145,7 +146,7 @@ const StatusForm = () => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="px-6 py-3 bg-black text-white font-medium rounded-lg hover:bg-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-700 focus:ring-offset-2 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="px-6 py-3 bg-brand-600 text-white font-medium rounded-lg hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {loading ? 'Saving...' : isEdit ? 'Update Status' : 'Create Status'}
                 </button>

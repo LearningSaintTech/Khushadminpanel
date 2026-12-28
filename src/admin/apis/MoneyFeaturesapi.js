@@ -43,6 +43,15 @@ export const getRewardTransactions = (
   return apiConnector("GET", url);
 };
 
-/** POST /admin/wallet/adjust — credit or debit cash or reward wallet */
+/** Asks for a wallet change. The wallet moves only after a second person approves it. */
 export const adjustWallet = (body) =>
   apiConnector("POST", `${BASE}/adjust`, body);
+
+export const getWalletChanges = (page = 1, limit = 20, { status = "", userId = "" } = {}) => {
+  let url = `${BASE}/changes?page=${page}&limit=${limit}`;
+  if (status) url += `&status=${encodeURIComponent(status)}`;
+  if (userId) url += `&userId=${encodeURIComponent(userId)}`;
+  return apiConnector("GET", url);
+};
+export const approveWalletChange = (id) => apiConnector("POST", `${BASE}/changes/${id}/approve`, {});
+export const rejectWalletChange = (id, reason) => apiConnector("POST", `${BASE}/changes/${id}/reject`, { reason });

@@ -25,9 +25,9 @@ const mins = (m) => {
 function Tile({ label, value, hint, tone = "text-stone-900" }) {
   return (
     <div className="rounded-xl border border-border bg-white p-3 shadow-sm">
-      <p className="text-[10px] font-semibold uppercase tracking-wide text-stone-500">{label}</p>
+      <p className="text-[12px] font-semibold uppercase tracking-wide text-stone-500">{label}</p>
       <p className={`mt-1 text-xl font-bold tabular-nums ${tone}`}>{value}</p>
-      {hint ? <p className="mt-0.5 text-[10px] text-stone-400">{hint}</p> : null}
+      {hint ? <p className="mt-0.5 text-[12px] text-stone-400">{hint}</p> : null}
     </div>
   );
 }
@@ -37,13 +37,13 @@ function Breakdown({ title, data }) {
   const total = rows.reduce((a, [, n]) => a + n, 0) || 1;
   return (
     <div className="rounded-xl border border-border bg-white p-3 shadow-sm">
-      <p className="text-[10px] font-semibold uppercase tracking-wide text-stone-500">{title}</p>
+      <p className="text-[12px] font-semibold uppercase tracking-wide text-stone-500">{title}</p>
       {rows.length === 0 ? (
-        <p className="mt-2 text-[11px] text-stone-400">No data</p>
+        <p className="mt-2 text-[12px] text-stone-400">No data</p>
       ) : (
         <ul className="mt-2 space-y-1.5">
           {rows.map(([k, n]) => (
-            <li key={k} className="text-[11px]">
+            <li key={k} className="text-[12px]">
               <div className="flex justify-between text-stone-700">
                 <span>{k.replace(/_/g, " ").toLowerCase()}</span>
                 <span className="tabular-nums">{n}</span>
@@ -112,10 +112,10 @@ export default function SupportMetricsPage() {
   const live = data?.live || {};
 
   return (
-    <div className="space-y-3 p-4">
+    <div className="space-y-3">
       <PageToolbar icon={BarChart3} title="Support metrics" subtitle="Conversations created in the chosen dates, plus the live queue">
         <input type="date" className={inputClass} value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
-        <span className="text-[11px] text-stone-400">to</span>
+        <span className="text-[12px] text-stone-400">to</span>
         <input type="date" className={inputClass} value={to} min={from} onChange={(e) => setTo(e.target.value)} />
         <button type="button" className={`${btnOutline} flex items-center gap-1`} onClick={load} disabled={loading}>
           <RefreshCw size={13} className={loading ? "animate-spin" : ""} /> Refresh
@@ -127,7 +127,7 @@ export default function SupportMetricsPage() {
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-white p-3 shadow-sm">
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-stone-500">Live</span>
+            <span className="text-[12px] font-semibold uppercase tracking-wide text-stone-500">Live</span>
             <span className="text-[12px]">
               <b className={live.waitingInQueue ? "text-amber-700" : "text-stone-900"}>{fmt(live.waitingInQueue)}</b> waiting
             </span>
@@ -162,11 +162,11 @@ export default function SupportMetricsPage() {
             <Breakdown title="By channel" data={tot.byChannel} />
             <Breakdown title="By status" data={tot.byStatus} />
             <div className="rounded-xl border border-border bg-white p-3 shadow-sm">
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-stone-500">Refund requests</p>
+              <p className="text-[12px] font-semibold uppercase tracking-wide text-stone-500">Refund requests</p>
               {(data.refunds || []).length === 0 ? (
-                <p className="mt-2 text-[11px] text-stone-400">None in this period</p>
+                <p className="mt-2 text-[12px] text-stone-400">None in this period</p>
               ) : (
-                <table className="mt-2 w-full text-[11px]">
+                <table className="mt-2 w-full text-[12px]">
                   <tbody>
                     {data.refunds.map((r) => (
                       <tr key={r.status} className="border-b border-border last:border-0">
@@ -182,8 +182,8 @@ export default function SupportMetricsPage() {
           </div>
 
           <div className={tableScrollShell}>
-            <table className="min-w-full text-left text-[11px]">
-              <thead className="sticky top-0 bg-canvas-muted text-[10px] font-semibold uppercase tracking-wide text-stone-500">
+            <table className="min-w-full text-left text-[12px]">
+              <thead className="sticky top-0 bg-canvas-muted text-[12px] font-semibold uppercase tracking-wide text-stone-500">
                 <tr>
                   <th className="px-3 py-2">Agent</th>
                   <th className="px-3 py-2">Now</th>
@@ -208,7 +208,7 @@ export default function SupportMetricsPage() {
                       <td className="px-3 py-2 font-medium text-stone-900">{a.name}</td>
                       <td className="px-3 py-2">
                         <span
-                          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-semibold ${
                             a.online ? (a.away ? "bg-amber-50 text-amber-800" : "bg-emerald-50 text-emerald-700") : "bg-stone-100 text-stone-500"
                           }`}
                         >

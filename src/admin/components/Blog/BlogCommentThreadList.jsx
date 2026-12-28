@@ -1,54 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { Eye, EyeOff, Loader2, Trash2 } from "lucide-react";
-import {
-  deleteBlogCommentAdmin,
-  getBlogCommentsAdmin,
-  hideBlogComment,
-} from "../../apis/BlogApi";
+import { Eye, EyeOff, Trash2 } from "lucide-react";
+import { deleteBlogCommentAdmin, getBlogCommentsAdmin, hideBlogComment } from "../../apis/BlogApi";
+import { btnIconDelete, btnIconEdit } from "../Section/sectionShared";
+import { formatPublishDateTime } from "./blogStatus";
 
-function formatCommentDate(value) {
-  if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleString("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
-function buildThreads(comments) {
-  const list = Array.isArray(comments) ? comments : [];
-  const repliesByParent = new Map();
-
-  for (const comment of list) {
-    if (comment.parentId) {
-      const key = String(comment.parentId);
-      if (!repliesByParent.has(key)) repliesByParent.set(key, []);
-      repliesByParent.get(key).push(comment);
-    }
-  }
-
-  for (const replies of repliesByParent.values()) {
-    replies.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
-  }
-
-  return list
-    .filter((comment) => !comment.parentId)
-    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-    .map((comment) => ({
-      ...comment,
-      replies: repliesByParent.get(String(comment.id)) || [],
-    }));
-}
-
-function CommentStatusBadge({ isHidden }) {
+export function CommentStatus({ isHidden }) {
   return (
     <span
-      className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+      className={`inline-flex rounded-full px-2 py-0.5 text-[12px] font-semibold ${
         isHidden ? "bg-amber-50 text-amber-700" : "bg-emerald-50 text-emerald-700"
       }`}
     >
@@ -57,185 +17,107 @@ function CommentStatusBadge({ isHidden }) {
   );
 }
 
-function CommentActions({ comment, onChanged }) {
-  const handleToggleHidden = async () => {
+/** Hide or restore, and delete, one comment. */
+export function CommentActions({ comment, onChanged }) {
+  const [busy, setBusy] = useState(false);
+  const run = async (action, done, failed) => {
+    setBusy(true);
     try {
-      await hideBlogComment(comment.id, !comment.isHidden);
-      toast.success(comment.isHidden ? "Comment restored" : "Comment hidden");
+      await action();
+      toast.success(done);
       onChanged();
     } catch (error) {
-      toast.error(error?.response?.data?.message || "Failed to update comment");
+      toast.error(error?.response?.data?.message || error?.message || failed);
+    } finally {
+      setBusy(false);
     }
   };
-
-  const handleDelete = async () => {
+  const toggle = () =>
+    run(
+      () => hideBlogComment(comment.id, !comment.isHidden),
+      comment.isHidden ? "Comment restored" : "Comment hidden",
+      "Could not change the comment",
+    );
+  const remove = () => {
     if (!window.confirm("Delete this comment and its replies?")) return;
-    try {
-      await deleteBlogCommentAdmin(comment.id);
-      toast.success("Comment deleted");
-      onChanged();
-    } catch (error) {
-      toast.error(error?.response?.data?.message || "Delete failed");
-    }
+    run(() => deleteBlogCommentAdmin(comment.id), "Comment deleted", "Could not delete the comment");
   };
+  const toggleLabel = comment.isHidden ? "Restore" : "Hide";
 
   return (
-    <div className="flex shrink-0 items-center gap-1">
-      <button
-        type="button"
-        onClick={handleToggleHidden}
-        className="rounded-md border border-border p-1.5 text-stone-600 hover:bg-canvas-muted"
-        title={comment.isHidden ? "Restore" : "Hide"}
-      >
-        {comment.isHidden ? <Eye size={14} /> : <EyeOff size={14} />}
+    <span className="inline-flex shrink-0 gap-1">
+      <button type="button" onClick={toggle} disabled={busy} className={btnIconEdit} title={toggleLabel} aria-label={toggleLabel}>
+        {comment.isHidden ? <Eye size={13} /> : <EyeOff size={13} />}
       </button>
-      <button
-        type="button"
-        onClick={handleDelete}
-        className="rounded-md border border-border p-1.5 text-danger hover:bg-red-50"
-        title="Delete"
-      >
-        <Trash2 size={14} />
+      <button type="button" onClick={remove} disabled={busy} className={btnIconDelete} title="Delete" aria-label="Delete">
+        <Trash2 size={13} />
       </button>
-    </div>
+    </span>
   );
 }
 
-function ReplyRow({ reply, onChanged }) {
-  return (
-    <div className="rounded-lg border border-border/70 bg-canvas-muted/30 p-2.5">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-semibold text-stone-900">{reply.user?.name || "User"}</span>
-            <span className="text-[10px] text-stone-500">{formatCommentDate(reply.createdAt)}</span>
-            <CommentStatusBadge isHidden={reply.isHidden} />
-            <span className="text-[10px] text-stone-500">{reply.likeCount ?? 0} likes</span>
-          </div>
-          <p className="mt-1 text-[11px] leading-relaxed text-stone-800">{reply.text}</p>
-        </div>
-        <CommentActions comment={reply} onChanged={onChanged} />
-      </div>
-    </div>
-  );
-}
+const LIMIT = 100;
 
-function ThreadCard({ thread, onChanged }) {
-  return (
-    <article className="rounded-xl border border-border bg-white p-3 shadow-sm">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-semibold text-stone-900">
-              {thread.user?.name || "User"}
-            </span>
-            <span className="text-[10px] text-stone-500">{formatCommentDate(thread.createdAt)}</span>
-            <CommentStatusBadge isHidden={thread.isHidden} />
-            <span className="text-[10px] text-stone-500">{thread.likeCount ?? 0} likes</span>
-          </div>
-          <p className="mt-1.5 text-[11px] leading-relaxed text-stone-800">{thread.text}</p>
-        </div>
-        <CommentActions comment={thread} onChanged={onChanged} />
-      </div>
-
-      {thread.replies?.length ? (
-        <div className="mt-3 space-y-2 border-l-2 border-brand-100 pl-3">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-stone-500">
-            {thread.replies.length} {thread.replies.length === 1 ? "reply" : "replies"}
-          </p>
-          {thread.replies.map((reply) => (
-            <ReplyRow key={reply.id} reply={reply} onChanged={onChanged} />
-          ))}
-        </div>
-      ) : null}
-    </article>
-  );
-}
-
-export default function BlogCommentThreadList({
-  blogId,
-  blogTitle = "",
-  compact = false,
-  className = "",
-}) {
+/** The newest comments and replies of one post, as plain rows. */
+export default function BlogCommentThreadList({ blogId }) {
   const [comments, setComments] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [statusFilter, setStatusFilter] = useState("");
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const fetchComments = useCallback(async () => {
-    if (!blogId) return;
+  const load = useCallback(async () => {
+    setError("");
     try {
-      setLoading(true);
-      const response = await getBlogCommentsAdmin(1, 100, "", blogId, statusFilter);
+      const response = await getBlogCommentsAdmin(1, LIMIT, "", blogId);
       const payload = response?.data?.data || response?.data || {};
-      const list = payload.comments || [];
-      setComments(Array.isArray(list) ? list : []);
-    } catch (error) {
-      console.error("[BlogCommentThreadList] fetch error:", error);
-      toast.error("Failed to load comments");
-      setComments([]);
+      const list = Array.isArray(payload.comments) ? payload.comments : [];
+      setComments(list);
+      setTotal(payload.pagination?.total ?? list.length);
+    } catch (err) {
+      setError(err?.response?.data?.message || err?.message || "Could not load the comments.");
     } finally {
       setLoading(false);
     }
-  }, [blogId, statusFilter]);
+  }, [blogId]);
 
   useEffect(() => {
-    fetchComments();
-  }, [fetchComments]);
+    load();
+  }, [load]);
 
-  const threads = useMemo(() => buildThreads(comments), [comments]);
-  const replyCount = useMemo(
-    () => comments.filter((comment) => Boolean(comment.parentId)).length,
-    [comments],
-  );
-
-  const inputClass =
-    "shrink-0 rounded-lg border border-border bg-white px-2.5 py-1.5 text-[11px] outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100";
+  if (loading || error || !comments.length) {
+    return (
+      <p className={`text-[13px] ${error ? "text-danger" : "text-stone-500"}`}>
+        {loading ? "Loading comments…" : error || "No comments on this post yet."}
+      </p>
+    );
+  }
 
   return (
-    <div className={className}>
-      {!compact ? (
-        <div className="mb-2 flex flex-wrap items-center gap-2">
-          <div className="mr-auto min-w-0">
-            <h2 className="text-xs font-semibold text-stone-900">Comments & replies</h2>
-            {blogTitle ? (
-              <p className="mt-0.5 truncate text-[10px] text-stone-500">{blogTitle}</p>
-            ) : null}
-          </div>
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className={`${inputClass} min-w-[120px]`}
-          >
-            <option value="">All visibility</option>
-            <option value="false">Visible</option>
-            <option value="true">Hidden</option>
-          </select>
-        </div>
+    <>
+      <ul className="divide-y divide-border/60">
+        {comments.map((comment) => (
+          <li key={comment.id} className="flex items-start justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
+            <div className="min-w-0">
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-stone-500">
+                <span className="font-semibold text-stone-900">{comment.user?.name || "User"}</span>
+                {formatPublishDateTime(comment.createdAt)}
+                <CommentStatus isHidden={comment.isHidden} />
+                {comment.likeCount ?? 0} likes
+              </p>
+              <p className="mt-1 break-words text-[13px] text-stone-800">{comment.text}</p>
+              {comment.parentText ? (
+                <p className="mt-0.5 line-clamp-1 text-[12px] text-stone-500">Reply to: {comment.parentText}</p>
+              ) : null}
+            </div>
+            <CommentActions comment={comment} onChanged={load} />
+          </li>
+        ))}
+      </ul>
+      {total > comments.length ? (
+        <p className="mt-2 text-[12px] text-stone-500">
+          Showing the newest {comments.length} of {total}. Use All comments to see the rest.
+        </p>
       ) : null}
-
-      {loading ? (
-        <div className="flex items-center gap-2 rounded-xl border border-border bg-white p-6 text-[11px] text-stone-500">
-          <Loader2 size={16} className="animate-spin" />
-          Loading comments...
-        </div>
-      ) : threads.length === 0 ? (
-        <div className="rounded-xl border border-border bg-white p-6 text-center text-[11px] text-stone-500">
-          No comments on this post yet.
-        </div>
-      ) : (
-        <>
-          <p className="mb-2 text-[10px] text-stone-500">
-            {threads.length} comment{threads.length === 1 ? "" : "s"}, {replyCount} repl
-            {replyCount === 1 ? "y" : "ies"}
-          </p>
-          <div className="space-y-2.5">
-            {threads.map((thread) => (
-              <ThreadCard key={thread.id} thread={thread} onChanged={fetchComments} />
-            ))}
-          </div>
-        </>
-      )}
-    </div>
+    </>
   );
 }

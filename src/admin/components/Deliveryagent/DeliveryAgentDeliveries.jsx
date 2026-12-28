@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import {
-  ArrowLeft,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
@@ -14,12 +13,12 @@ import { getDeliveryAgentDeliveryHistory } from "../../apis/Driverapi";
 import {
   btnOutline,
   formPageWrap,
-  formToolbar,
   tableHeadClass,
   tableScrollShell,
   thClass,
   unwrapData,
 } from "./deliveryAgentShared";
+import { Crumbs } from "../../ui/Crumbs";
 
 const LIMIT = 20;
 
@@ -112,19 +111,14 @@ export default function DeliveryAgentDeliveries() {
 
   return (
     <div className={formPageWrap}>
-      <div className={formToolbar}>
-        <button type="button" onClick={goBack} className={btnOutline}>
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-          Back
-        </button>
-        <div className="mr-auto min-w-0">
-          <h1 className="text-base font-bold tracking-tight sm:text-lg">Delivered orders</h1>
-          <p className="truncate text-[11px] text-stone-500">{agentLabel}</p>
-        </div>
-      </div>
+      <Crumbs
+        title="Delivered orders"
+        detail={agentLabel}
+        onBack={goBack}
+      />
 
       <div className={tableScrollShell}>
-        <table className="min-w-[800px] w-full text-[11px]">
+        <table className="min-w-[800px] w-full text-[12px]">
           <thead className={tableHeadClass}>
             <tr>
               <th className={`${thClass} w-10 text-center`}>#</th>
@@ -162,7 +156,7 @@ export default function DeliveryAgentDeliveries() {
                 const paymentLabel = row.paymentMode || row.order?.payment?.mode || "—";
                 return (
                   <tr key={row._id} className="hover:bg-canvas-muted/50">
-                    <td className="px-2 py-2 text-center text-[10px] font-semibold text-stone-500">
+                    <td className="px-2 py-2 text-center text-[12px] font-semibold text-stone-500">
                       {rowIndexBase + idx + 1}
                     </td>
                     <td className="whitespace-nowrap px-2 py-2 font-medium text-stone-900">
@@ -188,7 +182,7 @@ export default function DeliveryAgentDeliveries() {
                       {row.orderId ? (
                         <button
                           type="button"
-                          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-semibold text-brand-600 hover:bg-brand-50"
+                          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-semibold text-brand-600 hover:bg-brand-50"
                           onClick={() =>
                             navigate(`${ap("orders")}?open=${encodeURIComponent(row.orderId)}`)
                           }
@@ -209,8 +203,8 @@ export default function DeliveryAgentDeliveries() {
         </table>
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[11px] text-stone-500">
+      <div className="list-foot flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[12px] text-stone-500">
           {loading ? (
             "Loading…"
           ) : total === 0 ? (

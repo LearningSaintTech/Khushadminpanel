@@ -141,7 +141,7 @@ const Profile = () => {
               {!isEditing && (
                 <button
                   onClick={() => setIsEditing(true)}
-                  className="px-5 py-2.5 bg-gray-900 text-white text-sm font-medium rounded-lg hover:bg-gray-800 transition-colors shadow-sm hover:shadow"
+                  className="px-5 py-2.5 bg-brand-600 text-white text-sm font-medium rounded-lg hover:bg-brand-700 transition-colors shadow-sm hover:shadow"
                 >
                   Edit Profile
                 </button>
@@ -292,7 +292,7 @@ const Profile = () => {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex-1 py-3 px-6 bg-gray-900 text-white font-medium rounded-lg hover:bg-gray-800 transition-colors disabled:opacity-60 disabled:cursor-not-allowed shadow-sm"
+                  className="flex-1 py-3 px-6 bg-brand-600 text-white font-medium rounded-lg hover:bg-brand-700 transition-colors disabled:opacity-60 disabled:cursor-not-allowed shadow-sm"
                 >
                   {saving ? "Saving..." : "Save Changes"}
                 </button>

@@ -23,6 +23,7 @@ import {
   tableScrollShell,
   thClass,
 } from "./influencerShared";
+import { ListActions } from "../../ui/ListActions";
 
 const INFLUENCER_COLUMNS_STORAGE_KEY = "admin.influencers.visibleColumns.v1";
 const ALL_COLUMN_KEYS = ["name", "email", "city", "followers", "status", "actions"];
@@ -137,30 +138,18 @@ const Influencer = () => {
             placeholder="Search name / email / city…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full rounded-lg border border-border bg-white py-1.5 pl-8 pr-2.5 text-[11px] outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+            className="w-full rounded-lg border border-border bg-white py-1.5 pl-8 pr-2.5 text-[12px] outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
           />
         </div>
         <select
           value={String(isActive)}
           onChange={(e) => setIsActive(e.target.value === "true")}
-          className="w-[120px] shrink-0 rounded-lg border border-border bg-white px-2.5 py-1.5 text-[11px] outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+          className="w-[120px] shrink-0 rounded-lg border border-border bg-white px-2.5 py-1.5 text-[12px] outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
           title="Status"
           aria-label="Status"
         >
           <option value="true">Active</option>
           <option value="false">Inactive</option>
-        </select>
-        <select
-          value={limit}
-          onChange={(e) => setLimit(parseInt(e.target.value, 10) || 20)}
-          className="w-[108px] shrink-0 rounded-lg border border-border bg-white px-2.5 py-1.5 text-[11px] outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
-          title="Rows per page"
-        >
-          {LIMIT_OPTIONS.map((n) => (
-            <option key={n} value={n}>
-              {n} / page
-            </option>
-          ))}
         </select>
         <div className="relative shrink-0">
           <button
@@ -183,7 +172,7 @@ const Influencer = () => {
               ].map((c) => (
                 <label
                   key={c.key}
-                  className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-[11px] hover:bg-canvas-muted"
+                  className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-[12px] hover:bg-canvas-muted"
                 >
                   <input
                     type="checkbox"
@@ -203,7 +192,7 @@ const Influencer = () => {
               ))}
               <button
                 type="button"
-                className="mt-1 w-full rounded-lg bg-brand-600 px-2 py-1 text-[10px] font-semibold text-white"
+                className="mt-1 w-full rounded-lg bg-brand-600 px-2 py-1 text-[12px] font-semibold text-white"
                 onClick={() => setIsColumnMenuOpen(false)}
               >
                 Done
@@ -211,14 +200,16 @@ const Influencer = () => {
             </div>
           ) : null}
         </div>
-        <button type="button" onClick={() => navigate(ap("influencer/create"))} className={btnPrimary}>
-          <Plus className="h-3.5 w-3.5" aria-hidden />
-          Create
-        </button>
+        <ListActions>
+          <button type="button" onClick={() => navigate(ap("influencer/create"))} className={btnPrimary}>
+            <Plus className="h-3.5 w-3.5" aria-hidden />
+            Create
+          </button>
+        </ListActions>
       </form>
 
       <div className={tableScrollShell}>
-        <table className="min-w-[720px] w-full text-[11px]">
+        <table className="min-w-[720px] w-full text-[12px]">
           <thead className={tableHeadClass}>
             <tr>
               <th className={`${thClass} w-10 text-center`}>#</th>
@@ -259,7 +250,7 @@ const Influencer = () => {
                   item.digitalSources?.reduce((sum, src) => sum + (src.followers || 0), 0) || 0;
                 return (
                   <tr key={item._id} className="hover:bg-canvas-muted/50">
-                    <td className="px-2 py-2 text-center text-[10px] font-semibold text-stone-500">
+                    <td className="px-2 py-2 text-center text-[12px] font-semibold text-stone-500">
                       {rowIndexBase + idx + 1}
                     </td>
                     {col("name") ? (
@@ -285,7 +276,7 @@ const Influencer = () => {
                     {col("status") ? (
                       <td className="px-2 py-2 text-center">
                         <span
-                          className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                          className={`inline-flex rounded-full px-2 py-0.5 text-[12px] font-semibold ${
                             item.isActive
                               ? "bg-success-bg text-success"
                               : "bg-danger-bg text-danger"
@@ -338,8 +329,8 @@ const Influencer = () => {
         </table>
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[11px] text-stone-500">
+      <div className="list-foot flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[12px] text-stone-500">
           {loading ? (
             "Loading…"
           ) : total === 0 ? (
@@ -354,7 +345,20 @@ const Influencer = () => {
             </>
           )}
         </p>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
+        <select
+          value={limit}
+          onChange={(e) => setLimit(parseInt(e.target.value, 10) || 20)}
+          className="w-[108px] shrink-0 rounded-lg border border-border bg-white px-2.5 py-1.5 text-[12px] outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+          title="Rows per page"
+          aria-label="Rows per page"
+        >
+          {LIMIT_OPTIONS.map((n) => (
+            <option key={n} value={n}>
+              {n} / page
+            </option>
+          ))}
+        </select>
           <button
             type="button"
             disabled={page <= 1 || loading}

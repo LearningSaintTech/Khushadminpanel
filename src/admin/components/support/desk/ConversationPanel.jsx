@@ -197,10 +197,10 @@ function Conversation({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col rounded-xl border border-border bg-white shadow-sm">
-      <div className="flex items-center justify-between border-b border-border px-4 py-2 text-[11px] font-semibold text-stone-700">
+      <div className="flex items-center justify-between border-b border-border px-4 py-2 text-[12px] font-semibold text-stone-700">
         <span>Conversation{channel ? ` · ${String(channel).replace("_", " ").toLowerCase()}` : ""}</span>
         <span
-          className={`flex items-center gap-1 text-[10px] font-normal ${connected ? "text-emerald-600" : "text-stone-400"}`}
+          className={`flex items-center gap-1 text-[12px] font-normal ${connected ? "text-emerald-600" : "text-stone-400"}`}
           title={connected ? "Live updates on" : "Live updates off — reload to refresh"}
         >
           {connected ? <Wifi size={12} /> : <WifiOff size={12} />}
@@ -221,20 +221,20 @@ function Conversation({
             <Loader2 className="animate-spin text-stone-400" size={20} />
           </div>
         ) : messages.length === 0 ? (
-          <p className="text-center text-[11px] text-stone-400">No messages yet</p>
+          <p className="text-center text-[12px] text-stone-400">No messages yet</p>
         ) : (
           messages.map((msg) => <SupportChatMessageBubble key={msg._id} msg={msg} />)
         )}
       </div>
 
       {isClosed ? (
-        <p className="border-t border-border p-3 text-center text-[11px] text-stone-400">
+        <p className="border-t border-border p-3 text-center text-[12px] text-stone-400">
           This conversation is closed.
         </p>
       ) : (
         <div className={`border-t p-3 ${asNote ? "border-amber-300 bg-amber-50/60" : "border-border"}`}>
           {isBot && !asNote ? (
-            <p className="mb-2 text-[10px] text-violet-700">
+            <p className="mb-2 text-[12px] text-violet-700">
               The AI assistant is handling this chat. Replying takes it over.
             </p>
           ) : null}
@@ -245,7 +245,7 @@ function Conversation({
                   key={`${q.title}-${i}`}
                   type="button"
                   title={q.text}
-                  className="rounded-full border border-border bg-white px-2 py-0.5 text-[10px] text-stone-700 hover:border-brand-400 hover:text-brand-700"
+                  className="rounded-full border border-border bg-white px-2 py-0.5 text-[12px] text-stone-700 hover:border-brand-400 hover:text-brand-700"
                   onClick={() => {
                     setText((t) => (t ? `${t} ${q.text}` : q.text));
                     setShowQuick(false);
@@ -265,7 +265,7 @@ function Conversation({
             onKeyDown={onKeyDown}
             disabled={sending}
           />
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+          <div className="list-foot flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
               <button
                 type="button"

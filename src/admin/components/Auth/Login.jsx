@@ -134,7 +134,7 @@ export default function Login() {
               <button
                 type="submit"
                 disabled={!phoneNumber.trim() || loading}
-                className="w-full py-4 px-6 bg-black text-white rounded-xl hover:bg-gray-800"
+                className="w-full py-4 px-6 bg-brand-600 text-white rounded-xl hover:bg-brand-700"
               >
                 {loading ? "Sending OTP..." : "Send OTP"}
               </button>

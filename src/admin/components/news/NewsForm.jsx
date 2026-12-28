@@ -18,10 +18,11 @@ import {
 import toast from "react-hot-toast";
 import { createNews, getSingleNews, updateNews, getAllNews } from "../../apis/NewsApi";
 import { useAdminPanelBasePath } from "../../../context/AdminPanelBasePathContext";
+import { Crumbs } from "../../ui/Crumbs";
 
 const fieldClass =
-  "w-full rounded-lg border border-border bg-white px-3 py-2 text-[11px] text-stone-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:cursor-not-allowed disabled:bg-canvas-muted disabled:text-stone-500";
-const labelClass = "mb-1 block text-[10px] font-semibold uppercase tracking-wide text-stone-500";
+  "w-full rounded-lg border border-border bg-white px-3 py-2 text-[12px] text-stone-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:cursor-not-allowed disabled:bg-canvas-muted disabled:text-stone-500";
+const labelClass = "mb-1 block text-[12px] font-medium text-stone-600";
 
 function FormSection({ title, hint, icon: Icon, children }) {
   return (
@@ -31,7 +32,7 @@ function FormSection({ title, hint, icon: Icon, children }) {
           {Icon ? <Icon size={15} className="text-brand-600" /> : null}
           <div>
             <h2 className="text-xs font-bold text-stone-900">{title}</h2>
-            {hint ? <p className="text-[10px] text-stone-500">{hint}</p> : null}
+            {hint ? <p className="text-[12px] text-stone-500">{hint}</p> : null}
           </div>
         </div>
       </div>
@@ -48,7 +49,7 @@ function Field({ label, required, hint, children }) {
           {label}
           {required ? <span className="text-danger"> *</span> : null}
         </label>
-        {hint ? <span className="text-[10px] text-stone-400">{hint}</span> : null}
+        {hint ? <span className="text-[12px] text-stone-400">{hint}</span> : null}
       </div>
       {children}
     </div>
@@ -299,7 +300,7 @@ export default function NewsForm() {
         <button
           type="button"
           onClick={() => navigate(ap("news"))}
-          className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-brand-700"
+          className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-brand-700"
         >
           <ArrowLeft size={14} /> Back to News List
         </button>
@@ -310,33 +311,17 @@ export default function NewsForm() {
   const validPreviewLinks = form.links.map((l) => l.trim()).filter(Boolean);
 
   return (
-    <div className="space-y-4 max-w-5xl mx-auto pb-12">
+    <div className="pb-4">
       {/* Top Header / Action Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-white p-3 shadow-sm">
-        <div className="flex items-center gap-3">
-          <button
+      <Crumbs
+        title={isEdit ? "Edit Press & News Item" : "Create Press & News Item"}
+        onBack={() => navigate(ap("news"))}
+      />
+      <div className="list-bar flex flex-wrap items-center justify-end gap-2">
+        <button
             type="button"
             onClick={() => navigate(ap("news"))}
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-border text-stone-600 transition hover:bg-canvas-muted hover:text-stone-900"
-            title="Back to News List"
-          >
-            <ArrowLeft size={16} />
-          </button>
-          <div>
-            <h1 className="text-sm sm:text-base font-bold tracking-tight text-stone-900">
-              {isEdit ? "Edit Press & News Item" : "Create Press & News Item"}
-            </h1>
-            <p className="text-[10px] text-stone-500">
-              {isEdit ? `Updating ID: ${id}` : "Publish media coverage, newspaper clippings, or press mentions"}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => navigate(ap("news"))}
-            className="rounded-lg border border-border px-3 py-1.5 text-[11px] font-medium text-stone-600 hover:bg-canvas-muted transition"
+            className="rounded-lg border border-border px-3 py-1.5 text-[12px] font-medium text-stone-600 hover:bg-canvas-muted transition"
           >
             Cancel
           </button>
@@ -344,12 +329,11 @@ export default function NewsForm() {
             type="button"
             onClick={handleSubmit}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-4 py-1.5 text-[11px] font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-1.5 text-[12px] font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:opacity-50"
           >
             {loading ? <Loader2 size={13} className="animate-spin" /> : <CheckCircle2 size={13} />}
             <span>{isEdit ? "Save Changes" : "Create News Item"}</span>
           </button>
-        </div>
       </div>
 
       <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-4">
@@ -440,7 +424,7 @@ export default function NewsForm() {
                       />
                     </div>
                     <div className="flex items-center gap-2">
-                      <label className="cursor-pointer rounded-lg bg-white border border-border px-2.5 py-1 text-[11px] font-medium text-stone-700 hover:bg-stone-50 shadow-xs">
+                      <label className="cursor-pointer rounded-lg bg-white border border-border px-2.5 py-1 text-[12px] font-medium text-stone-700 hover:bg-stone-50 shadow-xs">
                         Change File
                         <input
                           type="file"
@@ -459,7 +443,7 @@ export default function NewsForm() {
                               logoPreview: isEdit ? prev.logoPreview : null,
                             }))
                           }
-                          className="rounded-lg border border-danger/30 text-danger px-2.5 py-1 text-[11px] font-medium hover:bg-danger-bg"
+                          className="rounded-lg border border-danger/30 text-danger px-2.5 py-1 text-[12px] font-medium hover:bg-danger-bg"
                         >
                           Clear Selection
                         </button>
@@ -474,10 +458,10 @@ export default function NewsForm() {
                     <div className="text-xs font-semibold text-stone-800">
                       Click to upload or drag and drop
                     </div>
-                    <p className="text-[10px] text-stone-400">
+                    <p className="text-[12px] text-stone-400">
                       PNG, JPG, WEBP, or SVG (Recommended: Transparent background)
                     </p>
-                    <label className="mt-1 cursor-pointer rounded-full bg-brand-600 px-3.5 py-1 text-[11px] font-semibold text-white hover:bg-brand-700 transition">
+                    <label className="mt-1 cursor-pointer rounded-full bg-brand-600 px-3.5 py-1 text-[12px] font-semibold text-white hover:bg-brand-700 transition">
                       Browse Files
                       <input
                         type="file"
@@ -504,7 +488,7 @@ export default function NewsForm() {
                 return (
                   <div key={idx} className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-stone-100 text-[10px] font-bold text-stone-500">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-stone-100 text-[12px] font-bold text-stone-500">
                         {idx + 1}
                       </span>
                       <input
@@ -536,7 +520,7 @@ export default function NewsForm() {
                       </button>
                     </div>
                     {!isValid && (
-                      <p className="text-[10px] text-danger pl-8">
+                      <p className="text-[12px] text-danger pl-8">
                         URL must start with http:// or https://
                       </p>
                     )}
@@ -549,12 +533,12 @@ export default function NewsForm() {
                   type="button"
                   onClick={handleAddLink}
                   disabled={form.links.length >= 20}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-brand-300 bg-brand-50/50 px-3 py-1.5 text-[11px] font-semibold text-brand-700 hover:bg-brand-50 transition disabled:opacity-40"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-brand-300 bg-brand-50/50 px-3 py-1.5 text-[12px] font-semibold text-brand-700 hover:bg-brand-50 transition disabled:opacity-40"
                 >
                   <Plus size={13} />
                   <span>Add Another Link ({form.links.length}/20)</span>
                 </button>
-                <span className="text-[10px] text-stone-400">
+                <span className="text-[12px] text-stone-400">
                   {validPreviewLinks.length} valid link(s)
                 </span>
               </div>
@@ -570,7 +554,7 @@ export default function NewsForm() {
                 <Sparkles size={16} />
                 <span className="text-xs font-bold">Storefront Live Preview</span>
               </div>
-              <span className="text-[10px] font-medium text-brand-600 uppercase tracking-wider">
+              <span className="text-[12px] font-medium text-brand-600 uppercase tracking-wider">
                 Real-time
               </span>
             </div>
@@ -578,11 +562,11 @@ export default function NewsForm() {
             {/* Simulated Live Card */}
             <div className="rounded-2xl border border-border bg-white p-5 shadow-sm">
               <div className="flex items-center justify-between mb-3">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-stone-400">
+                <span className="text-[12px] font-semibold uppercase tracking-wider text-stone-400">
                   Customer View
                 </span>
                 <span
-                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                  className={`text-[12px] font-bold px-2 py-0.5 rounded-full ${
                     form.isActive
                       ? "bg-success-bg text-success"
                       : "bg-stone-100 text-stone-400"
@@ -603,7 +587,7 @@ export default function NewsForm() {
                 ) : (
                   <div className="flex flex-col items-center text-stone-400 gap-1 text-center p-2">
                     <ImageIcon size={28} className="opacity-40" />
-                    <span className="text-[11px] font-medium">Logo will appear here</span>
+                    <span className="text-[12px] font-medium">Logo will appear here</span>
                   </div>
                 )}
               </div>
@@ -619,7 +603,7 @@ export default function NewsForm() {
                   validPreviewLinks.map((url, i) => (
                     <div
                       key={i}
-                      className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-medium text-stone-700 bg-stone-50 border border-stone-200/70"
+                      className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[12px] font-medium text-stone-700 bg-stone-50 border border-stone-200/70"
                     >
                       <div className="flex items-center gap-1.5 min-w-0">
                         <Link2 size={12} className="text-brand-600 shrink-0" />
@@ -629,7 +613,7 @@ export default function NewsForm() {
                     </div>
                   ))
                 ) : (
-                  <div className="text-center py-2 text-[10px] text-stone-400 italic">
+                  <div className="text-center py-2 text-[12px] text-stone-400 italic">
                     Add at least 1 link above to preview links row
                   </div>
                 )}
@@ -637,7 +621,7 @@ export default function NewsForm() {
             </div>
 
             {/* Quick Tips */}
-            <div className="rounded-xl border border-border bg-stone-50 p-3 text-[10px] text-stone-500 space-y-1.5">
+            <div className="rounded-xl border border-border bg-stone-50 p-3 text-[12px] text-stone-500 space-y-1.5">
               <p className="font-bold text-stone-700">📌 Integration Tips:</p>
               <p>• Logos with transparent PNG backgrounds look best on both dark and light modes.</p>
               <p>• Links can point to Instagram posts, YouTube interviews, press releases, or magazine articles.</p>

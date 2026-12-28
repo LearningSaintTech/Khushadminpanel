@@ -1,3 +1,4 @@
+import toast from "react-hot-toast";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getSubAdmins, toggleSubAdminStatus, updateSubAdmin } from "../../apis/subadminapi";
@@ -20,6 +21,7 @@ import {
   tableScrollShell,
   thClass,
 } from "./subadminShared";
+import { ListActions } from "../../ui/ListActions";
 
 const LIMIT_OPTIONS = [10, 20, 50, 100];
 
@@ -90,7 +92,7 @@ const SubAdmin = () => {
       await toggleSubAdminStatus(id);
       fetchSubAdmins();
     } catch {
-      alert("Failed to change status");
+      toast.error("Failed to change status");
     }
   };
 
@@ -107,12 +109,12 @@ const SubAdmin = () => {
       fetchSubAdmins();
     } catch (err) {
       console.error("Failed to change role:", err);
-      alert("Failed to change role");
+      toast.error("Failed to change role");
     }
   };
 
   const inputClass =
-    "shrink-0 rounded-lg border border-border bg-white px-2.5 py-1.5 text-[11px] text-stone-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100";
+    "shrink-0 rounded-lg border border-border bg-white px-2.5 py-1.5 text-[12px] text-stone-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100";
 
   return (
     <div className="text-stone-900">
@@ -133,7 +135,7 @@ const SubAdmin = () => {
             placeholder="Search name / email / phone…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full rounded-lg border border-border bg-white py-1.5 pl-8 pr-2.5 text-[11px] outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+            className="w-full rounded-lg border border-border bg-white py-1.5 pl-8 pr-2.5 text-[12px] outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
           />
         </div>
         <select
@@ -147,36 +149,16 @@ const SubAdmin = () => {
           <option value="inactive">Inactive</option>
           <option value="all">All</option>
         </select>
-        <select
-          value={limit}
-          onChange={(e) => setLimit(parseInt(e.target.value, 10) || 20)}
-          className={`${inputClass} w-[108px]`}
-          title="Rows per page"
-          aria-label="Rows per page"
-        >
-          {LIMIT_OPTIONS.map((n) => (
-            <option key={n} value={n}>
-              {n} / page
-            </option>
-          ))}
-        </select>
-        <button
-          type="button"
-          onClick={() => navigate(ap("subadmin/module-access"))}
-          className={btnOutline}
-          title="Role module access"
-        >
-          <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
-          Modules
-        </button>
-        <button type="button" onClick={() => navigate(ap("subadmin/create"))} className={btnPrimary}>
-          <Plus className="h-3.5 w-3.5" aria-hidden />
-          Create
-        </button>
+        <ListActions>
+          <button type="button" onClick={() => navigate(ap("subadmin/create"))} className={btnPrimary}>
+            <Plus className="h-3.5 w-3.5" aria-hidden />
+            Create
+          </button>
+        </ListActions>
       </form>
 
       <div className={tableScrollShell}>
-        <table className="min-w-[980px] w-full text-[11px]">
+        <table className="min-w-[980px] w-full text-[12px]">
           <thead className={tableHeadClass}>
             <tr>
               <th className={`${thClass} w-10 text-center`}>#</th>
@@ -215,7 +197,7 @@ const SubAdmin = () => {
             ) : (
               subAdmins.map((admin, idx) => (
                 <tr key={admin._id} className="hover:bg-canvas-muted/50">
-                  <td className="px-2 py-2 text-center text-[10px] font-semibold text-stone-500">
+                  <td className="px-2 py-2 text-center text-[12px] font-semibold text-stone-500">
                     {rowIndexBase + idx + 1}
                   </td>
                   <td className="whitespace-nowrap px-2 py-2 font-medium text-stone-900">
@@ -232,7 +214,7 @@ const SubAdmin = () => {
                     <button
                       type="button"
                       onClick={() => handleToggle(admin._id, admin.isActive)}
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold transition ${
+                      className={`rounded-full px-2 py-0.5 text-[12px] font-semibold transition ${
                         admin.isActive
                           ? "bg-success-bg text-success hover:opacity-90"
                           : "bg-danger-bg text-danger hover:opacity-90"
@@ -245,7 +227,7 @@ const SubAdmin = () => {
                     <button
                       type="button"
                       onClick={() => handleRoleChange(admin._id, admin.role)}
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold transition ${
+                      className={`rounded-full px-2 py-0.5 text-[12px] font-semibold transition ${
                         admin.role === "super_subadmin"
                           ? "bg-brand-50 text-brand-700 hover:bg-brand-100"
                           : "bg-canvas-muted text-stone-700 hover:bg-stone-100"
@@ -282,8 +264,8 @@ const SubAdmin = () => {
         </table>
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[11px] text-stone-500">
+      <div className="list-foot flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[12px] text-stone-500">
           {loading ? (
             "Loading…"
           ) : total === 0 ? (
@@ -298,7 +280,20 @@ const SubAdmin = () => {
             </>
           )}
         </p>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
+        <select
+          value={limit}
+          onChange={(e) => setLimit(parseInt(e.target.value, 10) || 20)}
+          className={`${inputClass} w-[108px]`}
+          title="Rows per page"
+          aria-label="Rows per page"
+        >
+          {LIMIT_OPTIONS.map((n) => (
+            <option key={n} value={n}>
+              {n} / page
+            </option>
+          ))}
+        </select>
           <button
             type="button"
             disabled={page <= 1 || loading}

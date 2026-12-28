@@ -64,7 +64,7 @@ const CouponAnalyticsDetail = () => {
           <p className="text-gray-600 mb-6">{error || "Something went wrong"}</p>
           <button
             onClick={fetchData}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-gray-900 text-white rounded-xl hover:bg-gray-800 transition font-medium shadow-sm"
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-brand-600 text-white rounded-xl hover:bg-brand-700 transition font-medium shadow-sm"
           >
             <RefreshCw size={18} />
             Retry
@@ -128,7 +128,7 @@ const CouponAnalyticsDetail = () => {
                 <dt className="font-semibold text-gray-500">Status</dt>
                 <dd className="mt-0.5">
                   <span
-                    className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium ${
+                    className={`inline-flex px-2 py-0.5 rounded-full text-[12px] font-medium ${
                       coupon.isActive
                         ? "bg-emerald-50 text-emerald-700"
                         : "bg-red-50 text-red-700"
@@ -142,7 +142,7 @@ const CouponAnalyticsDetail = () => {
                 <dt className="font-semibold text-gray-500">Influencer Coupon</dt>
                 <dd className="mt-0.5">
                   <span
-                    className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium ${
+                    className={`inline-flex px-2 py-0.5 rounded-full text-[12px] font-medium ${
                       coupon.isInfluencer
                         ? "bg-purple-50 text-purple-800"
                         : "bg-gray-100 text-gray-700"

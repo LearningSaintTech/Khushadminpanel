@@ -1,3 +1,4 @@
+import toast from "react-hot-toast";
 import { useCallback, useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2, Upload } from "lucide-react";
 import Modal from "../modals/commonmodal";
@@ -18,6 +19,7 @@ import {
   tableScrollShell,
   thClass,
 } from "./usersShared";
+import { ListActions } from "../../ui/ListActions";
 
 const emptyForm = {
   name: "",
@@ -145,7 +147,7 @@ export default function FakeUsersManage() {
   const handleDelete = async (row) => {
     const id = getRowId(row);
     if (!id) {
-      alert("Cannot delete — missing user id");
+      toast.error("Cannot delete — missing user id");
       return;
     }
     if (!window.confirm(`Delete fake user "${row.name}"?`)) return;
@@ -153,7 +155,7 @@ export default function FakeUsersManage() {
       await deleteFakeUser(id);
       await fetchList();
     } catch (err) {
-      alert(err?.message || "Failed to delete");
+      toast.error(err?.message || "Failed to delete");
     }
   };
 
@@ -169,10 +171,10 @@ export default function FakeUsersManage() {
       setImporting(true);
       const res = await importFakeUsersFromJson({});
       const data = res?.data ?? {};
-      alert(`Import done. Created: ${data.created ?? 0}, Skipped: ${data.skipped ?? 0}`);
+      toast.success(`Import done. Created: ${data.created ?? 0}, Skipped: ${data.skipped ?? 0}`);
       await fetchList();
     } catch (err) {
-      alert(err?.message || "Import failed");
+      toast.error(err?.message || "Import failed");
     } finally {
       setImporting(false);
     }
@@ -187,7 +189,7 @@ export default function FakeUsersManage() {
     <>
       <form
         onSubmit={applyFilters}
-        className="mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-white p-1.5 shadow-sm"
+        className="list-bar flex flex-wrap items-center gap-2"
       >
         <h1 className="mr-auto min-w-0 shrink-0 text-base font-bold tracking-tight sm:text-lg">
           Fake users
@@ -208,18 +210,6 @@ export default function FakeUsersManage() {
           <option value="f">Female</option>
           <option value="m">Male</option>
         </select>
-        <select
-          value={pagination.limit}
-          onChange={(e) =>
-            setPagination((p) => ({ ...p, page: 1, limit: parseInt(e.target.value, 10) || 20 }))
-          }
-          className={`${inputClass} shrink-0 min-w-[108px]`}
-          title="Rows per page"
-        >
-          <option value={20}>20 / page</option>
-          <option value={50}>50 / page</option>
-          <option value={100}>100 / page</option>
-        </select>
         <button type="submit" className={btnPrimary}>
           Apply
         </button>
@@ -232,13 +222,15 @@ export default function FakeUsersManage() {
           <Upload className="h-3.5 w-3.5" aria-hidden />
           {importing ? "Importing…" : "Import JSON"}
         </button>
-        <button type="button" onClick={openCreate} className={btnPrimary}>
-          <Plus className="h-3.5 w-3.5" aria-hidden /> Add
-        </button>
+        <ListActions>
+          <button type="button" onClick={openCreate} className={btnPrimary}>
+            <Plus className="h-3.5 w-3.5" aria-hidden /> Add
+          </button>
+        </ListActions>
       </form>
 
       <div className={tableScrollShell}>
-        <table className="min-w-[760px] w-full divide-y divide-border text-[11px]">
+        <table className="min-w-[760px] w-full divide-y divide-border text-[12px]">
           <thead className="sticky top-0 z-10 bg-canvas-muted/90 shadow-[0_1px_0_0_var(--color-border)]">
             <tr>
               <th className={`${thClass} w-10 text-center`}>#</th>
@@ -265,7 +257,7 @@ export default function FakeUsersManage() {
             ) : (
               rows.map((u, idx) => (
                 <tr key={u._id} className="hover:bg-canvas-muted/50">
-                  <td className="px-2 py-2 text-center text-[10px] font-semibold text-stone-500">
+                  <td className="px-2 py-2 text-center text-[12px] font-semibold text-stone-500">
                     {(pagination.page - 1) * pagination.limit + idx + 1}
                   </td>
                   <td className="px-2 py-2 font-semibold capitalize text-stone-900">
@@ -301,11 +293,24 @@ export default function FakeUsersManage() {
         </table>
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[11px] text-stone-500">
+      <div className="list-foot flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[12px] text-stone-500">
           Page {pagination.page} of {pagination.totalPages} ({pagination.totalItems} total)
         </p>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
+        <select
+          value={pagination.limit}
+          onChange={(e) =>
+            setPagination((p) => ({ ...p, page: 1, limit: parseInt(e.target.value, 10) || 20 }))
+          }
+          className={`${inputClass} shrink-0 min-w-[108px]`}
+          title="Rows per page"
+          aria-label="Rows per page"
+        >
+          <option value={20}>20 / page</option>
+          <option value={50}>50 / page</option>
+          <option value={100}>100 / page</option>
+        </select>
           <button
             type="button"
             disabled={pagination.page <= 1}
@@ -342,7 +347,7 @@ export default function FakeUsersManage() {
         }
       >
         {error ? (
-          <p className="mb-2 rounded-lg border border-danger/30 bg-danger-bg px-2 py-1.5 text-[11px] text-danger">
+          <p className="mb-2 rounded-lg border border-danger/30 bg-danger-bg px-2 py-1.5 text-[12px] text-danger">
             {error}
           </p>
         ) : null}
@@ -351,7 +356,7 @@ export default function FakeUsersManage() {
           <div>
             <div className={labelClass}>Name</div>
             <input
-              className={inputClass}
+              className={`${inputClass} w-full`}
               placeholder="Name *"
               value={form.name}
               onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
@@ -361,7 +366,7 @@ export default function FakeUsersManage() {
             <div>
               <div className={labelClass}>Code</div>
               <input
-                className={inputClass}
+                className={`${inputClass} w-full`}
                 value={form.countryCode}
                 onChange={(e) => setForm((f) => ({ ...f, countryCode: e.target.value }))}
               />
@@ -369,7 +374,7 @@ export default function FakeUsersManage() {
             <div className="col-span-2">
               <div className={labelClass}>Phone</div>
               <input
-                className={inputClass}
+                className={`${inputClass} w-full`}
                 placeholder="Phone *"
                 value={form.phoneNumber}
                 onChange={(e) => setForm((f) => ({ ...f, phoneNumber: e.target.value }))}
@@ -379,7 +384,7 @@ export default function FakeUsersManage() {
           <div>
             <div className={labelClass}>Gender</div>
             <select
-              className={inputClass}
+              className={`${inputClass} w-full`}
               value={form.gender}
               onChange={(e) => setForm((f) => ({ ...f, gender: e.target.value }))}
             >
@@ -391,7 +396,7 @@ export default function FakeUsersManage() {
           <div>
             <div className={labelClass}>Race</div>
             <input
-              className={inputClass}
+              className={`${inputClass} w-full`}
               placeholder="Race"
               value={form.race}
               onChange={(e) => setForm((f) => ({ ...f, race: e.target.value }))}

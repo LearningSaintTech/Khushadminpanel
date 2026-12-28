@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
-import { ArrowLeft, Loader2, Save } from "lucide-react";
+import { Loader2, Save } from "lucide-react";
 import { useAdminPanelBasePath } from "../../../context/AdminPanelBasePathContext";
 import {
   createRewardRules,
@@ -15,8 +15,8 @@ import {
   FormSection,
   formPageWrap,
   formStickyFooter,
-  formToolbar,
-} from "./rewardShared";
+  } from "./rewardShared";
+import { Crumbs } from "../../ui/Crumbs";
 
 const emptySlab = { min_price: "", max_price: "", points: "", points_percentage: "" };
 const emptyRecharge = { min_amount: "", max_amount: "", cashToAdd: "", bonus_percentage: "" };
@@ -285,16 +285,11 @@ const RewardForm = () => {
   if (loading) {
     return (
       <div className={formPageWrap}>
-        <div className={formToolbar}>
-          <button type="button" onClick={goBack} className={btnOutline} title="Back">
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-            Back
-          </button>
-          <h1 className="mr-auto min-w-0 text-base font-bold tracking-tight sm:text-lg">
-            {formTitle}
-          </h1>
-        </div>
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-white py-12 text-[11px] text-stone-500 shadow-sm">
+        <Crumbs
+          title={formTitle}
+          onBack={goBack}
+        />
+        <div className="list-empty flex items-center justify-center gap-2 py-12 text-[12px] text-stone-500">
           <Loader2 className="h-4 w-4 animate-spin text-brand-600" aria-hidden />
           Loading reward rule…
         </div>
@@ -304,29 +299,16 @@ const RewardForm = () => {
 
   return (
     <div className={formPageWrap}>
-      <div className={formToolbar}>
-        <button type="button" onClick={goBack} className={btnOutline} title="Back">
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-          Back
-        </button>
-        <h1 className="mr-auto min-w-0 text-base font-bold tracking-tight sm:text-lg">
-          {formTitle}
-        </h1>
-        <button
-          type="button"
-          onClick={() => navigate(ap("wallet"))}
-          className={btnOutline}
-          title="Close"
-        >
-          Close
-        </button>
-      </div>
+      <Crumbs
+        title={formTitle}
+        onBack={goBack}
+      />
 
       <form onSubmit={handleSubmit} className="space-y-3">
         {error ? (
           <div
             role="alert"
-            className="rounded-xl border border-danger/30 bg-danger-bg px-3 py-2 text-[11px] text-danger"
+            className="rounded-xl border border-danger/30 bg-danger-bg px-3 py-2 text-[12px] text-danger"
           >
             {error}
           </div>
@@ -419,7 +401,7 @@ const RewardForm = () => {
             <button
               type="button"
               onClick={addSlab}
-              className="rounded-lg border border-border px-2.5 py-1 text-[11px] font-medium text-brand-700 hover:bg-brand-50"
+              className="rounded-lg border border-border px-2.5 py-1 text-[12px] font-medium text-brand-700 hover:bg-brand-50"
             >
               + Add slab
             </button>
@@ -480,7 +462,7 @@ const RewardForm = () => {
                       <button
                         type="button"
                         onClick={() => removeSlab(index)}
-                        className="shrink-0 rounded-lg border border-danger/30 px-2 text-[11px] text-danger hover:bg-danger-bg"
+                        className="shrink-0 rounded-lg border border-danger/30 px-2 text-[12px] text-danger hover:bg-danger-bg"
                         title="Remove slab"
                       >
                         ×
@@ -498,7 +480,7 @@ const RewardForm = () => {
             <button
               type="button"
               onClick={addRecharge}
-              className="rounded-lg border border-border px-2.5 py-1 text-[11px] font-medium text-brand-700 hover:bg-brand-50"
+              className="rounded-lg border border-border px-2.5 py-1 text-[12px] font-medium text-brand-700 hover:bg-brand-50"
             >
               + Add tier
             </button>
@@ -559,7 +541,7 @@ const RewardForm = () => {
                       <button
                         type="button"
                         onClick={() => removeRecharge(index)}
-                        className="shrink-0 rounded-lg border border-danger/30 px-2 text-[11px] text-danger hover:bg-danger-bg"
+                        className="shrink-0 rounded-lg border border-danger/30 px-2 text-[12px] text-danger hover:bg-danger-bg"
                         title="Remove tier"
                       >
                         ×

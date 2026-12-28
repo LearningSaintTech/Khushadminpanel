@@ -43,7 +43,7 @@ const MoneyFeaturesRedeemCoins = () => {
 
   return (
     <div className="text-stone-900">
-        <div className="mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-white p-1.5 shadow-sm">
+        <div className="list-bar flex flex-wrap items-center gap-2">
           <h1 className="mr-auto flex min-w-0 items-center gap-2 text-base font-bold tracking-tight sm:text-lg">
               <Coins className="h-4 w-4 text-violet-600 shrink-0" />
               Redeem coins
@@ -51,14 +51,14 @@ const MoneyFeaturesRedeemCoins = () => {
             <button
               type="button"
               onClick={load}
-              className="inline-flex items-center gap-1 rounded-lg border border-border bg-white px-2.5 py-1.5 text-[11px] font-medium text-stone-700 hover:bg-canvas-muted"
+              className="inline-flex items-center gap-1 rounded-lg border border-border bg-white px-2.5 py-1.5 text-[12px] font-medium text-stone-700 hover:bg-canvas-muted"
             >
               <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
               Refresh
             </button>
             <Link
               to={ap("rewards")}
-              className="inline-flex items-center gap-1 rounded-full bg-brand-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-brand-700"
+              className="inline-flex items-center gap-1 rounded-lg bg-brand-600 px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-brand-700"
             >
               <Settings size={14} />
               Edit rules
@@ -66,7 +66,7 @@ const MoneyFeaturesRedeemCoins = () => {
         </div>
 
       {loading ? (
-        <div className="rounded-xl border border-border bg-white p-6 text-center text-[11px] text-stone-500 shadow-sm">
+        <div className="list-empty p-6 text-center text-[12px] text-stone-500">
           Loading…
         </div>
       ) : (
@@ -106,7 +106,7 @@ const MoneyFeaturesRedeemCoins = () => {
               <p className="text-gray-600">No reward rules configured yet.</p>
               <Link
                 to={`${basePath}/rewards/create`}
-                className="mt-3 inline-block text-indigo-600 font-medium hover:underline"
+                className="mt-3 inline-block text-brand-600 font-medium hover:underline"
               >
                 Create reward policy
               </Link>
@@ -115,7 +115,7 @@ const MoneyFeaturesRedeemCoins = () => {
             <div className="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-3">
               <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
                 <h2 className="mb-2 text-xs font-semibold text-slate-900">Redemption rules</h2>
-                <dl className="space-y-1.5 text-[11px]">
+                <dl className="space-y-1.5 text-[12px]">
                   <div className="flex justify-between">
                     <dt className="text-slate-500">Min points to redeem</dt>
                     <dd className="font-semibold text-slate-900">{redemption?.min_points_required ?? "—"}</dd>
@@ -129,7 +129,7 @@ const MoneyFeaturesRedeemCoins = () => {
 
               <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
                 <h2 className="mb-2 text-xs font-semibold text-slate-900">Earning & expiry</h2>
-                <dl className="space-y-1.5 text-[11px]">
+                <dl className="space-y-1.5 text-[12px]">
                   <div className="flex justify-between">
                     <dt className="text-slate-500">Earning type</dt>
                     <dd className="font-semibold text-slate-900">{earning?.type ?? "—"}</dd>
@@ -153,8 +153,8 @@ const MoneyFeaturesRedeemCoins = () => {
                 <div className="lg:col-span-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
                   <h2 className="mb-2 text-xs font-semibold text-slate-900">Wallet recharge bonus slabs</h2>
                   <div className="overflow-x-auto">
-                    <table className="w-full text-[11px]">
-                      <thead className="text-[10px] uppercase tracking-wide text-slate-500 border-b border-slate-200">
+                    <table className="w-full text-[12px]">
+                      <thead className="text-[12px] uppercase tracking-wide text-slate-500 border-b border-slate-200">
                         <tr>
                           <th className="text-left py-2">Min</th>
                           <th className="text-left py-2">Max</th>
@@ -181,8 +181,8 @@ const MoneyFeaturesRedeemCoins = () => {
                 <div className="lg:col-span-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
                   <h2 className="mb-2 text-xs font-semibold text-slate-900">Order earning slabs</h2>
                   <div className="overflow-x-auto">
-                    <table className="w-full text-[11px]">
-                      <thead className="text-[10px] uppercase tracking-wide text-slate-500 border-b border-slate-200">
+                    <table className="w-full text-[12px]">
+                      <thead className="text-[12px] uppercase tracking-wide text-slate-500 border-b border-slate-200">
                         <tr>
                           <th className="text-left py-2">Min</th>
                           <th className="text-left py-2">Max</th>

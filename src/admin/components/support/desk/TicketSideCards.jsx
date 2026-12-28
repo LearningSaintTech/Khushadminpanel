@@ -4,7 +4,7 @@ import { SupportChatMessageBubble } from "../SupportChatMessage";
 import { ChannelBadge, CsatStars, TicketStatusBadge, formatDt, handoffReasonLabel, unwrapData } from "../supportShared";
 
 const card = "rounded-xl border border-border bg-white p-4 shadow-sm";
-const title = "flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-stone-500";
+const title = "flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-stone-500";
 
 /** Why the AI handed over + its summary, SLA timer state and the customer's rating. */
 export function HandoffCard({ ticket }) {
@@ -21,7 +21,7 @@ export function HandoffCard({ ticket }) {
       <h2 className={title}>
         <Bot size={13} /> Handover
       </h2>
-      <div className="mt-2 space-y-2 text-[11px] text-stone-700">
+      <div className="mt-2 space-y-2 text-[12px] text-stone-700">
         {h.reason ? (
           <p>
             <span className="text-stone-400">Reason: </span>
@@ -43,7 +43,7 @@ export function HandoffCard({ ticket }) {
           </p>
         ) : null}
         {ticket.slaBreachedAt && replied ? (
-          <p className="text-[10px] text-red-600">Reply deadline was missed ({formatDt(ticket.slaBreachedAt)})</p>
+          <p className="text-[12px] text-red-600">Reply deadline was missed ({formatDt(ticket.slaBreachedAt)})</p>
         ) : null}
         {ticket.reopenCount ? <p className="text-stone-500">Reopened {ticket.reopenCount} time(s)</p> : null}
         {ticket.csat?.rating ? (
@@ -86,7 +86,7 @@ function ChatPreviewModal({ row, load, onClose }) {
         <div className="flex items-start justify-between gap-2 border-b border-border px-4 py-3">
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-stone-900">{row.subject || row.ticketNumber}</p>
-            <p className="text-[10px] text-stone-500">
+            <p className="text-[12px] text-stone-500">
               {row.orderCode ? `Order ${row.orderCode} · ` : ""}Read only: {row.status === "BOT" ? "the AI is handling this chat" : "this chat is not yours"}
             </p>
           </div>
@@ -95,9 +95,9 @@ function ChatPreviewModal({ row, load, onClose }) {
           </button>
         </div>
         <div className="flex-1 space-y-3 overflow-y-auto p-4">
-          {error ? <p className="text-[11px] text-red-700">{error}</p> : null}
-          {!data && !error ? <p className="text-[11px] text-stone-400">Loading…</p> : null}
-          {data?.hasOlder ? <p className="text-center text-[10px] text-stone-400">Showing the latest 50 messages</p> : null}
+          {error ? <p className="text-[12px] text-red-700">{error}</p> : null}
+          {!data && !error ? <p className="text-[12px] text-stone-400">Loading…</p> : null}
+          {data?.hasOlder ? <p className="text-center text-[12px] text-stone-400">Showing the latest 50 messages</p> : null}
           {(data?.messages || []).map((m) => (
             <SupportChatMessageBubble key={m._id} msg={m} />
           ))}
@@ -158,12 +158,12 @@ export function CustomerHistoryCard({ ticketId, customerId = null, fetchHistory,
   return (
     <div className={card}>
       <h2 className={title}>
-        <History size={13} /> Customer's other chats{openCount ? <span className="rounded-full bg-amber-100 px-1.5 text-[10px] normal-case text-amber-900">{openCount} open</span> : null}
+        <History size={13} /> Customer's other chats{openCount ? <span className="rounded-full bg-amber-100 px-1.5 text-[12px] normal-case text-amber-900">{openCount} open</span> : null}
       </h2>
       {rows == null ? (
-        <p className="mt-2 text-[11px] text-stone-400">Loading…</p>
+        <p className="mt-2 text-[12px] text-stone-400">Loading…</p>
       ) : rows.length === 0 ? (
-        <p className="mt-2 text-[11px] text-stone-400">First conversation with this customer.</p>
+        <p className="mt-2 text-[12px] text-stone-400">First conversation with this customer.</p>
       ) : (
         <ul className="mt-2 max-h-48 space-y-1.5 overflow-y-auto">
           {rows.map((t) => (
@@ -172,14 +172,14 @@ export function CustomerHistoryCard({ ticketId, customerId = null, fetchHistory,
                 type="button"
                 disabled={!onOpen && !fetchChat}
                 onClick={() => open(t)}
-                className="w-full rounded-lg border border-border px-2 py-1.5 text-left text-[11px] hover:bg-canvas-muted disabled:cursor-default"
+                className="w-full rounded-lg border border-border px-2 py-1.5 text-left text-[12px] hover:bg-canvas-muted disabled:cursor-default"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="truncate font-medium text-stone-800">{t.subject || t.ticketNumber}</span>
                   <TicketStatusBadge status={t.status} />
                 </div>
-                {t.lastMessage ? <p className="mt-0.5 truncate text-[10px] text-stone-500">{t.lastMessage}</p> : null}
-                <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] text-stone-400">
+                {t.lastMessage ? <p className="mt-0.5 truncate text-[12px] text-stone-500">{t.lastMessage}</p> : null}
+                <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[12px] text-stone-400">
                   <span className="font-mono">{t.orderCode || t.ticketNumber}</span>
                   <ChannelBadge channel={t.channel} />
                   <span>{formatDt(t.createdAt)}</span>

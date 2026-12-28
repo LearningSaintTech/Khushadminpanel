@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Search, Headphones, Clock, Loader2 } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import { getOrders, getSingleOrder } from "../orders/api/orderApi";
 import SupportCaseWorkspace from "./SupportCaseWorkspace";
@@ -70,6 +71,13 @@ export default function SupportRoomPage() {
     }
   }, []);
 
+  // The Orders list links here with ?order=<id>.
+  const [searchParams] = useSearchParams();
+  const linkedOrderId = searchParams.get("order");
+  useEffect(() => {
+    if (linkedOrderId) openCase(linkedOrderId);
+  }, [linkedOrderId, openCase]);
+
   const refreshCase = useCallback(async () => {
     if (!order?.orderId) return;
     await openCase(order.orderId);
@@ -134,7 +142,7 @@ export default function SupportRoomPage() {
     return (
       <div className="text-stone-900">
         {caseLoading ? (
-          <p className="mb-2 text-[11px] text-stone-500">Refreshing case…</p>
+          <p className="mb-2 text-[12px] text-stone-500">Refreshing case…</p>
         ) : null}
         <SupportCaseWorkspace
           order={order}
@@ -161,14 +169,14 @@ export default function SupportRoomPage() {
         </Alert>
       ) : null}
       {!canAct ? (
-        <div className="mb-2 rounded-xl border border-warning/30 bg-warning/10 px-3 py-2 text-[11px] text-stone-800">
+        <div className="mb-2 rounded-xl border border-warning/30 bg-warning/10 px-3 py-2 text-[12px] text-stone-800">
           View-only Support Room — you can open cases but cannot submit actions.
         </div>
       ) : null}
 
       <form
         onSubmit={runSearch}
-        className="mb-2 flex flex-wrap items-end gap-2 rounded-xl border border-border bg-white p-1.5 shadow-sm"
+        className="list-bar flex flex-wrap items-end gap-2"
       >
         <div className="min-w-[16rem] flex-1">
           <label className={labelClass}>Search</label>
@@ -203,7 +211,7 @@ export default function SupportRoomPage() {
 
       {results.length > 1 ? (
         <div className={`${tableScrollShell} mb-2 max-h-80`}>
-          <div className="border-b border-border bg-canvas-muted px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-stone-500">
+          <div className="border-b border-border bg-canvas-muted px-2 py-1.5 text-[12px] font-semibold uppercase tracking-wide text-stone-500">
             {results.length} matches
           </div>
           <ul className="divide-y divide-border">
@@ -216,8 +224,8 @@ export default function SupportRoomPage() {
                     onClick={() => openCase(oid)}
                     className="w-full px-2 py-1.5 text-left transition-colors hover:bg-brand-50/30"
                   >
-                    <span className="font-mono text-[11px] font-medium text-stone-900">{oid}</span>
-                    <span className="mt-0.5 block text-[10px] text-stone-500">
+                    <span className="font-mono text-[12px] font-medium text-stone-900">{oid}</span>
+                    <span className="mt-0.5 block text-[12px] text-stone-500">
                       {row.user?.name || row.address?.name || "—"} ·{" "}
                       {row.user?.phoneNumber || row.address?.phone || "—"} ·{" "}
                       {row.status || "—"}
@@ -232,7 +240,7 @@ export default function SupportRoomPage() {
 
       {recent.length > 0 ? (
         <section className="rounded-xl border border-border bg-white p-3 shadow-sm">
-          <h2 className="mb-2 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-stone-500">
+          <h2 className="mb-2 flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-stone-500">
             <Clock size={12} />
             Recent cases
           </h2>
@@ -245,10 +253,10 @@ export default function SupportRoomPage() {
                   className={`${btnOutline} w-full justify-start !px-2.5 !py-1.5`}
                 >
                   <span className="min-w-0 text-left">
-                    <span className="block font-mono text-[11px] font-medium text-stone-900">
+                    <span className="block font-mono text-[12px] font-medium text-stone-900">
                       {c.orderId}
                     </span>
-                    <span className="block truncate text-[10px] text-stone-500">
+                    <span className="block truncate text-[12px] text-stone-500">
                       {[c.name, c.phone].filter(Boolean).join(" · ") || "—"}
                     </span>
                   </span>
@@ -260,7 +268,7 @@ export default function SupportRoomPage() {
       ) : null}
 
       {caseLoading ? (
-        <p className="mt-3 flex items-center gap-1.5 text-[11px] text-stone-500">
+        <p className="mt-3 flex items-center gap-1.5 text-[12px] text-stone-500">
           <Loader2 className="h-3.5 w-3.5 animate-spin text-brand-600" /> Opening case…
         </p>
       ) : null}

@@ -1,121 +1,87 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
-import toast from "react-hot-toast";
-import { Search, Loader2 } from "lucide-react";
-import { useAdminPanelBasePath } from "../../../context/AdminPanelBasePathContext";
 import { getEarningsAttribution } from "../../apis/Earningsapi";
-import {
-  PageHeader,
-  FormSection,
-  Field,
-  fieldClass,
-  btnPrimary,
-  shortId,
-  extractCommunityRecord,
-} from "./earningsShared";
+import { ListBar, Person, Status, TableMessage } from "../community/communityUi";
+import { useList, usePanelPath, usePeople, useUrlFilters } from "../community/communityHooks";
+import { COMMISSION_LABELS, ROLE_LABELS, fmtInr, shortId, tableHeadClass, tableScrollShell, thClass } from "./earningsShared";
+
+/** One row per item on the order, with the commissions it earned. */
+const fetchList = async ({ orderId }) => {
+  if (!orderId) return { items: [] };
+  const res = await getEarningsAttribution({ orderId });
+  const order = res?.data ?? res ?? {};
+  const left = [...(order.commissions || [])];
+  const items = (order.items || []).map((item) => {
+    const mine = left.filter((c) => String(c.itemId) === String(item.itemId) && (!c.sku || !item.sku || c.sku === item.sku));
+    mine.forEach((c) => left.splice(left.indexOf(c), 1));
+    return { ...item, commissions: mine };
+  });
+  // A commission whose item is no longer on the order still shows.
+  left.forEach((c) => items.push({ itemId: c.itemId, sku: c.sku, contentId: c.contentId, commissions: [c] }));
+  return { items };
+};
 
 const EarningsAttribution = () => {
-  const basePath = useAdminPanelBasePath();
-  const ap = (s) =>
-    `${basePath}/${String(s || "").replace(/^\/+/, "")}`.replace(/\/+/g, "/");
-
-  const [orderId, setOrderId] = useState("");
-  const [itemId, setItemId] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState(null);
-
-  const handleLookup = async (e) => {
-    e.preventDefault();
-    if (!orderId.trim() && !itemId.trim()) {
-      toast.error("Provide orderId and/or itemId");
-      return;
-    }
-    setLoading(true);
-    setResult(null);
-    try {
-      const params = {};
-      if (orderId.trim()) params.orderId = orderId.trim();
-      if (itemId.trim()) params.itemId = itemId.trim();
-      console.log("[Earnings] attribution params", params);
-      const res = await getEarningsAttribution(params);
-      const record = extractCommunityRecord(res);
-      console.log("[Earnings] parsed attribution", record);
-      setResult(record);
-    } catch (err) {
-      toast.error(err?.message || "Lookup failed");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const ap = usePanelPath();
+  const url = useUrlFilters();
+  const orderId = url.get("orderId");
+  const list = useList(fetchList, { orderId });
+  const people = usePeople(list.items.flatMap((row) => [row.contentAuthorId, ...row.commissions.map((c) => c.beneficiaryUserId)]));
 
   return (
-    <div className="mx-auto max-w-2xl text-stone-900">
-      <PageHeader
-        icon={Search}
-        title="Attribution lookup"
-        subtitle="GET /admin/earnings/attribution?orderId=&itemId="
-        backLink={
-          <Link
-            to={ap("earnings")}
-            className="rounded-lg border border-border bg-white px-2.5 py-1.5 text-[11px] font-medium text-stone-700 hover:bg-canvas-muted"
-          >
-            ← Earnings
-          </Link>
-        }
+    <div className="text-stone-900">
+      <ListBar
+        title="Attribution"
+        search={{
+          value: orderId,
+          placeholder: "Full order ID",
+          onSearch: (next) => (next === orderId ? list.reload() : url.apply({ orderId: next })),
+        }}
       />
-
-      <FormSection
-        title="Lookup"
-        hint="Used when supporting creator commission disputes."
-      >
-        <form onSubmit={handleLookup} className="space-y-2.5">
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            <Field label="Order ID">
-              <input
-                className={fieldClass}
-                value={orderId}
-                onChange={(e) => setOrderId(e.target.value)}
-                placeholder="Mongo order id"
-              />
-            </Field>
-            <Field label="Item ID">
-              <input
-                className={fieldClass}
-                value={itemId}
-                onChange={(e) => setItemId(e.target.value)}
-                placeholder="Catalog item id"
-              />
-            </Field>
-          </div>
-          <button type="submit" disabled={loading} className={btnPrimary}>
-            {loading ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Search className="h-3.5 w-3.5" />
-            )}
-            Lookup
-          </button>
-        </form>
-      </FormSection>
-
-      {result ? (
-        <FormSection title="Result">
-          <pre className="max-h-96 overflow-auto rounded-lg border border-border bg-canvas-muted p-3 text-[10px] text-stone-800">
-            {JSON.stringify(result, null, 2)}
-          </pre>
-          {result.contentId || result.contentAuthorId ? (
-            <p className="mt-2 text-[11px] text-stone-600">
-              contentId:{" "}
-              <span className="font-mono">{shortId(result.contentId)}</span>
-              {" · "}
-              author:{" "}
-              <span className="font-mono">
-                {shortId(result.contentAuthorId || result.authorId)}
-              </span>
-            </p>
-          ) : null}
-        </FormSection>
-      ) : null}
+      <div className={tableScrollShell}>
+        <table className="w-full min-w-[760px] text-left text-[12px]">
+          <thead className={tableHeadClass}>
+            <tr>
+              <th className={thClass}>Item</th>
+              <th className={thClass}>Item status</th>
+              <th className={thClass}>Bought from</th>
+              <th className={thClass}>Post by</th>
+              <th className={thClass}>Who earned</th>
+            </tr>
+          </thead>
+          <tbody>
+            {list.loading || !list.items.length ? (
+              <TableMessage columns={5} loading={list.loading}>
+                {list.error || (orderId ? "This order has no items" : "Search an order ID to see who earned from each item")}
+              </TableMessage>
+            ) : list.items.map((row, i) => (
+              <tr key={`${row.itemId}-${i}`} className="border-b border-border/70">
+                <td className="font-medium text-stone-900">{row.sku || shortId(row.itemId)}</td>
+                <td><Status value={row.status} /></td>
+                <td>
+                  {row.contentId ? (
+                    <Link className="text-brand-700 hover:underline" to={ap(`community/content?id=${row.contentId}`)}>A post or reel</Link>
+                  ) : "The shop"}
+                </td>
+                <td><Person user={people[row.contentAuthorId]} id={row.contentAuthorId} /></td>
+                <td>
+                  {row.commissions.length ? (
+                    <ul className="space-y-1.5">
+                      {row.commissions.map((c) => (
+                        <li key={c._id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                          <Person user={people[c.beneficiaryUserId]} id={c.beneficiaryUserId} />
+                          <span className="text-stone-500">{ROLE_LABELS[c.role] || c.role}</span>
+                          <span className="font-semibold">{fmtInr(c.commissionAmount)}</span>
+                          <Status value={c.status} label={COMMISSION_LABELS[c.status]} />
+                        </li>
+                      ))}
+                    </ul>
+                  ) : <span className="text-stone-500">Nobody</span>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 };

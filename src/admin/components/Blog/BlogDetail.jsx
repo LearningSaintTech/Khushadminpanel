@@ -1,30 +1,36 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Loader2, MessageSquare, Pencil } from "lucide-react";
+import { Loader2, MessageSquare, Pencil } from "lucide-react";
 import { getBlogPostById } from "../../apis/BlogApi";
 import { useAdminPanelBasePath } from "../../../context/AdminPanelBasePathContext";
 import BlogCommentThreadList from "./BlogCommentThreadList";
 import { formatPublishDateTime, getBlogStatus } from "./blogStatus";
+import { Crumbs } from "../../ui/Crumbs";
+import { btnOutline, btnPrimary } from "../Section/sectionShared";
 
-function DetailSection({ title, children }) {
+/** One part of the card: its name on the left, its content on the right. */
+function Part({ title, hint, children }) {
   return (
-    <section className="rounded-xl border border-border bg-white p-3 shadow-sm">
-      <h2 className="mb-2 border-b border-border pb-2 text-xs font-semibold text-stone-900">
-        {title}
-      </h2>
-      {children}
+    <section className="p-3">
+      <div className="box-head">
+        <h2 className="text-xs font-semibold text-stone-900">{title}</h2>
+        {hint ? <p className="mt-0.5 text-[12px] text-stone-500">{hint}</p> : null}
+      </div>
+      <div className="min-w-0">{children}</div>
     </section>
   );
 }
 
-function MetaRow({ label, value }) {
+function Facts({ items }) {
   return (
-    <div className="flex flex-col gap-0.5 sm:flex-row sm:items-start sm:gap-3">
-      <span className="w-28 shrink-0 text-[10px] font-semibold uppercase tracking-wide text-stone-500">
-        {label}
-      </span>
-      <span className="text-[11px] text-stone-800">{value}</span>
-    </div>
+    <dl className="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4">
+      {items.map(([label, value]) => (
+        <div key={label} className="min-w-0">
+          <dt className="text-[12px] text-stone-500">{label}</dt>
+          <dd className="mt-0.5 break-words text-[13px] font-medium text-stone-900">{value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -62,174 +68,142 @@ export default function BlogDetail() {
     if (id) loadPost();
   }, [id]);
 
-  if (loading) {
-    return (
-      <div className="flex items-center gap-2 rounded-xl border border-border bg-white p-6 text-[11px] text-stone-500">
-        <Loader2 size={16} className="animate-spin" />
-        Loading blog details...
-      </div>
-    );
-  }
+  const back = () => navigate(ap("blog"));
 
-  if (error || !post) {
+  if (loading || error || !post) {
     return (
-      <div className="space-y-3">
-        <button
-          type="button"
-          onClick={() => navigate(ap("blog"))}
-          className="inline-flex items-center gap-1 rounded-lg border border-border bg-white px-2.5 py-1.5 text-[11px] font-semibold text-stone-700"
-        >
-          <ArrowLeft size={14} />
-          Back to all blogs
-        </button>
-        <div className="rounded-xl border border-danger/30 bg-red-50 p-4 text-[11px] text-danger">
-          {error || "Blog post not found."}
+      <div className="text-stone-900">
+        <Crumbs title={loading ? "Loading…" : "Blog post"} onBack={back} />
+        <div className="list-empty flex items-center justify-center gap-2 p-12 text-[12px] text-stone-500">
+          {loading ? (
+            <>
+              <Loader2 size={16} className="animate-spin" aria-hidden />
+              Loading the post…
+            </>
+          ) : (
+            <span className="text-danger">{error || "Blog post not found."}</span>
+          )}
         </div>
       </div>
     );
   }
+
+  const status = getBlogStatus(post);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-3 text-stone-900">
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => navigate(ap("blog"))}
-          className="inline-flex items-center gap-1 rounded-lg border border-border bg-white px-2.5 py-1.5 text-[11px] font-semibold text-stone-700"
-        >
-          <ArrowLeft size={14} />
-          All blogs
-        </button>
-        <button
-          type="button"
-          onClick={() => navigate(ap(`blog/edit/${post.id}`))}
-          className="inline-flex items-center gap-1 rounded-lg bg-brand-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-brand-700"
-        >
-          <Pencil size={14} />
-          Edit post
-        </button>
-        <button
-          type="button"
-          onClick={() =>
-            navigate(
-              `${ap("blog/comments")}?blogId=${encodeURIComponent(post.id)}&blogTitle=${encodeURIComponent(post.title)}`,
-            )
-          }
-          className="inline-flex items-center gap-1 rounded-lg border border-border bg-white px-3 py-1.5 text-[11px] font-semibold text-stone-700 hover:bg-canvas-muted"
-        >
-          <MessageSquare size={14} />
-          All comments
-        </button>
-      </div>
+    <div className="text-stone-900">
+      <Crumbs title={post.title} onBack={back} />
 
-      <div className="overflow-hidden rounded-xl border border-border bg-white shadow-sm">
-        {post.image ? (
-          <img
-            src={post.image}
-            alt={post.imageAlt || post.title}
-            className="h-56 w-full object-cover sm:h-72"
-          />
-        ) : null}
-        <div className="p-4 sm:p-5">
-          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-brand-600">
-            {post.category}
-          </p>
-          <h1 className="mt-2 text-xl font-bold tracking-tight sm:text-2xl">{post.title}</h1>
-          <p className="mt-2 text-[11px] text-stone-500">/{post.slug}</p>
-          {post.excerpt ? (
-            <p className="mt-3 text-sm leading-relaxed text-stone-700">{post.excerpt}</p>
-          ) : null}
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-        <DetailSection title="Post metadata">
-          <div className="space-y-2">
-            <MetaRow label="Author" value={post.author} />
-            <MetaRow label="Publish date" value={formatPublishDateTime(post.publishedAt) || post.date} />
-            <MetaRow label="Read time" value={post.readTime} />
-            <MetaRow
-              label="Status"
-              value={
-                getBlogStatus(post).label === "Scheduled"
-                  ? "Scheduled (shows in the app from the publish date)"
-                  : getBlogStatus(post).label
-              }
-            />
-            <MetaRow label="FAQs" value={post.faqs?.length ?? 0} />
-            <MetaRow label="Views" value={post.viewCount ?? 0} />
-            <MetaRow label="Likes" value={post.likeCount ?? 0} />
-            <MetaRow label="Comments" value={post.commentCount ?? 0} />
-          </div>
-        </DetailSection>
-
-        <DetailSection title="SEO & media">
-          <div className="space-y-2">
-            <MetaRow label="Hero alt" value={post.imageAlt || "—"} />
-            <MetaRow label="Inline alt" value={post.body?.inlineImageAlt || "—"} />
-            <MetaRow label="Category slug" value={post.categorySlug || "—"} />
-          </div>
-        </DetailSection>
-      </div>
-
-      <DetailSection title="Article body">
-        <div className="space-y-4">
-          <p className="text-sm leading-relaxed text-stone-800">{post.body?.intro}</p>
-
-          {(post.body?.sections || []).map((section, index) => (
-            <div
-              key={`${section.subheading}-${index}`}
-              className="space-y-4 border-t border-border pt-4 first:border-t-0 first:pt-0"
-            >
-              {section.inlineImage ? (
-                <img
-                  src={section.inlineImage}
-                  alt={section.inlineImageAlt || ""}
-                  className="max-h-80 w-full rounded-xl object-cover"
-                />
-              ) : null}
-
-              {section.subheading ? (
-                <h3 className="text-base font-bold text-stone-900">{section.subheading}</h3>
-              ) : null}
-
-              <div className="space-y-3">
-                {(section.paragraphs || []).map((paragraph) => (
-                  <p
-                    key={`${index}-${paragraph.slice(0, 32)}`}
-                    className="text-sm leading-relaxed text-stone-800"
-                  >
-                    {paragraph}
-                  </p>
-                ))}
+      <article>
+        <Part title="Post" hint="How it appears at the top of the article.">
+          <div className="flex flex-col gap-4 sm:flex-row">
+            {post.image ? (
+              <img
+                src={post.image}
+                alt={post.imageAlt || post.title}
+                className="h-44 w-full shrink-0 rounded-lg border border-border bg-canvas-muted object-contain sm:w-64"
+              />
+            ) : null}
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className={`inline-flex rounded-full px-2 py-0.5 text-[12px] font-semibold ${status.className}`}>
+                  {status.label}
+                </span>
+                <span className="text-[12px] font-semibold text-brand-700">{post.category}</span>
               </div>
-
-              {section.quote ? (
-                <blockquote className="border-l-4 border-brand-200 pl-4 text-sm italic text-stone-700">
-                  &ldquo;{section.quote}&rdquo;
-                </blockquote>
+              <h2 className="mt-2 text-lg font-bold leading-snug">{post.title}</h2>
+              <p className="mt-1 break-all text-[12px] text-stone-500">/{post.slug}</p>
+              {post.excerpt ? (
+                <p className="mt-2 max-w-3xl text-[13px] leading-relaxed text-stone-700">{post.excerpt}</p>
+              ) : null}
+              {status.label === "Scheduled" ? (
+                <p className="mt-2 text-[12px] text-stone-500">Customers see it from the publish date.</p>
               ) : null}
             </div>
-          ))}
-        </div>
-      </DetailSection>
+          </div>
+        </Part>
 
-      {post.faqs?.length ? (
-        <DetailSection title={`FAQs (${post.faqs.length})`}>
-          <div className="space-y-3">
-            {post.faqs.map((faq, index) => (
-              <div key={`${index}-${faq.question.slice(0, 32)}`} className="rounded-lg border border-border p-3">
-                <p className="text-sm font-semibold text-stone-900">{faq.question}</p>
-                <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-stone-700">{faq.answer}</p>
+        <Part title="Details">
+          <Facts
+            items={[
+              ["Author", post.author || "—"],
+              ["Publish date", formatPublishDateTime(post.publishedAt) || post.date || "—"],
+              ["Read time", post.readTime || "—"],
+              ["Category web address", post.categorySlug || "—"],
+              ["Views", (post.viewCount ?? 0).toLocaleString("en-IN")],
+              ["Likes", (post.likeCount ?? 0).toLocaleString("en-IN")],
+              ["Comments", (post.commentCount ?? 0).toLocaleString("en-IN")],
+              ["FAQs", post.faqs?.length ?? 0],
+              ["Main picture text", post.imageAlt || "—"],
+              ["Inside picture text", post.body?.inlineImageAlt || "—"],
+            ]}
+          />
+        </Part>
+
+        <Part title="Article">
+          <div className="max-w-3xl space-y-4 text-[13px] leading-relaxed text-stone-800">
+            {post.body?.intro ? <p>{post.body.intro}</p> : null}
+            {(post.body?.sections || []).map((section, index) => (
+              <div key={`${section.subheading}-${index}`} className="space-y-2.5">
+                {section.inlineImage ? (
+                  <img
+                    src={section.inlineImage}
+                    alt={section.inlineImageAlt || ""}
+                    className="max-h-64 max-w-full rounded-lg border border-border object-contain"
+                  />
+                ) : null}
+                {section.subheading ? (
+                  <h3 className="text-sm font-bold text-stone-900">{section.subheading}</h3>
+                ) : null}
+                {(section.paragraphs || []).map((paragraph, i) => (
+                  <p key={i}>{paragraph}</p>
+                ))}
+                {section.quote ? (
+                  <blockquote className="border-l-4 border-brand-200 pl-3 italic text-stone-700">
+                    &ldquo;{section.quote}&rdquo;
+                  </blockquote>
+                ) : null}
               </div>
             ))}
           </div>
-        </DetailSection>
-      ) : null}
+        </Part>
 
-      <DetailSection title="Comments & replies">
-        <BlogCommentThreadList blogId={post.id} blogTitle={post.title} compact />
-      </DetailSection>
+        {post.faqs?.length ? (
+          <Part title="FAQs" hint="Shown below the article.">
+            <div className="max-w-3xl divide-y divide-border/60">
+              {post.faqs.map((faq, index) => (
+                <div key={index} className="py-2.5 first:pt-0 last:pb-0">
+                  <p className="text-[13px] font-semibold text-stone-900">{faq.question}</p>
+                  <p className="mt-0.5 whitespace-pre-line text-[13px] leading-relaxed text-stone-700">{faq.answer}</p>
+                </div>
+              ))}
+            </div>
+          </Part>
+        ) : null}
+
+        <Part title="Comments" hint="Hide a comment to remove it from the website, or delete it for good.">
+          <BlogCommentThreadList blogId={post.id} />
+        </Part>
+
+        <div className="form-foot flex flex-wrap items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={() =>
+              navigate(
+                `${ap("blog/comments")}?blogId=${encodeURIComponent(post.id)}&blogTitle=${encodeURIComponent(post.title)}`,
+              )
+            }
+            className={btnOutline}
+          >
+            <MessageSquare className="h-3.5 w-3.5" aria-hidden />
+            All comments
+          </button>
+          <button type="button" onClick={() => navigate(ap(`blog/edit/${post.id}`))} className={btnPrimary}>
+            <Pencil className="h-3.5 w-3.5" aria-hidden />
+            Edit post
+          </button>
+        </div>
+      </article>
     </div>
   );
 }

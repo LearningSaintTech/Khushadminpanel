@@ -1,4 +1,5 @@
 // src/admin/pages/Section.jsx
+import toast from "react-hot-toast";
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Plus, Edit, ZoomIn, X, ArrowLeft, Power, Eye, Trash2 } from "lucide-react";
@@ -54,7 +55,7 @@ const Section = () => {
       }
     } catch (error) {
       console.error("[Section] fetchSections failed:", error);
-      alert(error?.response?.data?.message || "Failed to load sections");
+      toast.error(error?.response?.data?.message || "Failed to load sections");
       setSections([]);
       setTotalPages(1);
     } finally {
@@ -85,7 +86,7 @@ const Section = () => {
       setSections(prev => prev.map(s => 
         s._id === section._id ? { ...s, isActive: originalStatus } : s
       ));
-      alert(error?.response?.data?.message || "Failed to update status");
+      toast.error(error?.response?.data?.message || "Failed to update status");
     }
   };
 
@@ -102,7 +103,7 @@ const Section = () => {
       if (selectedSection?._id === section._id) setSelectedSection(null);
     } catch (error) {
       console.error("[Section] deleteSection failed:", error);
-      alert(error?.response?.data?.message || "Failed to delete section");
+      toast.error(error?.response?.data?.message || "Failed to delete section");
     }
   };
 
@@ -132,7 +133,7 @@ const Section = () => {
             </div>
             <button
               onClick={() => navigate("/admin/sections/create")}
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-black hover:bg-gray-900 text-white text-sm font-semibold rounded-lg shadow-sm hover:shadow-md transition-all"
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-lg shadow-sm hover:shadow-md transition-all"
             >
               <Plus size={18} />
               <span>Add New Section</span>
@@ -147,7 +148,7 @@ const Section = () => {
           <button
             onClick={() => setSectionType("ALL")}
             className={`px-4 py-2 rounded-lg font-semibold text-sm transition-colors ${
-              sectionType === "ALL" ? "bg-black text-white" : "bg-white border-2 border-gray-300 text-gray-700 hover:bg-gray-50"
+              sectionType === "ALL" ? "bg-brand-600 text-white" : "bg-white border-2 border-gray-300 text-gray-700 hover:bg-gray-50"
             }`}
           >
             All Sections
@@ -155,7 +156,7 @@ const Section = () => {
           <button
             onClick={() => setSectionType("MANUAL")}
             className={`px-4 py-2 rounded-lg font-semibold text-sm transition-colors ${
-              sectionType === "MANUAL" ? "bg-black text-white" : "bg-white border-2 border-gray-300 text-gray-700 hover:bg-gray-50"
+              sectionType === "MANUAL" ? "bg-brand-600 text-white" : "bg-white border-2 border-gray-300 text-gray-700 hover:bg-gray-50"
             }`}
           >
             Manual
@@ -163,7 +164,7 @@ const Section = () => {
           <button
             onClick={() => setSectionType("CATEGORY")}
             className={`px-4 py-2 rounded-lg font-semibold text-sm transition-colors ${
-              sectionType === "CATEGORY" ? "bg-black text-white" : "bg-white border-2 border-gray-300 text-gray-700 hover:bg-gray-50"
+              sectionType === "CATEGORY" ? "bg-brand-600 text-white" : "bg-white border-2 border-gray-300 text-gray-700 hover:bg-gray-50"
             }`}
           >
             Category
@@ -171,7 +172,7 @@ const Section = () => {
           <button
             onClick={() => setSectionType("FLASH")}
             className={`px-4 py-2 rounded-lg font-semibold text-sm transition-colors ${
-              sectionType === "FLASH" ? "bg-black text-white" : "bg-white border-2 border-gray-300 text-gray-700 hover:bg-gray-50"
+              sectionType === "FLASH" ? "bg-brand-600 text-white" : "bg-white border-2 border-gray-300 text-gray-700 hover:bg-gray-50"
             }`}
           >
             Flash
@@ -194,7 +195,7 @@ const Section = () => {
             </p>
             <button
               onClick={() => navigate("/admin/sections/create")}
-              className="mt-6 inline-flex items-center gap-2 px-6 py-3 bg-black hover:bg-gray-900 text-white font-semibold rounded-lg"
+              className="mt-6 inline-flex items-center gap-2 px-6 py-3 bg-brand-600 hover:bg-brand-700 text-white font-semibold rounded-lg"
             >
               <Plus size={18} /> Create Section
             </button>
@@ -565,7 +566,7 @@ const Section = () => {
                     navigate(`/admin/sections/edit/${selectedSection._id}`);
                   }
                 }}
-                className="px-5 py-2.5 bg-black text-white rounded-lg font-medium hover:bg-gray-900 flex items-center gap-2"
+                className="px-5 py-2.5 bg-brand-600 text-white rounded-lg font-medium hover:bg-brand-700 flex items-center gap-2"
               >
                 <Edit size={16} />
                 Edit Section

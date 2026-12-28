@@ -297,7 +297,7 @@ export default function OTP() {
                 disabled={isSubmitting || otp.join("").length !== 6 || loading}
                 className={`
                   w-full py-4 px-6
-                  bg-black text-white
+                  bg-brand-600 text-white
                   hover:bg-gray-800
                   font-semibold tracking-wide
                   rounded-xl

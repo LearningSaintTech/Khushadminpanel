@@ -41,7 +41,7 @@ export function ModuleAccessCheckboxGroups({
 
         return (
           <div key={groupName}>
-            <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-stone-500">
+            <h3 className="mb-1.5 text-[13px] font-semibold text-ink">
               {groupName}
             </h3>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -57,21 +57,21 @@ export function ModuleAccessCheckboxGroups({
 function ModuleAccessRow({ moduleKey, label, checked, accessLevel, onToggle, onLevelChange }) {
   return (
     <div
-      className={`rounded-lg border px-2.5 py-2 transition ${
+      className={`flex min-h-8 items-center justify-between gap-2 rounded-lg border px-2.5 py-1 transition ${
         checked ? "border-brand-200 bg-white" : "border-border bg-canvas-muted/30 hover:bg-white"
       }`}
     >
-      <label className="flex cursor-pointer items-center gap-2">
+      <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
         <input
           type="checkbox"
           checked={checked}
           onChange={() => onToggle(moduleKey)}
           className="h-3.5 w-3.5 rounded border-border accent-brand-600"
         />
-        <span className="text-[11px] font-medium text-stone-800">{label}</span>
+        <span className="text-[13px] font-medium text-stone-800">{label}</span>
       </label>
       {checked ? (
-        <div className="mt-1.5 flex gap-1 pl-5" role="group" aria-label={`${label} access level`}>
+        <div className="flex shrink-0 gap-1" role="group" aria-label={`${label} access level`}>
           <LevelChip
             active={accessLevel === ACCESS_LEVEL_VIEW}
             onClick={() => onLevelChange(moduleKey, ACCESS_LEVEL_VIEW)}
@@ -95,7 +95,7 @@ function LevelChip({ active, onClick, children }) {
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide transition ${
+      className={`rounded-md px-2 py-0.5 text-[12px] font-medium whitespace-nowrap transition ${
         active
           ? "bg-brand-600 text-white"
           : "bg-canvas-muted text-stone-500 hover:bg-stone-200"

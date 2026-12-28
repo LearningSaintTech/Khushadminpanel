@@ -1,3 +1,4 @@
+import { btnIconDelete, btnIconEdit } from "../Section/sectionShared";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
@@ -7,10 +8,11 @@ import {
   deleteOrderAgent,
   getOrderAgents,
 } from "../../apis/OrderAgentapi";
+import { ListActions } from "../../ui/ListActions";
 
 const LIMIT = 20;
 const btnPrimary =
-  "rounded-lg bg-stone-900 px-3 py-2 text-xs font-semibold text-white hover:bg-stone-800";
+  "rounded-lg bg-brand-600 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-700";
 const inputClass =
   "rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm text-stone-800";
 
@@ -72,25 +74,27 @@ export default function OrderAgentList() {
   };
 
   return (
-    <div className="space-y-4 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <div className="list-bar flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-lg font-semibold text-stone-900">Order Agents</h1>
-          <p className="text-[11px] text-stone-500">
+          <p className="text-[12px] text-stone-500">
             Fulfilment staff — login at /order-agent
           </p>
         </div>
-        <button
-          type="button"
-          className={`${btnPrimary} flex items-center gap-1.5`}
-          onClick={() => navigate(ap("order-agents/create"))}
-        >
-          <Plus size={14} />
-          Add agent
-        </button>
+        <ListActions>
+          <button
+            type="button"
+            className={`${btnPrimary} flex items-center gap-1.5`}
+            onClick={() => navigate(ap("order-agents/create"))}
+          >
+            <Plus size={14} />
+            Add agent
+          </button>
+        </ListActions>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="list-bar flex flex-wrap items-center gap-2">
         <div className="relative">
           <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-stone-400" />
           <input
@@ -111,7 +115,7 @@ export default function OrderAgentList() {
         </select>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-stone-200 bg-white">
+      <div className="list-table overflow-auto">
         {loading ? (
           <div className="flex justify-center py-12">
             <Loader2 className="animate-spin text-stone-400" />
@@ -147,17 +151,21 @@ export default function OrderAgentList() {
                   <td className="px-4 py-3 text-right">
                     <button
                       type="button"
-                      className="mr-2 inline-flex text-stone-600 hover:text-stone-900"
+                      className={`${btnIconEdit} mr-1.5`}
+                      aria-label={`Edit ${agent.name}`}
+                      title="Edit"
                       onClick={() => navigate(ap(`order-agents/edit/${agent._id}`))}
                     >
-                      <Pencil size={16} />
+                      <Pencil size={14} aria-hidden />
                     </button>
                     <button
                       type="button"
-                      className="inline-flex text-red-600 hover:text-red-800"
+                      className={btnIconDelete}
+                      aria-label={`Delete ${agent.name}`}
+                      title="Delete"
                       onClick={() => handleDelete(agent)}
                     >
-                      <Trash2 size={16} />
+                      <Trash2 size={14} aria-hidden />
                     </button>
                   </td>
                 </tr>
@@ -175,7 +183,7 @@ export default function OrderAgentList() {
       </div>
 
       {totalPages > 1 && (
-        <div className="flex justify-center gap-2">
+        <div className="list-foot flex items-center justify-end gap-2">
           <button
             type="button"
             disabled={page <= 1}

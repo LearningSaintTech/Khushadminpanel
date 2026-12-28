@@ -28,12 +28,11 @@ export const getBrands = (page = 1, limit = 10) => {
 export const updateBrand = (id, data) => {
   return apiConnector(
     "PATCH",
-    brandEndpoints.UPDATE_BRAND,
+    `${brandEndpoints.UPDATE_BRAND}/${id}`,
     data,
     {
       "Content-Type": "multipart/form-data",
-    },
-    { brandId: id }
+    }
   );
 };
 

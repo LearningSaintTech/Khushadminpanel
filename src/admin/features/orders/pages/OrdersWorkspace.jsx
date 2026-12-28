@@ -5,7 +5,6 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   getOrders,
   getOrderItems,
-  getAdminOrderSidebarCounts,
   getSingleOrder,
   updateOrderItemStatus,
   updateWholeOrderStatus,
@@ -45,25 +44,9 @@ import { isDebugOrders } from "../../../../utils/logLevel.js";
 import { getPublicStoreUrl } from "../../../../utils/apiConfig.js";
 import logger from "../../../../utils/logger.js";
 import {
-  btnDocSmInvoice,
   DocLabelButton,
   DocManifestButton,
-  orderDetailCard,
-  orderDetailHeader,
-  orderFormSelect,
-  orderSectionTitle,
 } from "../components/orderUiTokens.jsx";
-import {
-  buildAdminAnalyticsCards,
-  buildAdminProviderAnalyticsCards,
-  getAdminAnalyticsSection,
-  getStaleAnalyticsFromPayload,
-  getStatusOptionsForSection,
-  isSidebarCountsViewReady,
-  normalizeStatusToken,
-  sectionTotalFromPayload,
-  unwrapApiData,
-} from "../utils/orderAnalyticsShared.js";
 import {
   describeBindOfferApplicationRow,
   getBindOfferAppliedRows,
@@ -84,8 +67,6 @@ import StatusActionSelect from "../components/StatusActionSelect.jsx";
 import TrackingPanel from "../components/TrackingPanel.jsx";
 import AfterSalesPanel from "../components/AfterSalesPanel.jsx";
 import OrderDetailTabs, {
-  countActiveReturns,
-  countActiveExchanges,
 } from "../components/OrderDetailTabs.jsx";
 import OrderDetailModal from "../components/OrderDetailModal.jsx";
 import AfterSalesFlowSteps, {
@@ -95,7 +76,6 @@ import AfterSalesFlowSteps, {
 import {
   ALL_STATUS_OPTIONS,
   getStatusChangeOptions,
-  statusOptionsForItem as buildStatusOptionsForItem,
 } from "../utils/statusOptions.js";
 import toast from "react-hot-toast";
 import {
@@ -113,7 +93,7 @@ import {
   User,
   CreditCard,
   MapPin,
-  DollarSign,
+  ReceiptText,
   ShoppingBag,
   UserCircle,
   UserMinus,
@@ -134,6 +114,10 @@ import {
 } from "lucide-react";
 import SafeExternalLink from "../../../../components/SafeExternalLink.jsx";
 import { getSafeHttpHref, openSafeExternalUrl } from "../../../../utils/safeUrl.util.js";
+import { ActiveFilters } from "../../../ui/FilterMenu.jsx";
+import { DownloadMenu, OrdersFilterMenu, StatusSelect, ViewMenu } from "../components/OrdersToolbar.jsx";
+import { PanelRow, PanelSection, ProgressSteps, SidePanel } from "../../../ui/SidePanel.jsx";
+import { Crumbs } from "../../../ui/Crumbs";
 
 const VIEW_ORDER = "order";
 const VIEW_ITEM = "item";
@@ -141,18 +125,6 @@ const VIEW_ITEM = "item";
 /** A gift is only "real" when it has an id/name/image; the API sends { giftItemId: "" } for no gift. */
 const isGiftPopulated = (g) =>
   !!g && (!!g.giftItemId || !!g.name || !!g.image);
-
-/** Fulfilment line statuses — mixed filter uses 2+ distinct values from this set. */
-const FULFILMENT_LINE_STATUSES = new Set([
-  "CREATED",
-  "CONFIRMED",
-  "STITCHING",
-  "PROCESSING",
-  "SHIPPED",
-  "OUT_FOR_DELIVERY",
-  "DELIVERED",
-  "CANCELLED",
-]);
 
 const FULFILMENT_STATUS_LABELS = {
   CREATED: "Created",
@@ -212,9 +184,8 @@ function getOrderLineStatusSummary(order) {
     .join(" · ");
 }
 
-/** Matches delivery rules + backend `items[].delivery.type` filter (NORMAL, ONE_DAY, 90_MIN) */
+/** Names of `items[].delivery.type`; old 90 minute orders still show theirs. */
 const DELIVERY_TYPE_TABS = [
-  { value: "", label: "All" },
   { value: "NORMAL", label: "Normal" },
   { value: "ONE_DAY", label: "One day" },
   { value: "90_MIN", label: "90 min" },
@@ -223,25 +194,25 @@ const DELIVERY_TYPE_TABS = [
 function getOrdersUiTokens() {
   return {
     btnPrimary:
-      "inline-flex shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg bg-brand-600 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-brand-700 disabled:opacity-50",
+      "inline-flex shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg bg-brand-600 px-2.5 py-1 text-[12px] font-semibold text-white transition hover:bg-brand-700 disabled:opacity-50",
     btnPrimarySm:
-      "inline-flex h-6 shrink-0 items-center justify-center gap-0.5 whitespace-nowrap rounded-md bg-brand-600 px-2 text-[10px] font-semibold text-white transition hover:bg-brand-700 disabled:opacity-50",
+      "inline-flex h-6 shrink-0 items-center justify-center gap-0.5 whitespace-nowrap rounded-md bg-brand-600 px-2 text-[12px] font-semibold text-white transition hover:bg-brand-700 disabled:opacity-50",
     selectToolbar:
-      "h-6 w-[6.25rem] shrink-0 rounded-md border border-border bg-white px-1.5 text-[10px] text-stone-900 outline-none transition focus:border-brand-500 focus:ring-1 focus:ring-brand-100 disabled:opacity-50",
+      "h-6 w-[6.25rem] shrink-0 rounded-md border border-border bg-white px-1.5 text-[12px] text-stone-900 outline-none transition focus:border-brand-500 focus:ring-1 focus:ring-brand-100 disabled:opacity-50",
     btnOutline:
-      "inline-flex shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-border bg-white px-2.5 py-1 text-[11px] font-medium text-stone-700 transition hover:bg-canvas-muted disabled:opacity-40",
+      "inline-flex shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-border bg-white px-2.5 py-1 text-[12px] font-medium text-stone-700 transition hover:bg-canvas-muted disabled:opacity-40",
     btnAmber:
-      "inline-flex items-center justify-center gap-1 rounded-lg border border-warning/40 bg-warning px-2.5 py-1 text-[11px] font-medium text-white transition hover:opacity-90",
+      "inline-flex items-center justify-center gap-1 rounded-lg border border-warning/40 bg-warning px-2.5 py-1 text-[12px] font-medium text-white transition hover:opacity-90",
     inputCompact:
-      "w-full rounded-lg border border-border bg-white px-2.5 py-1.5 text-[11px] text-stone-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100",
+      "w-full rounded-lg border border-border bg-white px-2.5 py-1.5 text-[12px] text-stone-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100",
     tableScrollShell:
-      "max-h-[calc(100vh-11rem)] w-full min-w-0 overflow-auto overscroll-contain rounded-xl border border-border bg-white shadow-sm [-webkit-overflow-scrolling:touch] [scrollbar-width:thin]",
+      "list-table w-full min-w-0 overflow-auto [-webkit-overflow-scrolling:touch]",
     tableScrollShellMuted:
-      "max-h-[calc(100vh-11rem)] w-full min-w-0 overflow-auto overscroll-contain rounded-xl border border-border bg-white shadow-sm [scrollbar-width:thin]",
+      "list-table w-full min-w-0 overflow-auto",
     pageWrap: "text-stone-900",
     outerWrap: "",
     contentWrap: "",
-    toolbarCard: "mb-2 rounded-xl border border-border bg-white p-1.5 shadow-sm",
+    toolbarCard: "list-bar",
     filterCard: "mb-2 overflow-visible rounded-xl border border-border bg-white shadow-sm",
     tabActive: "bg-brand-600 text-white shadow-sm",
     tabInactive: "border border-border bg-white text-stone-600 hover:bg-canvas-muted",
@@ -250,16 +221,16 @@ function getOrdersUiTokens() {
     paymentTabActive: "bg-warning text-white shadow-sm",
     paymentTabInactive: "border border-border bg-canvas-muted text-stone-700 hover:bg-white",
     thead: "sticky top-0 z-10 bg-canvas-muted/95 shadow-[0_1px_0_0_var(--color-border)]",
-    th: "text-[10px] font-semibold uppercase tracking-wide text-stone-500",
+    th: "text-[12px] font-semibold uppercase tracking-wide text-stone-500",
     rowHover: "hover:bg-brand-50/30",
     checkbox: "h-3.5 w-3.5 rounded border-border accent-brand-600",
     accentText: "text-brand-700",
     errorBox:
-      "mb-2 flex items-center gap-2 rounded-xl border border-danger/30 bg-danger-bg px-3 py-2 text-[11px] text-danger",
+      "mb-2 flex items-center gap-2 rounded-xl border border-danger/30 bg-danger-bg px-3 py-2 text-[12px] text-danger",
     bulkBar:
-      "mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-white px-3 py-2 text-[11px] shadow-sm",
+      "mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-white px-3 py-2 text-[12px] shadow-sm",
     detailItemsToolbar:
-      "mb-2 flex flex-nowrap items-center gap-1.5 overflow-x-auto overscroll-x-contain rounded-xl border border-border bg-white px-2.5 py-1.5 text-[11px] shadow-sm [-webkit-overflow-scrolling:touch] [scrollbar-width:thin]",
+      "mb-2 flex flex-nowrap items-center gap-1.5 overflow-x-auto overscroll-x-contain rounded-xl border border-border bg-white px-2.5 py-1.5 text-[12px] shadow-sm [-webkit-overflow-scrolling:touch] [scrollbar-width:thin]",
     analyticsPanel:
       "mb-2 rounded-xl border border-border bg-white px-2.5 py-2 shadow-sm",
     analyticsCard:
@@ -267,7 +238,7 @@ function getOrdersUiTokens() {
     analyticsCardActive: "border-brand-500 bg-brand-50 ring-2 ring-brand-200",
     analyticsCardIdle: "border-border bg-canvas-muted/30 hover:border-brand-300 hover:bg-brand-50/40",
     detailDocBtn:
-      "inline-flex shrink-0 items-center gap-0.5 rounded border px-1.5 py-0.5 text-[9px] font-medium transition disabled:opacity-60",
+      "inline-flex shrink-0 items-center gap-0.5 rounded border px-1.5 py-0.5 text-[12px] font-medium transition disabled:opacity-60",
     detailDocBtnBrand:
       "border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100",
     detailDocBtnMuted:
@@ -275,9 +246,6 @@ function getOrdersUiTokens() {
     detailShell: "min-w-0 overflow-hidden rounded-xl border border-border bg-white shadow-sm",
     detailHeader: "border-b border-border bg-canvas-muted/40 px-3 py-2",
     detailOverview: "space-y-3 bg-canvas-muted/20 p-3",
-    detailSummaryBox: "overflow-hidden rounded-xl border border-border bg-white shadow-sm",
-    detailSummaryHead:
-      "flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-border bg-white px-3 py-2.5 text-sm",
     detailSummaryCols:
       "grid gap-3 sm:grid-cols-2 xl:grid-cols-3",
     detailSummaryCol:
@@ -288,7 +256,7 @@ function getOrdersUiTokens() {
     detailGrid: "grid grid-cols-1 gap-3 sm:grid-cols-3",
     detailSection: "rounded-lg border border-border bg-canvas-muted/25 p-2.5",
     detailSectionTitle:
-      "mb-2 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-stone-500",
+      "mb-2 flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-stone-500",
     modalOverlay: "fixed inset-0 flex items-center justify-center bg-black/40 px-4",
     modalOverlayDark: "fixed inset-0 flex items-center justify-center bg-black/50 p-4",
     modalShell:
@@ -307,7 +275,7 @@ function getOrdersUiTokens() {
 function OrderDetailRow({ label, children, className = "" }) {
   return (
     <div className={`grid grid-cols-[6.5rem_minmax(0,1fr)] items-start gap-x-3 gap-y-0.5 ${className}`}>
-      <dt className="shrink-0 pt-0.5 text-[11px] text-stone-500">{label}</dt>
+      <dt className="shrink-0 pt-0.5 text-[12px] text-stone-500">{label}</dt>
       <dd className="min-w-0 break-words text-[12px] font-medium leading-snug text-stone-900">
         {children}
       </dd>
@@ -317,11 +285,9 @@ function OrderDetailRow({ label, children, className = "" }) {
 
 function OrderDetailSectionHead({ title, icon: Icon }) {
   return (
-    <div className="mb-2.5 flex items-center gap-1.5 border-b border-border/60 pb-1.5">
+    <div className="box-head flex items-center gap-1.5">
       {Icon ? <Icon className="h-3.5 w-3.5 shrink-0 text-brand-600" aria-hidden /> : null}
-      <h3 className="text-[11px] font-semibold uppercase tracking-wide text-stone-600">
-        {title}
-      </h3>
+      <h3 className="text-[13px] font-semibold text-stone-900">{title}</h3>
     </div>
   );
 }
@@ -330,18 +296,9 @@ function OrderDetailDenseGrid({ children }) {
   return <dl className="flex flex-col gap-1.5">{children}</dl>;
 }
 
-function OrderDetailBlock({ title, icon: Icon, children, className = "" }) {
-  return (
-    <section className={`min-w-0 ${className}`}>
-      <OrderDetailSectionHead title={title} icon={Icon} />
-      <OrderDetailDenseGrid>{children}</OrderDetailDenseGrid>
-    </section>
-  );
-}
-
 function TableScrollHint() {
   return (
-    <p className="mb-1.5 flex items-center gap-1.5 text-[10px] font-medium text-stone-400">
+    <p className="mb-1.5 flex items-center gap-1.5 text-[12px] font-medium text-stone-400">
       <span aria-hidden className="select-none text-stone-300">
         ↔
       </span>
@@ -359,6 +316,7 @@ function ListPaginationFooter({
   total = 0,
   limit,
   onPageChange,
+  onLimitChange,
   btnOutline,
   emptyLabel = "0 results",
 }) {
@@ -369,8 +327,8 @@ function ListPaginationFooter({
   const rangeEnd = safeTotal === 0 ? 0 : Math.min(page * safeLimit, safeTotal);
 
   return (
-    <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-      <p className="text-[11px] text-stone-500">
+    <div className="list-foot flex flex-wrap items-center justify-between gap-2">
+      <p className="text-[12px] text-stone-500">
         {loading ? (
           "Loading…"
         ) : safeTotal === 0 ? (
@@ -386,6 +344,24 @@ function ListPaginationFooter({
         )}
       </p>
       <div className="flex flex-wrap items-center gap-2">
+        {onLimitChange ? (
+          <label className="flex items-center gap-1.5 text-[12px] text-stone-500">
+            Rows
+            <select
+              className="h-7 rounded-lg border border-border bg-white px-1 text-[12px] tabular-nums text-stone-900 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+              value={limit}
+              disabled={loading}
+              onChange={(e) => onLimitChange(parseInt(e.target.value, 10) || 10)}
+              aria-label="Rows per page"
+            >
+              {LIST_PAGE_LIMIT_OPTIONS.map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
         <button
           type="button"
           disabled={page <= 1 || loading}
@@ -414,16 +390,6 @@ const PAYMENT_FILTER_OPTIONS = [
   { value: "prepaid", label: "Prepaid" },
   { value: "prepaid_pending", label: "Prepaid pending" },
 ];
-
-const PAYMENT_MULTI_FILTER_OPTIONS = PAYMENT_FILTER_OPTIONS.filter((opt) => opt.value);
-
-function toggleMultiFilterValue(current, value) {
-  const v = String(value || "").trim();
-  if (!v) return [];
-  return current.includes(v)
-    ? current.filter((x) => x !== v)
-    : [...current, v];
-}
 
 function multiFilterQueryParam(values) {
   if (!Array.isArray(values) || values.length === 0) return undefined;
@@ -606,9 +572,6 @@ const getExchangeRecordId = (exchange) => {
   const id = exchange._id ?? exchange.exchangeId ?? exchange.id;
   return id != null && String(id).trim() ? String(id) : null;
 };
-
-const getItemExchangeIds = (item) =>
-  getItemExchanges(item).map(getExchangeRecordId).filter(Boolean);
 
 const getLatestExchange = (item) => {
   const exchanges = [...getItemExchanges(item)];
@@ -1128,23 +1091,6 @@ const getDisplayItemStatus = (item) => {
   return base || enriched || baseRaw || "";
 };
 
-const getDisplayOrderStatus = (order) => {
-  const base = normalizeItemStatusToken(order?.status || order?.orderStatus || "");
-  const items = order?.items;
-  if (!Array.isArray(items) || items.length === 0) return base;
-  if (items.length === 1) {
-    const line = resolveAdminLineStatus(items[0], order);
-    return line || base;
-  }
-  const lineStatuses = items
-    .map((it) => resolveAdminLineStatus(it, order))
-    .filter(Boolean);
-  if (lineStatuses.length > 0 && new Set(lineStatuses).size === 1) {
-    return lineStatuses[0];
-  }
-  return base;
-};
-
 const isPrepaidPaymentFailed = (order) => {
   const mode = String(order?.payment?.mode || "").toUpperCase();
   const status = String(order?.payment?.status || "").toUpperCase();
@@ -1255,11 +1201,6 @@ function collectItemLikeImageUrls(itemLike) {
   return urls;
 }
 
-function firstOrderLineItem(order) {
-  const items = Array.isArray(order?.items) ? order.items : [];
-  return items[0] || null;
-}
-
 function orderLineItems(
   order,
   { exchangeLinesOnly = false, returnLinesOnly = false, standardLinesOnly = false } = {},
@@ -1313,7 +1254,7 @@ function OrderListLineStack({
           className="flex min-w-0 items-start gap-1.5 first:pt-0"
         >
           <span
-            className="mt-0.5 shrink-0 tabular-nums text-[9px] font-semibold text-stone-400"
+            className="mt-0.5 shrink-0 tabular-nums text-[12px] font-semibold text-stone-400"
             title={`Line ${idx + 1}`}
           >
             {idx + 1}.
@@ -1345,7 +1286,7 @@ function TableItemImageThumb({ itemLike, onPickImage, sizeClass = "h-10 w-10" })
   if (!imgs[0]) {
     return (
       <div
-        className={`flex ${sizeClass} items-center justify-center rounded border border-dashed border-gray-200 bg-gray-50 text-[9px] text-gray-400`}
+        className={`flex ${sizeClass} items-center justify-center rounded border border-dashed border-gray-200 bg-gray-50 text-[12px] text-gray-400`}
       >
         —
       </div>
@@ -1400,13 +1341,13 @@ function StoreItemInfoTrigger({ itemId, itemLike, quantity, onOpenDetails }) {
         role="tooltip"
         className="pointer-events-none invisible absolute left-0 top-full z-[80] mt-1 w-[min(20rem,calc(100vw-2rem))] rounded-lg border border-gray-200 bg-white p-2.5 text-left opacity-0 shadow-lg transition-opacity duration-150 group-hover:visible group-hover:opacity-100"
       >
-        <p className="text-[11px] font-semibold text-gray-900">
+        <p className="text-[12px] font-semibold text-gray-900">
           Quantity: {qtyLabel}
         </p>
-        <p className="mt-1 break-all font-mono text-[10px] leading-snug text-brand-800">
+        <p className="mt-1 break-all font-mono text-[12px] leading-snug text-brand-800">
           {url}
         </p>
-        <p className="mt-1 text-[10px] text-gray-500">Click icon for images</p>
+        <p className="mt-1 text-[12px] text-gray-500">Click icon for images</p>
       </div>
     </div>
   );
@@ -1435,20 +1376,20 @@ function StoreOrderInfoTrigger({ order, onOpenDetails }) {
         role="tooltip"
         className="pointer-events-none invisible absolute left-1/2 top-full z-[80] mt-1 w-[min(18rem,calc(100vw-2rem))] -translate-x-1/2 rounded-lg border border-gray-200 bg-white p-2.5 text-left opacity-0 shadow-lg transition-opacity duration-150 group-hover:visible group-hover:opacity-100"
       >
-        <p className="text-[11px] font-semibold text-gray-900">
+        <p className="text-[12px] font-semibold text-gray-900">
           {items.length} line{items.length === 1 ? "" : "s"} · Qty total:{" "}
           {totalQty || "—"}
         </p>
         {single && url ? (
-          <p className="mt-1 break-all font-mono text-[10px] leading-snug text-brand-800">
+          <p className="mt-1 break-all font-mono text-[12px] leading-snug text-brand-800">
             {url}
           </p>
         ) : (
-          <p className="mt-1 text-[10px] text-gray-600">
+          <p className="mt-1 text-[12px] text-gray-600">
             Multiple products — click for links and images
           </p>
         )}
-        <p className="mt-1 text-[10px] text-gray-500">Click icon for gallery</p>
+        <p className="mt-1 text-[12px] text-gray-500">Click icon for gallery</p>
       </div>
     </div>
   );
@@ -1630,7 +1571,7 @@ function OrderGatewayUsedCell({ source, className = "" }) {
         <p className="text-xs text-stone-400">—</p>
       )}
       {showGatewayStatus ? (
-        <p className={`text-[10px] font-semibold leading-tight ${gatewayStatusClass(status)}`}>
+        <p className={`text-[12px] font-semibold leading-tight ${gatewayStatusClass(status)}`}>
           {gatewayStatus}
         </p>
       ) : null}
@@ -1658,12 +1599,101 @@ function OrderPaymentModeCell({ source, className = "" }) {
           : "text-stone-600";
 
   return (
-    <div className={`min-w-0 text-[11px] leading-snug ${className}`.trim()}>
+    <div className={`min-w-0 text-[12px] leading-snug ${className}`.trim()}>
       {mode ? <p className="font-medium text-stone-800">{mode}</p> : null}
       {status ? <p className={`font-semibold uppercase ${statusCls}`}>{status}</p> : null}
     </div>
   );
 }
+
+/** Payment in two short lines: how it was paid, and whether the money is in. */
+function OrderPaymentCompact({ source }) {
+  const { mode, status, wallet, gateway } = getOrderPaymentSplit(source);
+  if (!mode && wallet <= 0) return <span className="text-stone-400">—</span>;
+  const label = mode ? getGatewayRowLabel(mode) : "Wallet";
+  const state = formatGatewayPaymentStatus(status, mode);
+  return (
+    <div className="min-w-0 text-[12px] leading-4">
+      <p className="whitespace-nowrap font-medium text-stone-800">
+        {label}
+        {gateway > 0 && wallet > 0 ? ` ${formatInr(gateway)}` : ""}
+      </p>
+      {state ? <p className={`font-medium ${gatewayStatusClass(status)}`}>{state}</p> : null}
+      {wallet > 0 && mode ? (
+        <p className="whitespace-nowrap text-stone-500">Wallet {formatInr(wallet)}</p>
+      ) : null}
+    </div>
+  );
+}
+
+/** Text of the newest order note, or "". */
+function getLatestOrderNote(order) {
+  const notes = Array.isArray(order?.orderNotes) ? order.orderNotes : [];
+  return String(order?.latestOrderNote?.text || notes[notes.length - 1]?.text || "").trim();
+}
+
+/** Picture, name, and size / colour / quantity of one order line. */
+function OrderLineSummary({ item, more = 0, extra = null, onPickImage }) {
+  const variant = item?.variant || {};
+  const name = getLineProductDisplayName(item) || "—";
+  const facts = [variant.size, variant.color, item?.quantity ? `Qty ${item.quantity}` : null]
+    .filter(Boolean)
+    .join(" · ");
+  return (
+    <div className="flex min-w-0 items-center gap-2">
+      <span onClick={(e) => e.stopPropagation()}>
+        <TableItemImageThumb itemLike={item} onPickImage={onPickImage} sizeClass="h-10 w-9" />
+      </span>
+      <div className="min-w-0">
+        <p className="truncate text-[13px] font-medium text-stone-900" title={name}>
+          {name}
+        </p>
+        <p className="truncate text-[12px] text-stone-500">
+          {facts || "—"}
+          {more > 0 ? (
+            <span className="ml-1 font-medium text-brand-700">
+              +{more} more item{more > 1 ? "s" : ""}
+            </span>
+          ) : null}
+        </p>
+        {extra}
+      </div>
+    </div>
+  );
+}
+
+const ORDER_PROGRESS_STEPS = ["Placed", "Processing", "Shipped", "Out for delivery", "Delivered"];
+/** The step a line has reached, or null when it left the normal path (cancelled, returned). */
+function getOrderProgressStep(status) {
+  const rank = FULFILMENT_FLOW_RANK[status];
+  if (!rank || rank >= 90) return null;
+  if (rank >= 60) return 4;
+  if (rank >= 50) return 3;
+  if (rank >= 40) return 2;
+  return rank >= 15 ? 1 : 0;
+}
+
+/** The side panel shows these, so the table drops them while it is open. */
+const COLUMNS_IN_PANEL = new Set(["customer", "courier", "payment", "sku", "delivery"]);
+
+/** Status stages of the normal order list; returns and exchanges list their own statuses. */
+const ORDER_QUICK_FILTERS = [
+  { key: "all", label: "All statuses", statuses: [] },
+  { key: "pack", label: "To pack", statuses: ["CONFIRMED", "STITCHING", "PROCESSING"] },
+  { key: "shipped", label: "On the way", statuses: ["SHIPPED", "OUT_FOR_DELIVERY"] },
+  { key: "delivered", label: "Delivered", statuses: ["DELIVERED"] },
+  { key: "cancelled", label: "Cancelled", statuses: ["CANCELLED"] },
+];
+
+/** Stages where work is left: one open item is enough, even if another item is cancelled. */
+const OPEN_STAGE_KEYS = ["pack", "shipped"];
+const isOpenStage = (statuses) =>
+  ORDER_QUICK_FILTERS.some(
+    (stage) =>
+      OPEN_STAGE_KEYS.includes(stage.key) &&
+      stage.statuses.length === statuses.length &&
+      stage.statuses.every((st) => statuses.includes(st)),
+  );
 
 function formatInr(amount) {
   return `₹${Number(amount || 0).toLocaleString("en-IN")}`;
@@ -1684,7 +1714,7 @@ function CompactNoteDisplay({
   if (!note) return null;
 
   const isLong = note.length > NOTE_LONG_CHAR_THRESHOLD;
-  const sizeClass = compact ? "text-[9px] leading-tight" : "text-xs";
+  const sizeClass = compact ? "text-[12px] leading-tight" : "text-xs";
 
   const infoButton = (
     <div className="relative inline-flex shrink-0 group">
@@ -1703,12 +1733,12 @@ function CompactNoteDisplay({
         role="tooltip"
         className="pointer-events-none invisible absolute left-0 top-full z-[80] mt-1 w-[min(16rem,calc(100vw-2rem))] rounded-lg border border-gray-200 bg-white p-2 text-left opacity-0 shadow-lg transition-opacity duration-150 group-hover:visible group-hover:opacity-100"
       >
-        <p className="text-[10px] font-semibold text-gray-900">{label}</p>
-        <p className="mt-1 max-h-32 overflow-y-auto whitespace-pre-wrap break-words text-[10px] leading-snug text-stone-700">
+        <p className="text-[12px] font-semibold text-gray-900">{label}</p>
+        <p className="mt-1 max-h-32 overflow-y-auto whitespace-pre-wrap break-words text-[12px] leading-snug text-stone-700">
           {note}
         </p>
         {onViewClick ? (
-          <p className="mt-1 text-[9px] text-stone-400">Click (i) to open</p>
+          <p className="mt-1 text-[12px] text-stone-400">Click (i) to open</p>
         ) : null}
       </div>
     </div>
@@ -1761,14 +1791,14 @@ function OrderBindOfferAppliedSummary({ bindOffers }) {
   if (!rows.length) return null;
   return (
     <div className="mt-2 space-y-1 rounded-lg border border-violet-100 bg-violet-50/60 px-2.5 py-2">
-      <p className="text-[10px] font-semibold uppercase tracking-wide text-violet-800">
+      <p className="text-[12px] font-semibold uppercase tracking-wide text-violet-800">
         Offers applied
       </p>
       {rows.map((row, index) => {
         const text = describeBindOfferApplicationRow(row);
         if (!text) return null;
         return (
-          <p key={`${row.sectionId || row.label || "offer"}-${index}`} className="text-[11px] text-violet-900">
+          <p key={`${row.sectionId || row.label || "offer"}-${index}`} className="text-[12px] text-violet-900">
             {text}
           </p>
         );
@@ -1787,10 +1817,10 @@ function renderOrderLinePriceCell(item) {
 
   return (
     <div className="text-right">
-      <div className="text-[10px] tabular-nums text-gray-500">@ {formatInr(unit)}</div>
+      <div className="text-[12px] tabular-nums text-gray-500">@ {formatInr(unit)}</div>
       <div className="text-xs font-medium tabular-nums text-gray-900">
         {hasOfferApplied ? (
-          <span className="mr-1 text-[10px] font-normal text-gray-400 line-through">
+          <span className="mr-1 text-[12px] font-normal text-gray-400 line-through">
             {formatInr(gross)}
           </span>
         ) : null}
@@ -1801,69 +1831,53 @@ function renderOrderLinePriceCell(item) {
   );
 }
 
-const ORDER_LIST_COLUMNS_STORAGE_KEY = "khush_admin_order_list_visible_columns";
-const ITEM_LIST_COLUMNS_STORAGE_KEY = "khush_admin_item_list_visible_columns";
+const ORDER_LIST_COLUMNS_STORAGE_KEY = "khush_admin_order_list_visible_columns_v2";
+const ITEM_LIST_COLUMNS_STORAGE_KEY = "khush_admin_item_list_visible_columns_v2";
 const ORDER_DETAIL_ITEM_COLUMNS_STORAGE_KEY = "khush_admin_order_detail_item_visible_columns_v2";
 
 /** By order — main table column config (render fns added inside Orders). */
 const ORDER_LIST_TABLE_COLUMNS = [
-  { key: "info", label: "Store gallery", defaultVisible: true, alwaysVisible: true },
-  { key: "image", label: "Image", defaultVisible: true },
-  { key: "orderId", label: "Order ID", defaultVisible: true, alwaysVisible: true },
-  { key: "customer", label: "Customer name", defaultVisible: true, alwaysVisible: true },
-  { key: "phone", label: "Customer phone", defaultVisible: true, alwaysVisible: true },
-  { key: "date", label: "Date & time", defaultVisible: true },
-  { key: "orderDateTime", label: "Order date & time", defaultVisible: false },
+  { key: "orderId", label: "Order", defaultVisible: true, alwaysVisible: true },
+  { key: "productName", label: "Product", defaultVisible: true },
+  { key: "customer", label: "Customer", defaultVisible: true },
+  { key: "total", label: "Amount", defaultVisible: true },
+  { key: "payment", label: "Payment", defaultVisible: true },
+  { key: "status", label: "Status", defaultVisible: true },
+  { key: "courier", label: "Courier", defaultVisible: true },
+  { key: "info", label: "Store gallery", defaultVisible: false },
   { key: "email", label: "Email", defaultVisible: false },
-  { key: "notes", label: "Notes", defaultVisible: true },
-  { key: "giftItem", label: "Gift item", defaultVisible: true },
-  { key: "qty", label: "Quantity", defaultVisible: true },
-  { key: "productName", label: "Dress / product name", defaultVisible: true },
+  { key: "notes", label: "Notes", defaultVisible: false },
   { key: "productId", label: "Catalog product ID", defaultVisible: false },
   { key: "lineSku", label: "Line SKU", defaultVisible: false },
   { key: "variantSku", label: "Variant SKU", defaultVisible: false },
-  { key: "size", label: "Size", defaultVisible: false },
-  { key: "color", label: "Color", defaultVisible: false },
   { key: "pincode", label: "Ship-to pincode", defaultVisible: false },
-  { key: "storeLink", label: "Store link", defaultVisible: false },
-  { key: "total", label: "Order amount", defaultVisible: true },
-  { key: "walletUsed", label: "Wallet used", defaultVisible: true },
-  { key: "gatewayUsed", label: "Razorpay used", defaultVisible: true },
-  { key: "payment", label: "Payment (order)", defaultVisible: false },
-  { key: "gatewayOrderId", label: "Gateway order ID", defaultVisible: false },
-  { key: "status", label: "Status", defaultVisible: true },
-  { key: "courier", label: "Courier / Shiprocket", defaultVisible: true },
   { key: "city", label: "City", defaultVisible: false },
+  { key: "storeLink", label: "Store link", defaultVisible: false },
+  { key: "walletUsed", label: "Wallet used", defaultVisible: false },
+  { key: "gatewayUsed", label: "Razorpay used", defaultVisible: false },
+  { key: "gatewayOrderId", label: "Gateway order ID", defaultVisible: false },
 ];
 
 /** By item — table view column config. */
 const ITEM_LIST_TABLE_COLUMNS = [
-  { key: "info", label: "Store gallery", defaultVisible: true, alwaysVisible: true },
-  { key: "image", label: "Image", defaultVisible: true },
-  { key: "orderId", label: "Order ID", defaultVisible: true, alwaysVisible: true },
-  { key: "customer", label: "Customer name", defaultVisible: true, alwaysVisible: true },
-  { key: "phone", label: "Customer phone", defaultVisible: true, alwaysVisible: true },
-  { key: "date", label: "Date & time", defaultVisible: true },
-  { key: "orderDateTime", label: "Order date & time", defaultVisible: false },
-  { key: "product", label: "Dress / product name", defaultVisible: true },
+  { key: "orderId", label: "Order", defaultVisible: true, alwaysVisible: true },
+  { key: "product", label: "Product", defaultVisible: true },
+  { key: "sku", label: "Line SKU", defaultVisible: true },
+  { key: "customer", label: "Customer", defaultVisible: true },
+  { key: "payment", label: "Payment", defaultVisible: true },
+  { key: "status", label: "Status", defaultVisible: true },
+  { key: "delivery", label: "Delivery", defaultVisible: true },
+  { key: "shiprocket", label: "Courier", defaultVisible: false },
+  { key: "info", label: "Store gallery", defaultVisible: false },
   { key: "productId", label: "Catalog product ID", defaultVisible: false },
   { key: "itemId", label: "Item ID", defaultVisible: false },
-  { key: "sku", label: "Line SKU", defaultVisible: true },
   { key: "variantSku", label: "Variant SKU", defaultVisible: false },
-  { key: "size", label: "Size", defaultVisible: true },
-  { key: "color", label: "Color", defaultVisible: true },
-  { key: "variant", label: "Size / color (combined)", defaultVisible: false },
-  { key: "qty", label: "Quantity", defaultVisible: true },
   { key: "pincode", label: "Ship-to pincode", defaultVisible: false },
   { key: "city", label: "City", defaultVisible: false },
   { key: "storeLink", label: "Store link", defaultVisible: false },
-  { key: "walletUsed", label: "Wallet used", defaultVisible: true },
-  { key: "gatewayUsed", label: "Razorpay used", defaultVisible: true },
-  { key: "payment", label: "Payment (order)", defaultVisible: false },
+  { key: "walletUsed", label: "Wallet used", defaultVisible: false },
+  { key: "gatewayUsed", label: "Razorpay used", defaultVisible: false },
   { key: "gatewayOrderId", label: "Gateway order ID", defaultVisible: false },
-  { key: "status", label: "Line status", defaultVisible: true },
-  { key: "delivery", label: "Delivery", defaultVisible: true },
-  { key: "shiprocket", label: "Courier", defaultVisible: false },
 ];
 
 /** Order detail — line items table (data columns; status/ship/driver/update stay fixed). */
@@ -1968,9 +1982,6 @@ function loadVisibleColumnsFromStorage(storageKey, columns) {
     if (!Array.isArray(parsed)) return fallback;
     const validKeys = new Set(columns.map((c) => c.key));
     let keys = [...new Set(parsed.filter((k) => validKeys.has(k)))];
-    columns.filter((c) => c.defaultVisible).forEach((c) => {
-      if (!keys.includes(c.key)) keys.push(c.key);
-    });
     // Pin always-visible columns in their defined order at the front of the table.
     const always = columns.filter((c) => c.alwaysVisible).map((c) => c.key);
     keys = [...always, ...keys.filter((k) => !always.includes(k))];
@@ -2011,13 +2022,13 @@ function ColumnPickerDropdown({
       <button
         type="button"
         onClick={() => onOpenChange(!open)}
-        className="inline-flex items-center gap-1 rounded-md border border-border bg-white px-2 py-1 text-[11px] font-medium text-stone-700 hover:bg-canvas-muted"
+        className="inline-flex items-center gap-1 rounded-md border border-border bg-white px-2 py-1 text-[12px] font-medium text-stone-700 hover:bg-canvas-muted"
         aria-expanded={open}
         aria-haspopup="dialog"
       >
         <Columns3 className="h-3.5 w-3.5 shrink-0" />
         Columns
-        <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${badgeClass}`}>
+        <span className={`rounded-full px-1.5 py-0.5 text-[12px] font-semibold ${badgeClass}`}>
           {activeCount}
         </span>
         <ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
@@ -2035,7 +2046,7 @@ function ColumnPickerDropdown({
             aria-label="Choose columns to show"
             className={`fixed z-50 flex max-h-[min(70vh,22rem)] w-[calc(100vw-1.5rem)] max-w-sm flex-col rounded-xl border border-border bg-white p-3 shadow-xl ring-1 ring-black/5 left-1/2 top-[max(5rem,12vh)] -translate-x-1/2 sm:absolute sm:top-full sm:mt-1 sm:max-h-[min(calc(100vh-6rem),20rem)] sm:w-[min(20rem,calc(100vw-1.5rem))] sm:translate-x-0 sm:left-auto ${panelAlignClass}`}
           >
-            <p className="mb-2 shrink-0 text-[11px] font-semibold text-stone-700">
+            <p className="mb-2 shrink-0 text-[12px] font-semibold text-stone-700">
               Choose columns to show
             </p>
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-0.5 space-y-1">
@@ -2045,7 +2056,7 @@ function ColumnPickerDropdown({
                 return (
                   <label
                     key={col.key}
-                    className={`flex items-start gap-2 rounded-md px-2 py-1.5 text-[11px] leading-snug ${
+                    className={`flex items-start gap-2 rounded-md px-2 py-1.5 text-[12px] leading-snug ${
                       locked
                         ? "cursor-not-allowed opacity-60"
                         : "cursor-pointer hover:bg-canvas-muted"
@@ -2067,21 +2078,21 @@ function ColumnPickerDropdown({
               <button
                 type="button"
                 onClick={onSelectAll}
-                className="text-[11px] font-medium text-brand-600 hover:text-brand-800"
+                className="text-[12px] font-medium text-brand-600 hover:text-brand-800"
               >
                 Show all
               </button>
               <button
                 type="button"
                 onClick={onReset}
-                className="text-[11px] font-medium text-stone-600 hover:text-stone-800"
+                className="text-[12px] font-medium text-stone-600 hover:text-stone-800"
               >
                 Reset default
               </button>
               <button
                 type="button"
                 onClick={() => onOpenChange(false)}
-                className="ml-auto text-[11px] font-medium text-stone-500 hover:text-stone-800 sm:hidden"
+                className="ml-auto text-[12px] font-medium text-stone-500 hover:text-stone-800 sm:hidden"
               >
                 Done
               </button>
@@ -2089,102 +2100,6 @@ function ColumnPickerDropdown({
           </div>
         </>
       )}
-    </div>
-  );
-}
-
-function FilterMultiSelectDropdown({
-  id,
-  label,
-  options = [],
-  selectedValues = [],
-  onChange,
-  placeholder = "All",
-  inputClassName = "",
-  open,
-  onOpenChange,
-}) {
-  const selected = Array.isArray(selectedValues) ? selectedValues : [];
-  const toggleValue = (value) => {
-    const v = String(value || "").trim();
-    if (!v) {
-      onChange([]);
-      return;
-    }
-    onChange(
-      selected.includes(v)
-        ? selected.filter((x) => x !== v)
-        : [...selected, v],
-    );
-  };
-
-  const summary = !selected.length
-    ? placeholder
-    : selected.length === 1
-      ? options.find((o) => o.value === selected[0])?.label || selected[0]
-      : `${selected.length} selected`;
-
-  return (
-    <div className="relative" data-order-filter-picker={id || "filter"}>
-      {label ? (
-        <div className="mb-1 text-[10px] font-semibold text-gray-500">{label}</div>
-      ) : null}
-      <button
-        type="button"
-        id={id}
-        onClick={() => onOpenChange(!open)}
-        className={`${inputClassName} flex items-center justify-between gap-1 text-left`}
-        aria-expanded={open}
-        aria-haspopup="listbox"
-      >
-        <span className="truncate">{summary}</span>
-        <ChevronDown
-          className={`h-3.5 w-3.5 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
-          aria-hidden
-        />
-      </button>
-      {open ? (
-        <>
-          <button
-            type="button"
-            className="fixed inset-0 z-40"
-            aria-label="Close filter"
-            onClick={() => onOpenChange(false)}
-          />
-          <div
-            role="listbox"
-            aria-label={label || placeholder}
-            className="absolute left-0 right-0 z-50 mt-1 max-h-56 overflow-y-auto rounded-lg border border-border bg-white py-1 shadow-lg ring-1 ring-black/5"
-          >
-            {options.map((opt) => {
-              const checked = selected.includes(opt.value);
-              return (
-                <label
-                  key={opt.value}
-                  className="flex cursor-pointer items-center gap-2 px-2.5 py-1.5 text-[11px] hover:bg-canvas-muted"
-                >
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={() => toggleValue(opt.value)}
-                    className="rounded border-border accent-brand-600"
-                  />
-                  <span className="text-stone-800">{opt.label}</span>
-                </label>
-              );
-            })}
-            {selected.length > 0 ? (
-              <button
-                type="button"
-                onClick={() => onChange([])}
-                className="mt-1 w-full border-t border-border px-2.5 py-1.5 text-left text-[10px] font-medium text-stone-600 hover:bg-canvas-muted"
-              >
-                Clear selection
-              </button>
-            ) : null}
-          </div>
-        </>
-      ) : null}
     </div>
   );
 }
@@ -2223,7 +2138,7 @@ function ManufacturingLineCard({ line, lineIndex, totalLines, onPickImage }) {
 
   const field = (label, value, colClass = "") => (
     <div className={`min-w-0 ${colClass}`}>
-      <dt className="text-[10px] font-semibold uppercase tracking-wide text-gray-500">
+      <dt className="text-[12px] font-semibold uppercase tracking-wide text-gray-500">
         {label}
       </dt>
       <dd className="mt-0.5 break-words text-xs font-medium leading-snug text-gray-900">
@@ -2237,7 +2152,7 @@ function ManufacturingLineCard({ line, lineIndex, totalLines, onPickImage }) {
       className={`rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5 ${lineIndex > 0 ? "mt-4" : ""}`}
     >
       {totalLines > 1 ? (
-        <p className="mb-3 text-center text-[11px] font-semibold uppercase tracking-wide text-brand-700">
+        <p className="mb-3 text-center text-[12px] font-semibold uppercase tracking-wide text-brand-700">
           Line {lineIndex + 1} of {totalLines}
         </p>
       ) : null}
@@ -2257,7 +2172,7 @@ function ManufacturingLineCard({ line, lineIndex, totalLines, onPickImage }) {
               />
             </button>
           ) : (
-            <div className="flex h-36 w-full items-center justify-center rounded-lg border border-dashed border-gray-300 bg-gray-50 text-center text-[10px] text-gray-400 lg:h-40">
+            <div className="flex h-36 w-full items-center justify-center rounded-lg border border-dashed border-gray-300 bg-gray-50 text-center text-[12px] text-gray-400 lg:h-40">
               No image
             </div>
           )}
@@ -2278,7 +2193,7 @@ function ManufacturingLineCard({ line, lineIndex, totalLines, onPickImage }) {
           {cust.shipToName ? field("Ship to (recipient)", cust.shipToName) : null}
           {field("Customer phone", phone)}
           <div className="col-span-2 rounded-lg border border-brand-100 bg-brand-50/70 px-3 py-2 lg:col-span-3">
-            <dt className="text-[10px] font-semibold uppercase tracking-wide text-brand-900">
+            <dt className="text-[12px] font-semibold uppercase tracking-wide text-brand-900">
               Store link
             </dt>
             <dd className="mt-1">
@@ -2295,7 +2210,7 @@ function ManufacturingLineCard({ line, lineIndex, totalLines, onPickImage }) {
       </div>
       {imgs.length > 1 ? (
         <div className="mt-4 border-t border-gray-100 pt-3">
-          <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-gray-500">
+          <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-gray-500">
             More images
           </p>
           <div className="grid grid-cols-4 gap-2 sm:grid-cols-5 lg:grid-cols-6">
@@ -2320,18 +2235,6 @@ function ManufacturingLineCard({ line, lineIndex, totalLines, onPickImage }) {
     </div>
   );
 }
-
-/** Latest timeline entry (by createdAt) — shows previous → current transition */
-const getLatestStatusHistoryEntry = (item) => {
-  const arr = Array.isArray(item?.statusHistory) ? [...item.statusHistory] : [];
-  if (arr.length === 0) return null;
-  arr.sort(
-    (a, b) =>
-      new Date(a?.createdAt || 0).getTime() -
-      new Date(b?.createdAt || 0).getTime(),
-  );
-  return arr[arr.length - 1];
-};
 
 const formatStatusTokenForUi = (token) => {
   if (token == null || token === "") return "—";
@@ -2547,7 +2450,7 @@ function LineReasonSummary({ item, compact = true }) {
         return (
         <div
           key={key}
-          className={`flex min-w-0 max-w-[14rem] items-start gap-0.5 ${compact ? "text-[9px] leading-tight" : "text-[10px] leading-snug"} ${toneClass[tone] || "text-stone-600"}`}
+          className={`flex min-w-0 max-w-[14rem] items-start gap-0.5 ${compact ? "text-[12px] leading-tight" : "text-[12px] leading-snug"} ${toneClass[tone] || "text-stone-600"}`}
         >
           <span className="shrink-0 font-semibold uppercase tracking-wide">{kind}:</span>
           {isLong ? (
@@ -2586,7 +2489,7 @@ const EXCHANGE_MANUAL_PICKUP_METHODS = new Set([
 
 /** Values match backend inferred provider (`?shippingProvider=`); NONE = not yet assigned. */
 const DELIVERY_PARTNER_FILTER_OPTIONS = [
-  { value: "", label: "All partners" },
+  { value: "", label: "All couriers" },
   { value: "SHIPROCKET", label: "Shiprocket" },
   { value: "DELHIVERY", label: "Delhivery" },
   { value: "SHADOWFAX", label: "Shadowfax" },
@@ -2594,6 +2497,48 @@ const DELIVERY_PARTNER_FILTER_OPTIONS = [
   { value: "SELF_SHIPPING", label: "Self shipping (Khush)" },
   { value: "NONE", label: "Unassigned" },
 ];
+
+/** The list filters as the Filters box shows them; each is one dropdown or field. */
+const NO_LIST_FILTERS = {
+  from: "",
+  to: "",
+  payment: "",
+  city: "",
+  courier: "",
+  delivery: "",
+  mixed: "",
+  sort: "desc",
+};
+const LIST_FILTER_OPTIONS = {
+  payment: PAYMENT_FILTER_OPTIONS,
+  courier: DELIVERY_PARTNER_FILTER_OPTIONS,
+  delivery: [{ value: "", label: "All" }, ...DELIVERY_TYPE_TABS.filter((tab) => tab.value !== "90_MIN")],
+  mixed: [
+    { value: "", label: "All" },
+    { value: "mixed", label: "Mixed" },
+    { value: "uniform", label: "Not mixed" },
+  ],
+  sort: [
+    { value: "desc", label: "Latest first" },
+    { value: "asc", label: "Oldest first" },
+  ],
+};
+const LIST_FILTER_LABELS = {
+  from: "From",
+  to: "To",
+  payment: "Payment",
+  city: "City",
+  courier: "Courier",
+  delivery: "Delivery",
+  mixed: "Item statuses",
+  sort: "Sort",
+};
+
+/** A full order ID finds that one order only; anything shorter searches loosely. */
+const isFullOrderId = (text) => /^ORD-\d+-\d+$/i.test(String(text || "").trim());
+
+/** Lines in these statuses have not left the warehouse. */
+const NOT_SHIPPED_STATUSES = new Set(["CREATED", "CONFIRMED", "STITCHING", "PROCESSING"]);
 
 const RETURN_ASSIGNABLE_PICKUP_METHODS = new Set([
   "DELHIVERY_MANUAL",
@@ -2692,7 +2637,7 @@ function ExchangeDetailsPanel({
 
   if (embedded) {
     return (
-      <div className="mt-0.5 space-y-0.5 text-[10px] leading-snug text-stone-600">
+      <div className="mt-0.5 space-y-0.5 text-[12px] leading-snug text-stone-600">
         <p className="truncate" title={`${currentVariantLabel} → ${wantedVariantLabel || replacementLabel}`}>
           <span className="text-stone-400">Now</span> {currentVariantLabel || "—"}
           <span className="mx-0.5 text-stone-300">→</span>
@@ -2837,7 +2782,7 @@ function ExchangeDetailsPanel({
             </button>
           ) : null}
           <div className="min-w-0">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-stone-500">
+            <p className="text-[12px] font-semibold uppercase tracking-wide text-stone-500">
               Exchange request
             </p>
             <p className="mt-0.5 truncate text-sm font-semibold text-stone-900" title={productName}>
@@ -2855,7 +2800,7 @@ function ExchangeDetailsPanel({
             </p>
           </div>
         </div>
-        <span className="shrink-0 rounded-full bg-canvas-muted px-2.5 py-1 text-[11px] font-semibold text-stone-800 ring-1 ring-border">
+        <span className="shrink-0 rounded-full bg-canvas-muted px-2.5 py-1 text-[12px] font-semibold text-stone-800 ring-1 ring-border">
           {lineStatus}
         </span>
       </div>
@@ -2871,7 +2816,7 @@ function ExchangeDetailsPanel({
           <dl className="grid gap-x-4 gap-y-1.5 sm:grid-cols-2">
             {exchangeDetailRows.map(([label, value]) => (
               <div key={label} className="min-w-0">
-                <dt className="text-[10px] font-medium uppercase tracking-wide text-stone-400">
+                <dt className="text-[12px] font-medium uppercase tracking-wide text-stone-400">
                   {label}
                 </dt>
                 <dd
@@ -2888,7 +2833,7 @@ function ExchangeDetailsPanel({
         {latestExchange?.replacementForward?.orderId ||
         latestExchange?.replacementOrderId ? (
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-[12px]">
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-stone-500">
+            <span className="text-[12px] font-semibold uppercase tracking-wide text-stone-500">
               Replacement
             </span>
             <CopyableValue
@@ -2955,7 +2900,7 @@ function ExchangeDetailsPanel({
               type="button"
               disabled={assignPickupLoading}
               onClick={() => onAssignPickup(latestExchange, item)}
-              className="inline-flex items-center rounded-lg border border-brand-200 bg-brand-50 px-3 py-1.5 text-[11px] font-semibold text-brand-900 hover:bg-brand-100 disabled:opacity-60"
+              className="inline-flex items-center rounded-lg border border-brand-200 bg-brand-50 px-3 py-1.5 text-[12px] font-semibold text-brand-900 hover:bg-brand-100 disabled:opacity-60"
             >
               {assignPickupLoading ? "Assigning…" : "Assign pickup"}
             </button>
@@ -3022,7 +2967,7 @@ function ExchangeReplacementOrderBadge({ compact = false }) {
   return (
     <span
       className={`inline-flex items-center rounded-md bg-blue-50 font-semibold uppercase text-blue-700 ring-1 ring-blue-200 ${
-        compact ? "px-1.5 py-0.5 text-[9px] tracking-wide" : "px-2 py-0.5 text-[10px]"
+        compact ? "px-1.5 py-0.5 text-[12px] tracking-wide" : "px-2 py-0.5 text-[12px]"
       }`}
     >
       Replacement order
@@ -3169,19 +3114,6 @@ const isReturnListRow = (row) =>
   hasActiveReturnStatus(row?.itemStatus ?? row?.item?.status ?? row?.status) ||
   getItemReturns(row?.item || row).length > 0;
 
-const isStandardOrderEntry = (order) => {
-  if (hasActiveExchangeStatus(order?.status || order?.orderStatus)) return false;
-  if (hasActiveReturnStatus(order?.status || order?.orderStatus)) return false;
-  if (!Array.isArray(order?.items)) return true;
-  return !order.items.some(
-    (item) =>
-      hasActiveExchangeStatus(item) ||
-      hasActiveReturnStatus(item) ||
-      getItemExchanges(item).length > 0 ||
-      getItemReturns(item).length > 0,
-  );
-};
-
 const getLatestReturnId = (item) => {
   const id = getLatestReturn(item)?._id;
   return id != null && String(id).trim() ? String(id) : null;
@@ -3219,7 +3151,7 @@ function ReturnWarehouseActions({ latestReturn, item, onReturnStep, compact = fa
   if (!canReceive && !canQc && !canRefund) {
     if (refundStatus === "REQUESTED") {
       return (
-        <p className={compact ? "text-[9px] text-violet-800" : "text-[11px] text-violet-800"}>
+        <p className={compact ? "text-[12px] text-violet-800" : "text-[12px] text-violet-800"}>
           Refund requested — waiting for a second person on the Refunds page.
         </p>
       );
@@ -3235,8 +3167,8 @@ function ReturnWarehouseActions({ latestReturn, item, onReturnStep, compact = fa
     }
   };
   const btn = compact
-    ? "mt-0.5 inline-flex items-center rounded border px-2 py-0.5 text-[9px] font-semibold disabled:opacity-60"
-    : "inline-flex items-center rounded-lg border px-3 py-1.5 text-[11px] font-semibold disabled:opacity-60";
+    ? "mt-0.5 inline-flex items-center rounded border px-2 py-0.5 text-[12px] font-semibold disabled:opacity-60"
+    : "inline-flex items-center rounded-lg border px-3 py-1.5 text-[12px] font-semibold disabled:opacity-60";
   const stop = (fn) => (e) => {
     e.stopPropagation();
     fn();
@@ -3393,7 +3325,7 @@ function ReturnDetailsPanel({
 
   if (embedded) {
     return (
-      <div className="mt-0.5 space-y-0.5 text-[10px] leading-snug text-stone-600">
+      <div className="mt-0.5 space-y-0.5 text-[12px] leading-snug text-stone-600">
         {reason ? (
           <p className="line-clamp-1 text-stone-600" title={reason}>
             <span className="font-semibold text-stone-700">Reason:</span> {reason}
@@ -3450,7 +3382,7 @@ function ReturnDetailsPanel({
               e.stopPropagation();
               onApproveReturn(latestReturn, item);
             }}
-            className="mt-0.5 inline-flex items-center rounded border border-amber-300 bg-amber-100 px-2 py-0.5 text-[9px] font-semibold text-amber-900 hover:bg-amber-200 disabled:opacity-60"
+            className="mt-0.5 inline-flex items-center rounded border border-amber-300 bg-amber-100 px-2 py-0.5 text-[12px] font-semibold text-amber-900 hover:bg-amber-200 disabled:opacity-60"
           >
             {approveReturnLoading ? "Approving…" : "Approve return"}
           </button>
@@ -3463,7 +3395,7 @@ function ReturnDetailsPanel({
               e.stopPropagation();
               onBookReversePickup(latestReturn, item);
             }}
-            className="mt-0.5 inline-flex items-center rounded border border-sky-300 bg-sky-50 px-2 py-0.5 text-[9px] font-semibold text-sky-900 hover:bg-sky-100 disabled:opacity-60"
+            className="mt-0.5 inline-flex items-center rounded border border-sky-300 bg-sky-50 px-2 py-0.5 text-[12px] font-semibold text-sky-900 hover:bg-sky-100 disabled:opacity-60"
           >
             {bookPickupLoading ? "Booking…" : "Book reverse pickup"}
           </button>
@@ -3476,7 +3408,7 @@ function ReturnDetailsPanel({
               e.stopPropagation();
               onAssignPickup(latestReturn, item);
             }}
-            className="mt-0.5 inline-flex items-center rounded border border-brand-200 bg-brand-50 px-2 py-0.5 text-[9px] font-semibold text-brand-800 hover:bg-brand-100 disabled:opacity-60"
+            className="mt-0.5 inline-flex items-center rounded border border-brand-200 bg-brand-50 px-2 py-0.5 text-[12px] font-semibold text-brand-800 hover:bg-brand-100 disabled:opacity-60"
           >
             {assignPickupLoading ? "Assigning…" : "Assign pickup"}
           </button>
@@ -3515,7 +3447,7 @@ function ReturnDetailsPanel({
     <div className="overflow-hidden rounded-xl border border-amber-200/90 bg-white shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-2 border-b border-amber-100 bg-amber-50/50 px-3 py-2.5">
         <div className="min-w-0">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-amber-800">
+          <p className="text-[12px] font-semibold uppercase tracking-wide text-amber-800">
             Return request
           </p>
           <p className="mt-0.5 truncate text-sm font-semibold text-stone-900" title={productName}>
@@ -3523,7 +3455,7 @@ function ReturnDetailsPanel({
           </p>
         </div>
         {docStatus ? (
-          <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-semibold text-amber-950">
+          <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-1 text-[12px] font-semibold text-amber-950">
             {docStatus}
           </span>
         ) : null}
@@ -3540,7 +3472,7 @@ function ReturnDetailsPanel({
           <dl className="grid gap-x-4 gap-y-1.5 sm:grid-cols-2">
             {detailRows.map(([label, value]) => (
               <div key={label} className="min-w-0">
-                <dt className="text-[10px] font-medium uppercase tracking-wide text-stone-400">
+                <dt className="text-[12px] font-medium uppercase tracking-wide text-stone-400">
                   {label}
                 </dt>
                 <dd
@@ -3560,7 +3492,7 @@ function ReturnDetailsPanel({
             {latestReturn?.unboxingVideo?.url ? (
               <SafeExternalLink
                 href={latestReturn.unboxingVideo.url}
-                className="text-[11px] font-medium text-brand-700 hover:underline"
+                className="text-[12px] font-medium text-brand-700 hover:underline"
               >
                 Unboxing video
               </SafeExternalLink>
@@ -3570,11 +3502,11 @@ function ReturnDetailsPanel({
 
         {hasReversePickupInfo ? (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-[12px]">
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-stone-500">
+            <span className="text-[12px] font-semibold uppercase tracking-wide text-stone-500">
               Reverse pickup
             </span>
             {pickupStatus ? (
-              <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-800">
+              <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[12px] font-semibold text-brand-800">
                 {pickupStatus}
               </span>
             ) : null}
@@ -3597,7 +3529,7 @@ function ReturnDetailsPanel({
         ) : null}
 
         {!latestReturn && hasActiveReturnStatus(item) ? (
-          <p className="text-[11px] text-amber-800">
+          <p className="text-[12px] text-amber-800">
             Line status is set but no return request document was found.
           </p>
         ) : null}
@@ -3611,7 +3543,7 @@ function ReturnDetailsPanel({
                 type="button"
                 disabled={approveReturnLoading}
                 onClick={() => onApproveReturn(latestReturn, item)}
-                className="inline-flex items-center rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-[11px] font-semibold text-amber-950 hover:bg-amber-100 disabled:opacity-60"
+                className="inline-flex items-center rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-[12px] font-semibold text-amber-950 hover:bg-amber-100 disabled:opacity-60"
               >
                 {approveReturnLoading ? "Approving…" : "Approve return"}
               </button>
@@ -3621,7 +3553,7 @@ function ReturnDetailsPanel({
                 type="button"
                 disabled={bookPickupLoading}
                 onClick={() => onBookReversePickup(latestReturn, item)}
-                className="inline-flex items-center rounded-lg border border-sky-300 bg-sky-50 px-3 py-1.5 text-[11px] font-semibold text-sky-950 hover:bg-sky-100 disabled:opacity-60"
+                className="inline-flex items-center rounded-lg border border-sky-300 bg-sky-50 px-3 py-1.5 text-[12px] font-semibold text-sky-950 hover:bg-sky-100 disabled:opacity-60"
               >
                 {bookPickupLoading ? "Booking…" : "Book reverse pickup"}
               </button>
@@ -3631,7 +3563,7 @@ function ReturnDetailsPanel({
                 type="button"
                 disabled={assignPickupLoading}
                 onClick={() => onAssignPickup(latestReturn, item)}
-                className="inline-flex items-center rounded-lg border border-brand-200 bg-brand-50 px-3 py-1.5 text-[11px] font-semibold text-brand-900 hover:bg-brand-100 disabled:opacity-60"
+                className="inline-flex items-center rounded-lg border border-brand-200 bg-brand-50 px-3 py-1.5 text-[12px] font-semibold text-brand-900 hover:bg-brand-100 disabled:opacity-60"
               >
                 {assignPickupLoading ? "Assigning…" : "Assign pickup"}
               </button>
@@ -3671,7 +3603,7 @@ function ReturnInlineSubrow({ item, onZoomImage }) {
   ].filter(Boolean);
 
   return (
-    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-md border border-amber-200/80 bg-amber-50/50 px-2.5 py-1.5 text-[11px] text-amber-950">
+    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-md border border-amber-200/80 bg-amber-50/50 px-2.5 py-1.5 text-[12px] text-amber-950">
       <span className="font-semibold uppercase tracking-wide text-amber-800">Return</span>
       {bits.map((bit) =>
         bit.copy ? (
@@ -3890,6 +3822,23 @@ const shippingProviderLabel = (value) =>
  * Delhivery bulk PROCESSING goes through one backend call so same-customer orders share an AWB.
  * Returns Promise.allSettled-shaped rows (one per input, same order) so callers keep their handling.
  */
+/** Items of one order go one after the other (they may share a parcel); different orders run together. */
+const settleByOrder = async (targets, run) => {
+  const results = new Array(targets.length);
+  const byOrder = new Map();
+  targets.forEach((target, index) => {
+    byOrder.set(target.orderId, [...(byOrder.get(target.orderId) || []), index]);
+  });
+  await Promise.all(
+    [...byOrder.values()].map(async (indexes) => {
+      for (const index of indexes) {
+        [results[index]] = await Promise.allSettled([run(targets[index])]);
+      }
+    }),
+  );
+  return results;
+};
+
 const runDelhiveryBulkProcessing = async (body, inputs) => {
   const res = await bulkProcessToProcessing(body);
   const data = res?.data ?? res ?? {};
@@ -4269,20 +4218,6 @@ const getOrderCarrierPreview = (order) => {
   return { primary: rows[0], count: rows.length };
 };
 
-const getOrderNormalShiprocketPreview = (order) => {
-  const items = order?.items || [];
-  const rows = items.map((it) => getNormalDeliveryShiprocket(it)).filter(Boolean);
-  if (rows.length === 0) return null;
-  return { primary: rows[0], count: rows.length };
-};
-
-const getOrderShiprocketPreview = (order) => {
-  const items = order?.items || [];
-  const rows = items.map((it) => getLineShiprocket(it)).filter(Boolean);
-  if (rows.length === 0) return null;
-  return { primary: rows[0], count: rows.length };
-};
-
 const getOrderShipmentIds = (order) => {
   const items = Array.isArray(order?.items) ? order.items : [];
   const ids = items.flatMap((it) => {
@@ -4365,16 +4300,6 @@ const getOrderForwardCreateTarget = (order) => {
   return null;
 };
 
-/** Merge admin item-row shape (deliveryType + nested item) into a line for shiprocket helpers */
-const shiprocketFromItemRow = (row) => {
-  if (!row) return null;
-  const line = {
-    ...(row.item && typeof row.item === "object" ? row.item : {}),
-    delivery: { type: row.deliveryType || row.item?.delivery?.type },
-  };
-  return getLineShiprocket(line);
-};
-
 const getShipmentIdsFromItemRow = (row) => {
   const line = lineItemFromOrderItemRow(row);
   if (!line) return [];
@@ -4401,7 +4326,7 @@ function DelhiveryDetails({ dl, compact }) {
         {dl.trackingUrl ? (
           <SafeExternalLink
             href={dl.trackingUrl}
-            className="inline-flex max-w-full items-center gap-0.5 truncate font-mono text-[9px] text-emerald-700 hover:underline"
+            className="inline-flex max-w-full items-center gap-0.5 truncate font-mono text-[12px] text-emerald-700 hover:underline"
             title={dl.awb || "Track"}
           >
             <ExternalLink size={9} className="shrink-0" aria-hidden />
@@ -4409,14 +4334,14 @@ function DelhiveryDetails({ dl, compact }) {
           </SafeExternalLink>
         ) : (
           <span
-            className="block truncate font-mono text-[9px] text-gray-800"
+            className="block truncate font-mono text-[12px] text-gray-800"
             title={dl.awb || undefined}
           >
             {dl.awb || "—"}
           </span>
         )}
         {meta ? (
-          <p className="truncate text-[9px] text-stone-500" title={meta}>
+          <p className="truncate text-[12px] text-stone-500" title={meta}>
             {meta}
           </p>
         ) : null}
@@ -4463,7 +4388,7 @@ function ShadowfaxDetails({ sfx, compact }) {
         {sfx.trackingUrl ? (
           <SafeExternalLink
             href={sfx.trackingUrl}
-            className="inline-flex max-w-full items-center gap-0.5 truncate font-mono text-[9px] text-orange-700 hover:underline"
+            className="inline-flex max-w-full items-center gap-0.5 truncate font-mono text-[12px] text-orange-700 hover:underline"
             title={sfx.awb || "Track"}
           >
             <ExternalLink size={9} className="shrink-0" aria-hidden />
@@ -4471,14 +4396,14 @@ function ShadowfaxDetails({ sfx, compact }) {
           </SafeExternalLink>
         ) : (
           <span
-            className="block truncate font-mono text-[9px] text-gray-800"
+            className="block truncate font-mono text-[12px] text-gray-800"
             title={sfx.awb || undefined}
           >
             {sfx.awb || "—"}
           </span>
         )}
         {meta ? (
-          <p className="truncate text-[9px] text-stone-500" title={meta}>
+          <p className="truncate text-[12px] text-stone-500" title={meta}>
             {meta}
           </p>
         ) : null}
@@ -4533,7 +4458,7 @@ function ShiprocketDetails({ sr, compact }) {
         {sr.trackingUrl ? (
           <SafeExternalLink
             href={sr.trackingUrl}
-            className="inline-flex max-w-full items-center gap-0.5 truncate font-mono text-[9px] text-brand-600 hover:underline"
+            className="inline-flex max-w-full items-center gap-0.5 truncate font-mono text-[12px] text-brand-600 hover:underline"
             title={sr.awb || "Track"}
           >
             <ExternalLink size={9} className="shrink-0" aria-hidden />
@@ -4541,14 +4466,14 @@ function ShiprocketDetails({ sr, compact }) {
           </SafeExternalLink>
         ) : (
           <span
-            className="block truncate font-mono text-[9px] text-gray-800"
+            className="block truncate font-mono text-[12px] text-gray-800"
             title={sr.awb || undefined}
           >
             {sr.awb || "—"}
           </span>
         )}
         {meta ? (
-          <p className="truncate text-[9px] text-stone-500" title={meta}>
+          <p className="truncate text-[12px] text-stone-500" title={meta}>
             {meta}
           </p>
         ) : null}
@@ -4614,7 +4539,7 @@ const Orders = ({
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const basePath = useAdminPanelBasePath();
-  const { canMutate } = useModuleAccess();
+  const { canMutate, canUse } = useModuleAccess();
   const canEditOrders = canMutate(["order"]);
   const ui = useMemo(() => getOrdersUiTokens(), []);
   const listPageTitle =
@@ -4635,7 +4560,7 @@ const Orders = ({
   const ordersAbortRef = useRef(null);
   const orderItemsAbortRef = useRef(null);
   const [viewMode, setViewMode] = useState(
-    defaultViewMode === VIEW_ITEM ? VIEW_ITEM : VIEW_ORDER,
+    defaultViewMode === VIEW_ITEM || searchParams.get("view") === VIEW_ITEM ? VIEW_ITEM : VIEW_ORDER,
   ); // "order" | "item"
   const [orders, setOrders] = useState([]);
   const [pagination, setPagination] = useState({
@@ -4644,16 +4569,18 @@ const Orders = ({
     total: 0,
     totalPages: 1,
   });
-  const [searchInput, setSearchInput] = useState("");
-  const [search, setSearch] = useState("");
-  const [searchExact, setSearchExact] = useState(false);
-  const [statusFilters, setStatusFilters] = useState([]);
+  const [searchInput, setSearchInput] = useState(() => searchParams.get("search") || "");
+  const [search, setSearch] = useState(() => (searchParams.get("search") || "").trim());
+  const [statusFilters, setStatusFilters] = useState(
+    () =>
+      ORDER_QUICK_FILTERS.find((chip) => chip.key === searchParams.get("show"))?.statuses ||
+      (searchParams.get("status") || "").split(",").filter(Boolean),
+  );
   /** By order only: "" | "mixed" | "uniform" */
   const [lineConsistencyFilter, setLineConsistencyFilter] = useState("");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [cityFilter, setCityFilter] = useState("");
-  const [sortBy, setSortBy] = useState("createdAt");
   const [sortOrder, setSortOrder] = useState("desc");
   /** Filters both By order and By item lists (sent as ?deliveryType= to API) */
   const [deliveryTypeFilters, setDeliveryTypeFilters] = useState([]);
@@ -4671,7 +4598,7 @@ const Orders = ({
   });
   const [itemSearchInput, setItemSearchInput] = useState("");
   const [itemSearch, setItemSearch] = useState("");
-  const [itemStatusFilters, setItemStatusFilters] = useState([]);
+  const [itemStatusFilters, setItemStatusFilters] = useState(statusFilters);
   const [shippingProviderFilter, setShippingProviderFilter] = useState("");
   const [itemLoading, setItemLoading] = useState(false);
   const [itemError, setItemError] = useState(null);
@@ -4743,7 +4670,6 @@ const Orders = ({
   const [updatingItemId, setUpdatingItemId] = useState(null);
   const [updatingWholeOrder, setUpdatingWholeOrder] = useState(false);
   const [wholeOrderNewStatus, setWholeOrderNewStatus] = useState("");
-  const [itemPage, setItemPage] = useState(1);
   // Load all items when viewing order details (no per-order item pagination)
   const itemLimit = 100;
   // Multi-select items for bulk status update
@@ -4759,7 +4685,6 @@ const Orders = ({
   const [assignmentOrderId, setAssignmentOrderId] = useState(null);
   const [assignmentMode, setAssignmentMode] = useState("whole");
   const [assignmentItemIds, setAssignmentItemIds] = useState([]);
-  const [assignmentItemId, setAssignmentItemId] = useState(null);
   const [pendingNewStatus, setPendingNewStatus] = useState(null);
   const [deliveryAgentsList, setDeliveryAgentsList] = useState([]);
   const [selectedDeliveryAgentId, setSelectedDeliveryAgentId] = useState("");
@@ -4819,16 +4744,11 @@ const Orders = ({
   const [orderListVisibleColumns, setOrderListVisibleColumns] = useState(() =>
     loadVisibleColumnsFromStorage(ORDER_LIST_COLUMNS_STORAGE_KEY, ORDER_LIST_TABLE_COLUMNS),
   );
-  const [orderListColumnsOpen, setOrderListColumnsOpen] = useState(false);
-  const [listFiltersOpen, setListFiltersOpen] = useState(false);
-  const [orderStatusFilterOpen, setOrderStatusFilterOpen] = useState(false);
-  const [itemStatusFilterOpen, setItemStatusFilterOpen] = useState(false);
-  const [paymentFilterOpen, setPaymentFilterOpen] = useState(false);
-  const [bulkActionsOpen, setBulkActionsOpen] = useState(false);
+  /** Order (or one line of it) shown beside the list: { orderId, lineKey, order }. */
+  const [panel, setPanel] = useState(null);
   const [itemListVisibleColumns, setItemListVisibleColumns] = useState(() =>
     loadVisibleColumnsFromStorage(ITEM_LIST_COLUMNS_STORAGE_KEY, ITEM_LIST_TABLE_COLUMNS),
   );
-  const [itemListColumnsOpen, setItemListColumnsOpen] = useState(false);
   const [itemListViewMode, setItemListViewMode] = useState(() => {
     try {
       return localStorage.getItem("khush_admin_item_list_view_mode") === "cards" ? "cards" : "table";
@@ -4875,11 +4795,6 @@ const Orders = ({
   const [pendingStatusUpdate, setPendingStatusUpdate] = useState(null);
   const [shippingProviderSubmitting, setShippingProviderSubmitting] = useState(false);
   const [shippingFallbackModal, setShippingFallbackModal] = useState(null);
-  const [analyticsOpen, setAnalyticsOpen] = useState(false);
-  const [analyticsLoading, setAnalyticsLoading] = useState(false);
-  const [sidebarCounts, setSidebarCounts] = useState(null);
-  const [analyticsError, setAnalyticsError] = useState(null);
-
   const openShippingProviderModal = (pending, { provider = null } = {}) => {
     if (provider) setSelectedShippingProvider(provider);
     setSelectedSelfShippingMode("INTERNAL");
@@ -4887,6 +4802,33 @@ const Orders = ({
     setExternalSelfShipForm(EMPTY_EXTERNAL_SELF_SHIP_FORM);
     setPendingStatusUpdate(pending);
     setShippingProviderModalOpen(true);
+  };
+
+  /** Lines a courier can still be booked for. `rebook` also takes lines stuck in Processing without a parcel. */
+  const getShipTargets = (order, items, { rebook = false } = {}) =>
+    (items || []).filter((item) => {
+      if (!isNormalDeliveryLine(item, order) || isLineManifestedOnCarrier(item, order)) return false;
+      const status = String(item.status || "").toUpperCase();
+      if (status === "CONFIRMED" || status === "STITCHING") return true;
+      if (status !== "PROCESSING" || item.blitzshipz?.awb) return false;
+      return rebook || getItemShippingProvider(item) !== "SELF_SHIPPING";
+    });
+
+  const openShipOrder = (order, items, options) => {
+    const lines = getShipTargets(order, items, options);
+    if (!lines.length) return;
+    openShippingProviderModal(
+      {
+        kind: "listItems",
+        shipOrderId: String(order.orderId),
+        targets: lines.map((item) => ({
+          orderId: String(order.orderId),
+          itemId: String(item.itemId || item._id),
+          sku: item.sku || null,
+        })),
+      },
+      { provider: defaultShippingProviderForItem(lines[0]) },
+    );
   };
 
   const openExternalSelfShippingModalForItem = (orderId, itemId, item, options = {}) => {
@@ -5485,47 +5427,38 @@ const Orders = ({
     handleDownloadManifestClick(ids);
   };
 
-  const handleLabelForOrder = (order) => {
-    const normalItems = (order?.items || []).filter(isNormalDeliveryLine);
-    if (!normalItems.length) {
-      toast.error("No shippable items in this order.");
-      return;
-    }
-
-    const selfShipLines = normalItems.filter(isSelfShippingLineOrUnmanifested);
-    if (selfShipLines.length === normalItems.length) {
-      if (selfShipLines.length === 1) {
-        handleLabelForItem(selfShipLines[0], order);
-        return;
-      }
-      toast.error("Download label for each self-shipped line separately.");
-      return;
-    }
-
-    const delhiveryLines = normalItems.filter(
-      (it) => isDelhiveryLine(it) && getDelhiveryWaybill(it),
-    );
-    if (delhiveryLines.length === normalItems.length) {
-      if (delhiveryLines.length === 1) {
-        handleLabelForItem(delhiveryLines[0], order);
-        return;
-      }
-      toast.error("Download label for each Delhivery line separately.");
-      return;
-    }
-
-    const ids = getOrderShipmentIds(order);
-    if (!ids.length) {
-      const fallback = normalItems.find(isSelfShippingLineOrUnmanifested);
-      if (fallback) {
-        handleLabelForItem(fallback, order);
-        return;
-      }
-      toast.error("Shipment ID not available yet for this order.");
-      return;
-    }
-    handleDownloadLabelsClick(ids);
+  /** Labels of many lines at once: Shiprocket in one file, every other courier line by line. */
+  const downloadLabelsForLines = async (entries) => {
+    const shiprocketIds = new Set();
+    const printed = new Set();
+    const single = [];
+    let missing = 0;
+    let blitz = 0;
+    entries.forEach(({ order, item }) => {
+      if (!isNormalDeliveryLine(item, order) || String(item.status || "").toUpperCase() === "CANCELLED") return;
+      const line = item.delivery?.type ? item : { ...item, delivery: { type: "NORMAL" } };
+      const addOnce = (key) => {
+        if (printed.has(key)) return;
+        printed.add(key);
+        single.push({ order, item: line });
+      };
+      if (getLatestExchangeForwardOrder(line)?.labelUrl) addOnce(`url:${getLatestExchangeForwardOrder(line).labelUrl}`);
+      else if (getItemShippingProvider(line) === "BLITZSHIPZ") blitz += 1;
+      else if (isShadowfaxLine(line) && getShadowfaxAwb(line)) addOnce(`sfx:${getShadowfaxAwb(line)}`);
+      else if (isDelhiveryLine(line) && getDelhiveryWaybill(line)) addOnce(`dl:${getDelhiveryWaybill(line)}`);
+      else if (getShipmentIdsForItem(line).length) getShipmentIdsForItem(line).forEach((id) => shiprocketIds.add(id));
+      else if (isSelfShippingLineOrUnmanifested(line)) addOnce(`self:${order.orderId}:${line.itemId}:${line.sku || ""}`);
+      else missing += 1;
+    });
+    if (blitz) toast.error(`${blitz} item(s) go by BlitzShipz: print those labels in the BlitzShipz dashboard.`);
+    if (missing) toast.error(`${missing} item(s) have no label yet: ship them first.`);
+    if (!blitz && !missing && !shiprocketIds.size && !single.length) toast.error("No labels for these rows.");
+    if (shiprocketIds.size) await handleDownloadLabelsClick([...shiprocketIds]);
+    for (const { order, item } of single) await handleLabelForItem(item, order);
   };
+
+  const handleLabelForOrder = (order) =>
+    downloadLabelsForLines((order?.items || []).map((item) => ({ order, item })));
 
   const handleManifestForOrder = (order) => {
     const ids = getOrderShipmentIds(order);
@@ -5793,6 +5726,8 @@ const Orders = ({
     }
   };
 
+  const searchExact = isFullOrderId(viewMode === VIEW_ORDER ? search : itemSearch);
+
   const fetchOrders = useCallback(async () => {
     ordersAbortRef.current?.abort();
     const ac = new AbortController();
@@ -5802,7 +5737,7 @@ const Orders = ({
       setError(null);
       const { paymentStatus, paymentMode, paymentFilters: paymentFiltersParam } =
         paymentFiltersToQuery(paymentFilters);
-      const consistencyParam = lineConsistencyFilter || "";
+      const consistencyParam = lineConsistencyFilter || (isOpenStage(statusFilters) ? "any" : "");
       const effectiveOrderStatus = multiFilterQueryParam(statusFilters);
       dbgOrders("getOrders:request", {
         lineConsistencyFilter: consistencyParam || "(all)",
@@ -5817,7 +5752,7 @@ const Orders = ({
         effectiveOrderStatus,
         dateFrom || undefined,
         dateTo || undefined,
-        sortBy,
+        "createdAt",
         sortOrder,
         multiFilterQueryParam(deliveryTypeFilters),
         paymentStatus,
@@ -5883,7 +5818,7 @@ const Orders = ({
     } finally {
       if (!ac.signal.aborted) setLoading(false);
     }
-  }, [pagination.page, pagination.limit, search, searchExact, statusFilters, lineConsistencyFilter, dateFrom, dateTo, sortBy, sortOrder, deliveryTypeFilters, paymentFilters, cityFilter, exchangeOnly, returnOnly]);
+  }, [pagination.page, pagination.limit, search, searchExact, statusFilters, lineConsistencyFilter, dateFrom, dateTo, sortOrder, deliveryTypeFilters, paymentFilters, cityFilter, exchangeOnly, returnOnly]);
 
   useEffect(() => {
     if (viewMode === VIEW_ORDER && !selectedOrder) {
@@ -6000,29 +5935,6 @@ const Orders = ({
     });
   }, [orders, selectedOrder, orderItems]);
 
-  const fetchStatusAnalytics = useCallback(async () => {
-    try {
-      setAnalyticsLoading(true);
-      setAnalyticsError(null);
-      setSidebarCounts(null);
-      const res = await getAdminOrderSidebarCounts({
-        view: viewMode === VIEW_ITEM ? "item" : "order",
-      });
-      setSidebarCounts(unwrapApiData(res));
-    } catch (err) {
-      console.error("Failed to fetch status analytics:", err);
-      setAnalyticsError(apiErrMessage(err, "Failed to load analytics."));
-      setSidebarCounts(null);
-    } finally {
-      setAnalyticsLoading(false);
-    }
-  }, [viewMode]);
-
-  useEffect(() => {
-    if (!analyticsOpen || selectedOrder) return;
-    fetchStatusAnalytics();
-  }, [analyticsOpen, selectedOrder, fetchStatusAnalytics]);
-
   // Selections survive paging (Mfg PDF/Excel + bulk actions across pages). Keep a snapshot of
   // each selected row while it is visible, so bulk actions can use rows from other pages.
   const selectedOrderRowsRef = useRef(new Map());
@@ -6083,7 +5995,6 @@ const Orders = ({
     dateFrom,
     dateTo,
     cityFilter,
-    sortBy,
     sortOrder,
     deliveryTypeFilters,
     paymentFilters,
@@ -6141,8 +6052,8 @@ const Orders = ({
       orderStatus:
         viewMode === VIEW_ORDER ? multiFilterQueryParam(statusFilters) : undefined,
       itemStatusConsistency:
-        viewMode === VIEW_ORDER && lineConsistencyFilter
-          ? lineConsistencyFilter
+        viewMode === VIEW_ORDER
+          ? lineConsistencyFilter || (isOpenStage(statusFilters) ? "any" : undefined)
           : undefined,
       deliveryType: multiFilterQueryParam(deliveryTypeFilters),
       paymentStatus,
@@ -6305,29 +6216,32 @@ const Orders = ({
   };
 
   const orderListActiveColumns = useMemo(
-    () => ORDER_LIST_TABLE_COLUMNS.filter((c) => orderListVisibleColumns.includes(c.key)),
-    [orderListVisibleColumns],
+    () =>
+      ORDER_LIST_TABLE_COLUMNS.filter(
+        (c) => orderListVisibleColumns.includes(c.key) && !(panel && COLUMNS_IN_PANEL.has(c.key)),
+      ),
+    [orderListVisibleColumns, panel],
   );
 
   const itemListActiveColumns = useMemo(
-    () => ITEM_LIST_TABLE_COLUMNS.filter((c) => itemListVisibleColumns.includes(c.key)),
-    [itemListVisibleColumns],
+    () =>
+      ITEM_LIST_TABLE_COLUMNS.filter(
+        (c) => itemListVisibleColumns.includes(c.key) && !(panel && COLUMNS_IN_PANEL.has(c.key)),
+      ),
+    [itemListVisibleColumns, panel],
   );
 
-  const giftColumnVisible = orderListVisibleColumns.includes("giftItem");
-
+  // The list does not carry the free gift, so it is read when an order is opened beside the list.
   useEffect(() => {
-    console.log("[gift] gate", { giftColumnVisible, viewMode, orderCount: orders?.length });
-    if (!giftColumnVisible || viewMode !== VIEW_ORDER) return;
     const pending = (orders || [])
       .filter(
         (row) =>
           row?.orderId &&
+          row.orderId === panel?.orderId &&
           !isGiftPopulated(row?.giftItem) &&
           !giftItemRequestedRef.current.has(row.orderId),
       )
       .map((row) => row.orderId);
-    console.log("[gift] effect run; pending:", pending);
     if (!pending.length) return;
     let cancelled = false;
     pending.forEach((oid) => giftItemRequestedRef.current.add(oid));
@@ -6338,7 +6252,6 @@ const Orders = ({
         try {
           const res = await getSingleOrder(oid, 1, 1);
           gift = (res?.data ?? res)?.giftItem || null;
-          console.log("[gift] fetched", oid, { raw: res, gift });
         } catch (err) {
           console.error("[gift] lookup failed", oid, err);
           giftItemRequestedRef.current.delete(oid);
@@ -6351,7 +6264,7 @@ const Orders = ({
     return () => {
       cancelled = true;
     };
-  }, [orders, giftColumnVisible, viewMode]);
+  }, [orders, panel?.orderId]);
 
   const orderDetailItemActiveColumns = useMemo(() => {
     const visibleSet = new Set(orderDetailItemVisibleColumns);
@@ -6498,8 +6411,8 @@ const Orders = ({
       setError("Order is missing valid orderId");
       return;
     }
+    setPanel(null);
     setSelectedItemIdFromListView(itemId != null && itemId !== "" ? String(itemId) : null);
-    setItemPage(1);
     fetchSingleOrder(id);
   };
 
@@ -6530,7 +6443,6 @@ const Orders = ({
     openedFromQueryRef.current = true;
     setViewMode(VIEW_ORDER);
     setSelectedItemIdFromListView(null);
-    setItemPage(1);
     if (openId) {
       fetchSingleOrder(openId);
     }
@@ -6836,15 +6748,12 @@ const Orders = ({
     if (itemIdsOrWhole === WHOLE_ORDER_SENTINEL) {
       setAssignmentMode("whole");
       setAssignmentItemIds([]);
-      setAssignmentItemId(WHOLE_ORDER_SENTINEL);
     } else if (Array.isArray(itemIdsOrWhole)) {
       setAssignmentMode("items");
       setAssignmentItemIds(itemIdsOrWhole.map(String));
-      setAssignmentItemId(null);
     } else {
       setAssignmentMode("items");
       setAssignmentItemIds([String(itemIdsOrWhole)]);
-      setAssignmentItemId(itemIdsOrWhole);
     }
     setAssignmentModalOpen(true);
     listDeliveryAgents(1, 100)
@@ -7450,6 +7359,9 @@ const Orders = ({
           if (listFallbackEntries.length) {
             setShippingFallbackModal(listFallbackEntries);
           }
+          // Ticks remember the row as it was, so a done order left ticked could be booked twice.
+          const done = new Set(ids.filter((_, index) => results[index]?.status === "fulfilled").map(String));
+          setListSelectedOrderIds((prev) => prev.filter((id) => !done.has(String(id))));
           if (failed.length) {
             toast.error(`${failed.length}/${ids.length} failed to update.`);
           } else {
@@ -7471,8 +7383,7 @@ const Orders = ({
                 },
                 targets.map((t) => ({ orderId: String(t.orderId), itemId: String(t.itemId) })),
               )
-            : await Promise.allSettled(
-            targets.map((t) => {
+            : await settleByOrder(targets, (t) => {
               const body = {
                 status: "PROCESSING",
                 shippingProvider: selectedShippingProvider,
@@ -7486,9 +7397,9 @@ const Orders = ({
               if (selectedShippingProvider === "BLITZSHIPZ" && selectedBlitzshipzCourier) {
                 body.blitzshipzVendorCode = selectedBlitzshipzCourier;
               }
+              if (t.sku) body.sku = t.sku;
               return updateOrderItemStatus(t.orderId, t.itemId, body);
-            }),
-          );
+            });
           const failed = results.filter((r) => r.status === "rejected");
           const listItemFallbackEntries = results
             .filter((r) => r.status === "fulfilled")
@@ -7501,12 +7412,21 @@ const Orders = ({
           if (listItemFallbackEntries.length) {
             setShippingFallbackModal(listItemFallbackEntries);
           }
+          const done = targets.filter((_, index) => results[index]?.status === "fulfilled");
+          const doneKeys = new Set(done.map((t) => `${t.orderId}__${t.itemId}`));
+          const doneOrders = new Set(done.map((t) => String(t.orderId)));
+          setListSelectedItemKeys((prev) => prev.filter((key) => !doneKeys.has(key)));
+          setListSelectedOrderIds((prev) => prev.filter((id) => !doneOrders.has(String(id))));
           if (failed.length) {
             toast.error(`${failed.length}/${targets.length} failed to update.`);
           } else {
             toast.success(`Updated ${targets.length} item(s) to PROCESSING.`);
+            // The open panel may hold the old order, and its Ship button would book a second parcel.
+            if (pending.shipOrderId) setPanel(null);
           }
-          fetchOrderItems();
+          if (selectedOrder?.orderId) fetchSingleOrder(selectedOrder.orderId);
+          if (viewMode === VIEW_ITEM) fetchOrderItems();
+          else fetchOrders();
         } finally {
           setListBulkProcessing(false);
         }
@@ -7774,6 +7694,24 @@ const Orders = ({
     return { name: name || "—", phone: phone || "" };
   };
 
+  /** The order record can lag behind its items, so the items decide what is shown. */
+  const renderOrderStatusNow = (order) => {
+    const statuses = [
+      ...new Set((order?.items || []).map((item) => resolveAdminLineStatus(item, order)).filter(Boolean)),
+    ];
+    if (statuses.length > 1) {
+      return (
+        <span className="inline-flex flex-wrap items-center gap-2 text-[12px] text-stone-600">
+          <span className="rounded-full bg-amber-100 px-2.5 py-0.5 font-semibold text-amber-900">Mixed</span>
+          {getOrderLineStatusSummary(order)}
+        </span>
+      );
+    }
+    return getStatusBadge(
+      statuses[0] || normalizeItemStatusToken(order?.status || order?.orderStatus) || "",
+    );
+  };
+
   const getStatusBadge = (status = "pending") => {
     let s = (status || "pending").toUpperCase().replace(/_/g, " ").trim();
     const statusStyles = {
@@ -7947,7 +7885,7 @@ const Orders = ({
           : displayText;
     return (
       <span
-        className={`inline-flex max-w-full items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium ${bg} ${text} ${ring} truncate`}
+        className={`inline-flex max-w-full items-center gap-1 px-2 py-0.5 rounded-full text-[12px] font-medium ${bg} ${text} ${ring} truncate`}
         title={title}
       >
         <Icon size={12} className="shrink-0" aria-hidden />
@@ -8025,10 +7963,10 @@ const Orders = ({
         <div className="min-w-0 max-w-[7.5rem]" title={titleParts.join(" · ")}>
           {getStatusBadge(milestone)}
           {meta ? (
-            <p className="mt-0.5 truncate text-[10px] leading-tight text-stone-500">{meta}</p>
+            <p className="mt-0.5 truncate text-[12px] leading-tight text-stone-500">{meta}</p>
           ) : null}
           {resolvedOrder && isPrepaidPaymentFailed(resolvedOrder) ? (
-            <p className="mt-0.5 truncate text-[10px] font-semibold leading-tight text-red-700">
+            <p className="mt-0.5 truncate text-[12px] font-semibold leading-tight text-red-700">
               Payment failed
             </p>
           ) : null}
@@ -8051,14 +7989,14 @@ const Orders = ({
         {getStatusBadge(milestone)}
         {normalizeItemStatusToken(milestone) === "STITCHING" ? (
           <p
-            className="mt-0.5 truncate text-[9px] font-semibold leading-tight text-violet-800"
+            className="mt-0.5 truncate text-[12px] font-semibold leading-tight text-violet-800"
             title="Already in stitching — do not re-process as a new Created order"
           >
             In production · do not re-process
           </p>
         ) : normalizeItemStatusToken(milestone) === "CREATED" ? (
           <p
-            className="mt-0.5 truncate text-[9px] leading-tight text-slate-600"
+            className="mt-0.5 truncate text-[12px] leading-tight text-slate-600"
             title="New order — not started stitching yet"
           >
             New · awaiting start
@@ -8066,7 +8004,7 @@ const Orders = ({
         ) : null}
         {returnTime ? (
           <p
-            className="mt-0.5 truncate text-[9px] leading-tight text-amber-800"
+            className="mt-0.5 truncate text-[12px] leading-tight text-amber-800"
             title={`Return requested: ${returnTime}`}
           >
             Return {returnTime}
@@ -8074,7 +8012,7 @@ const Orders = ({
         ) : null}
         {exchangeTime ? (
           <p
-            className="mt-0.5 truncate text-[9px] leading-tight text-brand-800"
+            className="mt-0.5 truncate text-[12px] leading-tight text-brand-800"
             title={`Exchange requested: ${exchangeTime}`}
           >
             Exchange {exchangeTime}
@@ -8082,7 +8020,7 @@ const Orders = ({
         ) : null}
         {item?.shippingManifestError || getLineStatusDisplay(item)?.manifestError ? (
           <p
-            className="mt-0.5 truncate text-[9px] leading-tight text-red-600"
+            className="mt-0.5 truncate text-[12px] leading-tight text-red-600"
             title={item.shippingManifestError || getLineStatusDisplay(item)?.manifestError}
           >
             Manifest: {item.shippingManifestError || getLineStatusDisplay(item)?.manifestError}
@@ -8090,7 +8028,7 @@ const Orders = ({
         ) : null}
         {display?.reverseAwb && display.activeFlow !== "FORWARD" ? (
           <p
-            className="mt-0.5 truncate text-[9px] leading-tight text-stone-600"
+            className="mt-0.5 truncate text-[12px] leading-tight text-stone-600"
             title={display.reverseAwb}
           >
             RVP {display.reverseAwb}
@@ -8098,7 +8036,7 @@ const Orders = ({
         ) : null}
         {scanSubtitle ? (
           <p
-            className={`mt-0.5 truncate text-[9px] leading-tight ${
+            className={`mt-0.5 truncate text-[12px] leading-tight ${
               showScanWarning ? "text-orange-600" : "text-stone-500"
             }`}
             title={scanSubtitle}
@@ -8107,18 +8045,18 @@ const Orders = ({
             {scanSubtitle}
           </p>
         ) : display?.providerLabel && display.provider !== "SELF_SHIPPING" ? (
-          <p className="mt-0.5 truncate text-[9px] leading-tight text-stone-500">
+          <p className="mt-0.5 truncate text-[12px] leading-tight text-stone-500">
             {display.providerLabel}
           </p>
         ) : display?.selfShippingCarrier ? (
-          <p className="mt-0.5 truncate text-[9px] leading-tight text-stone-500">
+          <p className="mt-0.5 truncate text-[12px] leading-tight text-stone-500">
             {display.selfShippingCarrier}
           </p>
         ) : null}
         <LineReasonSummary item={item} compact={false} />
         {resolvedOrder && isPrepaidPaymentFailed(resolvedOrder) ? (
           <p
-            className="mt-0.5 truncate text-[9px] font-semibold leading-tight text-red-700"
+            className="mt-0.5 truncate text-[12px] font-semibold leading-tight text-red-700"
             title="Prepaid payment failed — line should be cancelled"
           >
             Payment failed
@@ -8130,136 +8068,9 @@ const Orders = ({
 
   const statusOptions = ALL_STATUS_OPTIONS;
 
-  const analyticsSection = useMemo(
-    () => getAdminAnalyticsSection({ exchangeOnly, returnOnly }),
-    [exchangeOnly, returnOnly],
-  );
-
-  const isOrderAnalyticsView = viewMode === VIEW_ORDER;
-
-  const analyticsViewReady = useMemo(
-    () => isSidebarCountsViewReady(sidebarCounts, { viewMode }),
-    [sidebarCounts, viewMode],
-  );
-
   const statusChangeOptions = useMemo(
     () => getStatusChangeOptions({ exchangeOnly, returnOnly }),
     [exchangeOnly, returnOnly],
-  );
-
-  const statusOptionsForItem = useCallback(
-    (item) => buildStatusOptionsForItem(item, { exchangeOnly, returnOnly }),
-    [exchangeOnly, returnOnly],
-  );
-
-  const filteredStatusOptions = useMemo(() => {
-    const fromBackend = getStatusOptionsForSection(sidebarCounts, analyticsSection);
-    if (fromBackend.length) {
-      return fromBackend.map((opt) => ({
-        value: opt.value,
-        label: opt.label || formatStatusTokenForUi(opt.value),
-      }));
-    }
-    return statusChangeOptions;
-  }, [sidebarCounts, analyticsSection, statusChangeOptions]);
-
-  const analyticsStatusCards = useMemo(() => {
-    if (!analyticsViewReady) return [];
-    return buildAdminAnalyticsCards(analyticsSection, sidebarCounts, {
-      isOrderView: isOrderAnalyticsView,
-    });
-  }, [sidebarCounts, analyticsSection, isOrderAnalyticsView, analyticsViewReady]);
-
-  const analyticsTotal = useMemo(() => {
-    if (!analyticsViewReady) return 0;
-    const section = sidebarCounts?.[analyticsSection];
-    if (!section) return 0;
-    return sectionTotalFromPayload(section, { isOrderView: isOrderAnalyticsView });
-  }, [sidebarCounts, analyticsSection, isOrderAnalyticsView, analyticsViewReady]);
-
-  const analyticsProviderCards = useMemo(() => {
-    if (!analyticsViewReady) return [];
-    return buildAdminProviderAnalyticsCards(sidebarCounts);
-  }, [sidebarCounts, analyticsViewReady]);
-
-  const staleAnalytics = useMemo(() => {
-    if (!analyticsViewReady) return null;
-    return getStaleAnalyticsFromPayload(sidebarCounts);
-  }, [sidebarCounts, analyticsViewReady]);
-
-  const showOpsCarrierCards = !exchangeOnly && !returnOnly;
-
-  const activeAnalyticsStatus = normalizeStatusToken(
-    viewMode === VIEW_ORDER
-      ? statusFilters.length === 1
-        ? statusFilters[0]
-        : ""
-      : itemStatusFilters.length === 1
-        ? itemStatusFilters[0]
-        : "",
-  );
-
-  const activeAnalyticsProvider = String(shippingProviderFilter || "").toUpperCase();
-
-  const applyAnalyticsStatus = (status) => {
-    setShippingProviderFilter("");
-    const next = status ? [status] : [];
-    if (viewMode === VIEW_ORDER) {
-      setStatusFilters(next);
-      setPagination((p) => ({ ...p, page: 1 }));
-    } else {
-      setItemStatusFilters(next);
-      setItemPagination((p) => ({ ...p, page: 1 }));
-    }
-  };
-
-  const applyAnalyticsProvider = (provider) => {
-    const next = String(provider || "").toUpperCase();
-    setShippingProviderFilter(next);
-    setStatusFilters([]);
-    setItemStatusFilters([]);
-    setViewMode(VIEW_ITEM);
-    setItemPagination((p) => ({ ...p, page: 1 }));
-  };
-
-  const applyAnalyticsClearAll = () => {
-    setShippingProviderFilter("");
-    applyAnalyticsStatus("");
-  };
-
-  const applyAnalyticsStale = () => {
-    navigate(ap("orders/stale"));
-  };
-
-  const listBulkSelectedCount =
-    viewMode === VIEW_ORDER ? listSelectedOrderIds.length : listSelectedItemKeys.length;
-
-  const hasActiveListFilters = useMemo(
-    () =>
-      Boolean(
-        deliveryTypeFilters.length ||
-          paymentFilters.length ||
-          dateFrom ||
-          dateTo ||
-          cityFilter ||
-          statusFilters.length ||
-          lineConsistencyFilter ||
-          itemStatusFilters.length ||
-          shippingProviderFilter ||
-          sortOrder !== "desc",
-      ),
-    [
-      deliveryTypeFilters,
-      paymentFilters,
-      dateFrom,
-      dateTo,
-      cityFilter,
-      statusFilters,
-      lineConsistencyFilter,
-      itemStatusFilters,
-      shippingProviderFilter,
-      sortOrder,
-    ],
   );
 
   const replacementOrderIds = useMemo(() => {
@@ -8280,6 +8091,168 @@ const Orders = ({
   const ListLineStack = (props) => (
     <OrderListLineStack {...lineStackFilterProps} {...props} />
   );
+
+  const isOrderView = viewMode === VIEW_ORDER;
+  const isPlainList = !returnOnly && !exchangeOnly;
+  const oneStatusOptions = statusChangeOptions.map((opt) => ({ key: opt.value, label: opt.label, statuses: [opt.value] }));
+  const quickFilters = isPlainList ? ORDER_QUICK_FILTERS : [ORDER_QUICK_FILTERS[0], ...oneStatusOptions];
+  // "Delivered" and "Cancelled" are already among the stages.
+  const singleStatuses = isPlainList
+    ? oneStatusOptions.filter(
+        (opt) => !ORDER_QUICK_FILTERS.some((stage) => stage.statuses.length === 1 && stage.statuses[0] === opt.key),
+      )
+    : [];
+  const listStatuses = isOrderView ? statusFilters : itemStatusFilters;
+  const activeQuickFilter = [...quickFilters, ...singleStatuses].find(
+    (option) =>
+      option.statuses.length === listStatuses.length && option.statuses.every((st) => listStatuses.includes(st)),
+  )?.key;
+  const goToFirstPage = () => {
+    setPagination((p) => ({ ...p, page: 1 }));
+    setItemPagination((p) => ({ ...p, page: 1 }));
+  };
+  const applyQuickFilter = (key) => {
+    const statuses = [...quickFilters, ...singleStatuses].find((option) => option.key === key)?.statuses || [];
+    (isOrderView ? setStatusFilters : setItemStatusFilters)(statuses);
+    goToFirstPage();
+  };
+
+  /** Status and search go along to the other view, so switching never shows a different set. */
+  const switchListView = (mode) => {
+    if (mode === viewMode) return;
+    if (mode === VIEW_ITEM) {
+      setItemStatusFilters(statusFilters);
+      setItemSearchInput(searchInput);
+      setItemSearch(search);
+      setLineConsistencyFilter("");
+      setSortOrder("desc");
+    } else {
+      setStatusFilters(itemStatusFilters);
+      setSearchInput(itemSearchInput);
+      setSearch(itemSearch);
+      setShippingProviderFilter("");
+    }
+    setPanel(null);
+    goToFirstPage();
+    setViewMode(mode);
+  };
+
+  // The server filters couriers for items only, and mixed statuses and sorting for orders only.
+  const listFilterFields = [
+    "payment",
+    "delivery",
+    ...(exchangeOnly ? [] : ["courier"]),
+    ...(isOrderView ? ["sort"] : []),
+    ...(isOrderView && !exchangeOnly ? ["mixed"] : []),
+  ];
+  const listFilterValues = {
+    from: dateFrom,
+    to: dateTo,
+    payment: paymentFilters[0] || "",
+    city: cityFilter,
+    courier: shippingProviderFilter,
+    delivery: deliveryTypeFilters[0] || "",
+    mixed: lineConsistencyFilter,
+    sort: sortOrder,
+  };
+  const activeListFilters = Object.keys(NO_LIST_FILTERS)
+    .filter((key) => listFilterValues[key] !== NO_LIST_FILTERS[key])
+    .map((key) => {
+      const value = listFilterValues[key];
+      const shown =
+        key === "from" || key === "to"
+          ? new Date(`${value}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
+          : LIST_FILTER_OPTIONS[key]?.find((opt) => opt.value === value)?.label || value;
+      return { key, label: `${LIST_FILTER_LABELS[key]}: ${shown}` };
+    });
+  const applyListFilters = (next) => {
+    if (next.courier && isOrderView) switchListView(VIEW_ITEM);
+    setDateFrom(next.from);
+    setDateTo(next.to);
+    setPaymentFilters(next.payment ? [next.payment] : []);
+    setCityFilter(next.city.trim());
+    setShippingProviderFilter(next.courier);
+    setDeliveryTypeFilters(next.delivery ? [next.delivery] : []);
+    setLineConsistencyFilter(next.courier ? "" : next.mixed);
+    setSortOrder(next.courier ? "desc" : next.sort);
+    goToFirstPage();
+  };
+
+  const listSelectedCount = isOrderView ? listSelectedOrderIds.length : listSelectedItemKeys.length;
+  const selectedOffPage = isOrderView ? selectedOrdersOffPage : selectedItemsOffPage;
+
+  /** Every ticked line as { order, item }, whichever view it was ticked in. */
+  const getSelectedLines = () =>
+    isOrderView
+      ? getSelectedOrderRows().flatMap((order) => (order.items || []).map((item) => ({ order, item })))
+      : getSelectedItemRows().map((row) => ({ order: { orderId: row.orderId }, item: docItemFromRow(row) }));
+
+  const downloadSelectedLabels = () => downloadLabelsForLines(getSelectedLines());
+
+  const downloadSelectedManifest = () => {
+    const rows = isOrderView ? getSelectedOrderRows() : getSelectedItemRows();
+    const ids = [...new Set(rows.flatMap((row) => (isOrderView ? getOrderShipmentIds(row) : getShipmentIdsFromItemRow(row))))];
+    if (!ids.length) {
+      toast.error("Manifests are for Shiprocket parcels only, and none of the ticked rows has one.");
+      return;
+    }
+    handleDownloadManifestClick(ids);
+  };
+
+  /** Rows already booked or shipped are left out: no second parcel, no fall back to Processing. */
+  const processSelectedRows = () => {
+    const canProcess = (item, order) =>
+      !isPlainList ||
+      (NOT_SHIPPED_STATUSES.has(String(item?.status || "").toUpperCase()) &&
+        !isLineManifestedOnCarrier(item, order) &&
+        !item?.blitzshipz?.awb);
+    let pending = null;
+    let leftOut = 0;
+    if (isOrderView) {
+      const rows = getSelectedOrderRows();
+      const ready = rows.filter((order) => {
+        const live = (order.items || []).filter((item) => String(item.status || "").toUpperCase() !== "CANCELLED");
+        return live.length > 0 && live.every((item) => canProcess(item, order));
+      });
+      leftOut = rows.length - ready.length;
+      if (ready.length) pending = { kind: "listOrders", orderIds: ready.map((order) => String(order.orderId)) };
+    } else {
+      const lines = getSelectedLines();
+      const ready = lines.filter(({ item, order }) => canProcess(item, order));
+      leftOut = lines.length - ready.length;
+      if (ready.length) {
+        pending = {
+          kind: "listItems",
+          targets: ready.map(({ order, item }) => ({ orderId: String(order.orderId), itemId: String(item.itemId) })),
+        };
+      }
+    }
+    if (leftOut) {
+      toast(`${leftOut} left out: already booked, shipped, delivered or cancelled.`, { duration: 6000 });
+    }
+    if (pending) openShippingProviderModal(pending, { provider: "SHIPROCKET" });
+  };
+
+  const panelLineKey = (row) =>
+    `${row.orderId}__${makeLineKey(row.itemId ?? row.productItemId ?? "", row.sku)}`;
+  /** Clicking the row that is already open closes the panel. */
+  const openPanel = (source, isItemRow = false) => {
+    const lineKey = isItemRow ? panelLineKey(source) : null;
+    setPanel((prev) =>
+      prev && prev.orderId === source.orderId && prev.lineKey === lineKey
+        ? null
+        : { orderId: source.orderId, lineKey, source },
+    );
+  };
+
+  const getOrderGift = (order) => {
+    const gift = isGiftPopulated(order?.giftItem)
+      ? order.giftItem
+      : order?.orderId
+        ? giftItemByOrderId[order.orderId]
+        : null;
+    return isGiftPopulated(gift) ? gift : null;
+  };
 
   const renderOrderListCell = (key, order) => {
     switch (key) {
@@ -8306,17 +8279,6 @@ const Orders = ({
             }
           />
         );
-      case "image":
-        return (
-          <ListLineStack
-            order={order}
-            className="flex flex-col items-center gap-2 divide-y divide-gray-100"
-          >
-            {(item) => (
-              <TableItemImageThumb itemLike={item} onPickImage={setZoomImageUrl} />
-            )}
-          </ListLineStack>
-        );
       case "orderId":
         return (
           <div className="min-w-0 space-y-1">
@@ -8327,8 +8289,8 @@ const Orders = ({
                   e.stopPropagation();
                   openOrderDetailsFromList(order.orderId);
                 }}
-                className="block min-w-0 truncate text-left text-xs font-medium text-brand-700 hover:text-brand-800 hover:underline"
-                title={`View details for ${order.orderId || order._id || ""}`}
+                className="block min-w-0 truncate text-left text-[12px] font-semibold text-brand-700 hover:text-brand-800 hover:underline"
+                title={`Open the full order ${order.orderId || order._id || ""}`}
               >
                 {order.orderId || order._id?.slice(-8).toUpperCase() || "—"}
               </button>
@@ -8340,7 +8302,24 @@ const Orders = ({
                   iconOnly
                 />
               ) : null}
+              {getLatestOrderNote(order) ? (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openOrderNotesModal(order.orderId);
+                  }}
+                  className="shrink-0 rounded p-0.5 text-amber-600 hover:bg-amber-50"
+                  title="This order has a note"
+                  aria-label="Read the order note"
+                >
+                  <StickyNote size={13} />
+                </button>
+              ) : null}
             </div>
+            <p className="whitespace-nowrap text-[12px] tabular-nums text-stone-500">
+              {formatManufacturingModalDate(order.createdAt)}
+            </p>
             {isExchangeReplacementOrderDoc(order, replacementOrderIds) ? (
               <>
                 <ExchangeReplacementOrderBadge compact />
@@ -8352,7 +8331,7 @@ const Orders = ({
                         e.stopPropagation();
                         openOrderById(order.exchangeMeta.originalOrderId);
                       }}
-                      className="block truncate text-left text-[10px] font-semibold text-brand-700 hover:underline"
+                      className="block truncate text-left text-[12px] font-semibold text-brand-700 hover:underline"
                       title={`Open original order ${order.exchangeMeta.originalOrderId}`}
                     >
                       Original #{order.exchangeMeta.originalOrderId}
@@ -8369,31 +8348,21 @@ const Orders = ({
             ) : null}
           </div>
         );
-      case "customer":
-        return (
-          <div
-            className="truncate text-xs font-medium text-gray-900"
-            title={resolveOrderCustomer(order).name}
-          >
-            {resolveOrderCustomer(order).name}
-          </div>
-        );
-      case "phone": {
+      case "customer": {
         const cust = resolveOrderCustomer(order);
         return (
-          <span className="block truncate text-xs" title={cust.phone}>
-            {cust.phone}
-          </span>
+          <div className="min-w-0 max-w-[10rem]">
+            <p className="truncate text-[13px] font-medium text-stone-900" title={cust.name}>
+              {cust.name}
+            </p>
+            <p className="truncate text-[12px] tabular-nums text-stone-500" title={cust.phone}>
+              {cust.phone}
+            </p>
+          </div>
         );
       }
       case "notes": {
-        const latestText =
-          (order?.latestOrderNote?.text != null
-            ? String(order.latestOrderNote.text)
-            : "") ||
-          (Array.isArray(order.orderNotes) && order.orderNotes.length
-            ? String(order.orderNotes[order.orderNotes.length - 1]?.text || "")
-            : "");
+        const latestText = getLatestOrderNote(order);
         const hasNote = Boolean(String(latestText || "").trim());
         return (
           <div
@@ -8423,83 +8392,12 @@ const Orders = ({
           </div>
         );
       }
-      case "giftItem": {
-        const gift = isGiftPopulated(order?.giftItem)
-          ? order.giftItem
-          : order?.orderId
-            ? giftItemByOrderId[order.orderId]
-            : null;
-        if (!isGiftPopulated(gift)) {
-          return <span className="text-xs text-gray-400">—</span>;
-        }
-        const giftName = gift.name || "Gift";
-        const giftImg = gift.image || null;
-        return (
-          <div className="flex min-w-0 max-w-[10rem] items-center gap-1.5">
-            {giftImg ? (
-              <button
-                type="button"
-                onClick={() => setZoomImageUrl(giftImg)}
-                className="h-8 w-8 shrink-0 overflow-hidden rounded-md border border-gray-200 bg-gray-50"
-                title={giftName}
-              >
-                <img
-                  src={giftImg}
-                  alt=""
-                  className="h-full w-full object-cover"
-                />
-              </button>
-            ) : null}
-            <div className="min-w-0">
-              <span
-                className="block truncate text-xs font-medium text-gray-900"
-                title={giftName}
-              >
-                {giftName}
-              </span>
-              {gift.description ? (
-                <span
-                  className="block truncate text-[10px] text-gray-500"
-                  title={gift.description}
-                >
-                  {gift.description}
-                </span>
-              ) : null}
-            </div>
-          </div>
-        );
-      }
-      case "qty": {
-        const items = orderLineItems(order, lineStackFilterProps);
-        if (items.length <= 1) {
-          return (
-            <span className="tabular-nums">
-              {(items[0]?.quantity ??
-                order.totalItems ??
-                order.totalQuantity ??
-                items.length) || "?"}
-            </span>
-          );
-        }
-        return (
-          <ListLineStack
-            order={order}
-            className="flex flex-col items-center gap-1.5 divide-y divide-gray-100"
-          >
-            {(item) => (
-              <span className="tabular-nums text-xs text-gray-700">
-                {item.quantity ?? "—"}
-              </span>
-            )}
-          </ListLineStack>
-        );
-      }
       case "total":
         if (isExchangeReplacementOrderDoc(order, replacementOrderIds)) {
           return (
             <div className="flex flex-col gap-0.5">
               <ExchangeReplacementOrderBadge compact />
-              <span className="text-[10px] font-medium uppercase text-stone-500">
+              <span className="text-[12px] font-medium uppercase text-stone-500">
                 No charge
               </span>
             </div>
@@ -8522,20 +8420,27 @@ const Orders = ({
           const summary = getOrderLineStatusSummary(order);
           return (
             <div className="min-w-0 space-y-0.5" title={summary || "Mixed line statuses"}>
-              <span className="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-900">
+              <span className="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[12px] font-semibold text-amber-900">
                 Mixed
               </span>
               {summary ? (
-                <p className="truncate text-[10px] leading-tight text-stone-500">{summary}</p>
+                <p className="truncate text-[12px] leading-tight text-stone-500">{summary}</p>
               ) : null}
             </div>
           );
         }
-        if (items.length > 1) {
+        const lineStatuses = new Set(items.map((item) => resolveAdminLineStatus(item, order)));
+        if (lineStatuses.size > 1) {
+          const summary = getOrderLineStatusSummary(order);
           return (
-            <ListLineStack order={order} className="flex flex-col gap-2 divide-y divide-gray-100">
-              {(item) => renderItemStatusBreakdown(item, { tableRow: true })}
-            </ListLineStack>
+            <div className="min-w-0 max-w-[10rem] space-y-0.5" title={summary}>
+              <span className="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[12px] font-semibold text-amber-900">
+                Mixed
+              </span>
+              {summary ? (
+                <p className="truncate text-[12px] leading-tight text-stone-500">{summary}</p>
+              ) : null}
+            </div>
           );
         }
         const singleLine = items[0];
@@ -8551,41 +8456,23 @@ const Orders = ({
       }
       case "courier": {
         const items = orderLineItems(order, lineStackFilterProps);
-        const docButtons = hasNormalDeliveryInOrder(order) ? (
-          <div className="mt-1 flex flex-col gap-0.5 border-t border-gray-100 pt-1">
-            <DocLabelButton
-              className="w-full"
-              loading={docDownloadLoading}
-              loadingType={docActionType}
-              disabled={docDownloadLoading}
-              downloaded={isOrderLabelDownloaded(order)}
-              onClick={() => handleLabelForOrder(order)}
-              showText={items.length <= 1}
-            />
-            <DocManifestButton
-              className="w-full"
-              loading={docDownloadLoading}
-              loadingType={docActionType}
-              disabled={docDownloadLoading}
-              onClick={() => handleManifestForOrder(order)}
-              showText={items.length <= 1}
-            />
-          </div>
+        const labelNote = isOrderLabelDownloaded(order) ? (
+          <p className="text-[12px] text-stone-500">Label printed</p>
         ) : null;
+        if (items.length > 1 && !items.some((item) => getLineCarrierTracking(item))) {
+          return labelNote || <span className="text-xs text-gray-400">—</span>;
+        }
         if (items.length <= 1) {
           const prev = getOrderCarrierPreview(order);
           if (!prev) {
             return (
-              <div className="space-y-1">
-                <span className="text-xs text-gray-400">—</span>
-                {docButtons}
-              </div>
+              labelNote || <span className="text-xs text-gray-400">—</span>
             );
           }
           return (
             <div className="space-y-0.5">
               <CarrierTrackingDetails tracking={prev.primary} compact />
-              {docButtons}
+              {labelNote}
             </div>
           );
         }
@@ -8598,44 +8485,41 @@ const Orders = ({
                 return <CarrierTrackingDetails tracking={tracking} compact />;
               }}
             </ListLineStack>
-            {docButtons}
+            {labelNote}
           </div>
         );
       }
-      case "date":
-        return formatManufacturingModalDate(order.createdAt);
-      case "orderDateTime":
-        return formatManufacturingModalDate(order.createdAt);
       case "email":
         return order.user?.email || order.userId?.email || "—";
-      case "productName":
+      case "productName": {
+        const items = orderLineItems(order, lineStackFilterProps);
+        const first = items[0];
+        if (!first) return <span className="text-xs text-gray-400">—</span>;
+        const swap = exchangeOnly ? formatExchangeSwapSummary(first) : "";
+        const gift = getOrderGift(order);
         return (
-          <ListLineStack order={order}>
-            {(item) => {
-              const label = getLineProductDisplayName(item);
-              const swap = exchangeOnly ? formatExchangeSwapSummary(item) : "";
-              return (
-                <div className="min-w-0 max-w-[220px]">
-                  <span
-                    className="block truncate text-xs font-medium leading-snug text-gray-900"
-                    title={label}
-                  >
-                    {label || "—"}
-                  </span>
-                  {swap ? (
-                    <span
-                      className="block truncate text-[10px] leading-tight text-stone-500"
-                      title={swap}
-                    >
-                      {swap}
-                    </span>
-                  ) : null}
-                  <OrderLineBindOfferNote bindOffer={item?.bindOffer} />
-                </div>
-              );
-            }}
-          </ListLineStack>
+          <OrderLineSummary
+            item={first}
+            more={items.length - 1}
+            onPickImage={setZoomImageUrl}
+            extra={
+              <>
+                {swap ? (
+                  <p className="truncate text-[12px] leading-tight text-stone-500" title={swap}>
+                    {swap}
+                  </p>
+                ) : null}
+                {gift ? (
+                  <p className="truncate text-[12px] font-medium leading-tight text-emerald-700">
+                    Gift: {gift.name || "yes"}
+                  </p>
+                ) : null}
+                <OrderLineBindOfferNote bindOffer={first.bindOffer} />
+              </>
+            }
+          />
         );
+      }
       case "productId":
         return (
           <ListLineStack order={order}>
@@ -8652,14 +8536,14 @@ const Orders = ({
               return (
                 <div className="min-w-0">
                   <span
-                    className="block truncate font-mono text-[10px] text-gray-800"
+                    className="block truncate font-mono text-[12px] text-gray-800"
                     title={item.sku || item.variant?.sku}
                   >
                     {item.sku || "—"}
                   </span>
                   {exchangeId ? (
                     <span
-                      className="block truncate font-mono text-[10px] text-stone-400"
+                      className="block truncate font-mono text-[12px] text-stone-400"
                       title={`Exchange #${exchangeId}`}
                     >
                       #{exchangeId}
@@ -8675,33 +8559,11 @@ const Orders = ({
           <ListLineStack order={order}>
             {(item) => (
               <span
-                className="block truncate font-mono text-[10px] text-gray-800"
+                className="block truncate font-mono text-[12px] text-gray-800"
                 title={item.variant?.sku}
               >
                 {item.variant?.sku || "—"}
               </span>
-            )}
-          </ListLineStack>
-        );
-      case "size":
-        return (
-          <ListLineStack
-            order={order}
-            className="flex flex-col items-center gap-1.5 divide-y divide-gray-100"
-          >
-            {(item) => (
-              <span className="text-xs text-gray-700">{item.variant?.size || "—"}</span>
-            )}
-          </ListLineStack>
-        );
-      case "color":
-        return (
-          <ListLineStack
-            order={order}
-            className="flex flex-col items-center gap-1.5 divide-y divide-gray-100"
-          >
-            {(item) => (
-              <span className="text-xs text-gray-700">{item.variant?.color || "—"}</span>
             )}
           </ListLineStack>
         );
@@ -8716,13 +8578,13 @@ const Orders = ({
           </ListLineStack>
         );
       case "payment":
-        return <OrderPaymentModeCell source={buildPaymentSourceFromOrder(order)} />;
+        return <OrderPaymentCompact source={buildPaymentSourceFromOrder(order)} />;
       case "gatewayOrderId": {
         const id = order.payment?.gatewayOrderId || null;
         if (!id) return "—";
         return (
           <div className="flex items-center gap-2">
-            <span className="block max-w-[180px] truncate font-mono text-[11px] text-gray-700" title={String(id)}>
+            <span className="block max-w-[180px] truncate font-mono text-[12px] text-gray-700" title={String(id)}>
               {String(id)}
             </span>
             <button
@@ -8743,12 +8605,204 @@ const Orders = ({
     }
   };
 
+  const renderOrderPanel = () => {
+    if (!panel) return null;
+    // Prefer the row on screen: it is fresh after a reload of the list.
+    const source =
+      (panel.lineKey
+        ? orderItems.find((row) => panelLineKey(row) === panel.lineKey)
+        : orders.find((row) => row.orderId === panel.orderId)) || panel.source;
+    const isLine = Boolean(panel.lineKey);
+    const line = isLine ? lineItemFromOrderItemRow(source) || itemLikeFromListRow(source) : null;
+    const lines = isLine
+      ? [{ ...itemLikeFromListRow(source), ...line }]
+      : orderLineItems(source, lineStackFilterProps);
+    const createdAt = isLine ? source.orderCreatedAt : source.createdAt;
+    const orderLike = isLine ? { payment: source.payment, status: source.orderStatus } : source;
+    const customer = resolveOrderCustomer(source);
+    const address = source.address || {};
+    const paymentSource = isLine ? buildPaymentSourceFromRow(source) : buildPaymentSourceFromOrder(source);
+    const split = getOrderPaymentSplit(paymentSource);
+    const gift = isLine ? null : getOrderGift(source);
+    const note = getLatestOrderNote(source);
+    const statuses = [...new Set(lines.map((item) => resolveAdminLineStatus(item, orderLike)))];
+    const step = statuses.length === 1 ? getOrderProgressStep(statuses[0]) : null;
+    const openFull = () =>
+      openOrderDetailsFromList(
+        source.orderId,
+        isLine ? makeLineKey(source.itemId ?? source.productItemId ?? "", source.sku) : null,
+      );
+    const docLine = isLine ? docItemFromRow(source) : null;
+    const shipLines = isLine ? [docLine] : source.items;
+    const canShip = canEditOrders && getShipTargets(source, shipLines).length > 0;
+    const showDocs = !canShip && (isLine ? isNormalDeliveryLine(docLine) : hasNormalDeliveryInOrder(source));
+
+    return (
+      <SidePanel
+        key={panel.lineKey || panel.orderId}
+        onClose={() => setPanel(null)}
+        title={
+          <span className="flex items-center gap-1">
+            <span className="truncate">{source.orderId}</span>
+            <CopyableValue value={source.orderId} copyLabel="Order ID copied" iconSize={12} iconOnly />
+          </span>
+        }
+        subtitle={formatManufacturingModalDate(createdAt)}
+        footer={
+          <>
+            {canShip ? (
+              <button type="button" className={`${ui.btnPrimary} py-1.5`} onClick={() => openShipOrder(source, shipLines)}>
+                <Truck className="h-3.5 w-3.5" aria-hidden />
+                Ship order
+              </button>
+            ) : null}
+            <button type="button" className={canShip ? ui.btnOutline : `${ui.btnPrimary} py-1.5`} onClick={openFull}>
+              {canEditOrders ? "Open and update" : "Open full order"}
+            </button>
+            {showDocs ? (
+              <>
+                <DocLabelButton
+                  loading={docDownloadLoading}
+                  loadingType={docActionType}
+                  disabled={docDownloadLoading}
+                  downloaded={isLine ? isItemLabelDownloaded(docLine, source.orderId) : isOrderLabelDownloaded(source)}
+                  onClick={() => (isLine ? handleLabelForItem(docLine, { orderId: source.orderId }) : handleLabelForOrder(source))}
+                />
+                <DocManifestButton
+                  loading={docDownloadLoading}
+                  loadingType={docActionType}
+                  disabled={docDownloadLoading}
+                  onClick={() => (isLine ? handleManifestForItem(docLine) : handleManifestForOrder(source))}
+                />
+              </>
+            ) : null}
+            <button type="button" className={ui.btnOutline} onClick={() => openOrderNotesModal(source.orderId)}>
+              <StickyNote className="h-3.5 w-3.5" aria-hidden />
+              Notes
+            </button>
+            {canUse(["support-room"]) ? (
+              <button
+                type="button"
+                className={ui.btnOutline}
+                onClick={() => navigate(`${ap("orders/support")}?order=${encodeURIComponent(source.orderId)}`)}
+                title="Open this order in the Support room"
+              >
+                Support
+              </button>
+            ) : null}
+          </>
+        }
+      >
+        {step != null ? (
+          <PanelSection title="Progress">
+            <ProgressSteps steps={ORDER_PROGRESS_STEPS} reached={step} />
+          </PanelSection>
+        ) : null}
+        <PanelSection
+          title={lines.length === 1 ? "Item" : `${lines.length} items`}
+          action={
+            <button
+              type="button"
+              className="text-[12px] font-medium text-brand-700 hover:underline"
+              onClick={() =>
+                setStoreInfoModal({
+                  title: `Order #${source.orderId || ""}`,
+                  lines: lines.map((item) => ({
+                    itemId: item.itemId ?? source.itemId,
+                    itemLike: item,
+                    quantity: item.quantity,
+                    ctx: {
+                      orderId: source.orderId,
+                      orderCreatedAt: createdAt,
+                      payment: source.payment,
+                      address: source.address,
+                      user: source.user,
+                    },
+                  })),
+                })
+              }
+            >
+              Manufacturing summary
+            </button>
+          }
+        >
+          <ul className="divide-y divide-line">
+            {lines.map((item, index) => (
+              <li key={orderListLineKey(item, index)} className="space-y-1.5 py-2 first:pt-0">
+                <OrderLineSummary
+                  item={item}
+                  onPickImage={setZoomImageUrl}
+                  extra={<OrderLineBindOfferNote bindOffer={item.bindOffer} />}
+                />
+                <div className="flex items-start justify-between gap-2">
+                  <span className="min-w-0 truncate font-mono text-[12px] text-stone-500" title={item.sku}>
+                    {item.sku || ""}
+                  </span>
+                  {renderItemStatusBreakdown(item, { tableRow: true, order: orderLike })}
+                </div>
+              </li>
+            ))}
+          </ul>
+          {gift ? (
+            <p className="mt-1 rounded-lg bg-emerald-50 px-2 py-1.5 text-[12px] font-medium text-emerald-800">
+              Gift: {gift.name || "yes"}
+            </p>
+          ) : null}
+        </PanelSection>
+        <PanelSection title="Customer">
+          <PanelRow label="Name">{customer.name}</PanelRow>
+          <PanelRow label="Phone">
+            <span className="tabular-nums">{customer.phone}</span>
+          </PanelRow>
+          {customer.email !== "—" ? <PanelRow label="Email">{customer.email}</PanelRow> : null}
+          {customer.shipToName ? <PanelRow label="Ship to">{customer.shipToName}</PanelRow> : null}
+          {address.city || address.pincode ? (
+            <PanelRow label="Place">{[address.city, address.pincode].filter(Boolean).join(" ")}</PanelRow>
+          ) : null}
+        </PanelSection>
+        <PanelSection title="Payment">
+          {isLine ? null : <PanelRow label="Order amount">{renderOrderListCell("total", source)}</PanelRow>}
+          <PanelRow label="Paid by">
+            {split.mode ? getGatewayRowLabel(split.mode) : split.wallet > 0 ? "Wallet" : "—"}
+            {split.gateway > 0 ? ` · ${formatInr(split.gateway)}` : ""}
+          </PanelRow>
+          {split.wallet > 0 ? <PanelRow label="From wallet">{formatInr(split.wallet)}</PanelRow> : null}
+          {split.status ? (
+            <PanelRow label="Payment status">
+              <span className={`font-medium ${gatewayStatusClass(split.status)}`}>
+                {formatGatewayPaymentStatus(split.status, split.mode)}
+              </span>
+            </PanelRow>
+          ) : null}
+        </PanelSection>
+        <PanelSection title="Courier">
+          <div className="space-y-2 text-[13px] text-ink">
+            {isLine
+              ? renderItemListCell("shiprocket", source)
+              : lines.map((item, index) => {
+                  const tracking = getLineCarrierTracking(item);
+                  return tracking ? (
+                    <CarrierTrackingDetails key={orderListLineKey(item, index)} tracking={tracking} compact />
+                  ) : null;
+                })}
+            {!isLine && !lines.some((item) => getLineCarrierTracking(item)) ? (
+              <p className="text-stone-500">No courier booked yet.</p>
+            ) : null}
+          </div>
+        </PanelSection>
+        {note ? (
+          <PanelSection title="Latest note">
+            <p className="rounded-lg bg-amber-50 px-2 py-1.5 text-[13px] break-words whitespace-pre-wrap text-stone-800">{note}</p>
+          </PanelSection>
+        ) : null}
+      </SidePanel>
+    );
+  };
+
   const renderItemListCell = (key, row) => {
     const item = itemLikeFromListRow(row);
     const itemId = row.itemId ?? item.itemId ?? item._id;
     switch (key) {
-      case "image":
-        return <TableItemImageThumb itemLike={item} onPickImage={setZoomImageUrl} />;
       case "info":
         return (
           <StoreItemInfoTrigger
@@ -8803,6 +8857,9 @@ const Orders = ({
                 />
               ) : null}
             </div>
+            <p className="whitespace-nowrap text-[12px] tabular-nums text-stone-500">
+              {formatManufacturingModalDate(row.orderCreatedAt)}
+            </p>
             {isExchangeReplacementOrderDoc(row, replacementOrderIds) ? (
               <>
                 <ExchangeReplacementOrderBadge compact />
@@ -8814,7 +8871,7 @@ const Orders = ({
                         e.stopPropagation();
                         openOrderById(row.exchangeMeta.originalOrderId);
                       }}
-                      className="block truncate text-left text-[10px] font-semibold text-brand-700 hover:underline"
+                      className="block truncate text-left text-[12px] font-semibold text-brand-700 hover:underline"
                       title={`Open original order ${row.exchangeMeta.originalOrderId}`}
                     >
                       Original #{row.exchangeMeta.originalOrderId}
@@ -8832,22 +8889,20 @@ const Orders = ({
           </div>
         );
       case "customer":
-        return resolveOrderCustomer(row).name;
-      case "phone":
-        return resolveOrderCustomer(row).phone;
+        return (
+          <div className="min-w-0 max-w-[10rem]">
+            <p className="truncate text-[13px] font-medium text-stone-900">{resolveOrderCustomer(row).name}</p>
+            <p className="truncate text-[12px] tabular-nums text-stone-500">{resolveOrderCustomer(row).phone}</p>
+          </div>
+        );
       case "product": {
         const line = lineItemFromOrderItemRow(row) || item;
-        const label = getLineProductDisplayName(line);
         return (
-          <div className="max-w-[240px]">
-            <span
-              className="block truncate text-xs font-medium text-stone-900"
-              title={label}
-            >
-              {label || "—"}
-            </span>
-            <OrderLineBindOfferNote bindOffer={line?.bindOffer} />
-          </div>
+          <OrderLineSummary
+            item={{ ...item, ...line, quantity: row.item?.quantity ?? line?.quantity }}
+            onPickImage={setZoomImageUrl}
+            extra={<OrderLineBindOfferNote bindOffer={line?.bindOffer} />}
+          />
         );
       }
       case "productId":
@@ -8858,24 +8913,12 @@ const Orders = ({
         return item.sku ?? itemId ?? "—";
       case "variantSku":
         return item.variant?.sku || "—";
-      case "size":
-        return item.variant?.size || "—";
-      case "color":
-        return item.variant?.color || "—";
-      case "variant": {
-        const v = item.variant || {};
-        return [v.size, v.color].filter(Boolean).join(" / ") || "—";
-      }
       case "pincode":
         return row.address?.pincode || "—";
       case "city":
         return row.address?.city || "—";
       case "storeLink":
         return <TableStoreLink itemId={itemId} itemLike={item} />;
-      case "orderDateTime":
-        return formatManufacturingModalDate(row.orderCreatedAt);
-      case "qty":
-        return row.item?.quantity ?? "—";
       case "status":
         return renderItemStatusBreakdown(
           lineItemFromOrderItemRow(row) || { status: row.itemStatus },
@@ -8892,8 +8935,6 @@ const Orders = ({
           DELIVERY_TYPE_TABS.find((t) => t.value === row.deliveryType)?.label ??
           String(row.deliveryType || "—").replace(/_/g, " ")
         );
-      case "date":
-        return formatManufacturingModalDate(row.orderCreatedAt);
       case "shiprocket": {
         const line = lineItemFromOrderItemRow(row);
         if (hasActiveExchangeStatus(line)) {
@@ -8906,7 +8947,7 @@ const Orders = ({
             <div className="min-w-0 space-y-1">
               {retLeg?.awbCode || retLeg?.status ? (
                 <div>
-                  <span className="text-[9px] font-semibold uppercase text-stone-500">Return</span>
+                  <span className="text-[12px] font-semibold uppercase text-stone-500">Return</span>
                   <ShiprocketDetails
                     sr={{
                       awb: retLeg.awbCode || retLeg.awb,
@@ -8920,7 +8961,7 @@ const Orders = ({
               ) : null}
               {fwd ? (
                 <div>
-                  <span className="text-[9px] font-semibold uppercase text-stone-500">Forward</span>
+                  <span className="text-[12px] font-semibold uppercase text-stone-500">Forward</span>
                   <ShiprocketDetails sr={fwd} compact />
                 </div>
               ) : null}
@@ -8933,8 +8974,8 @@ const Orders = ({
           const ref = line?.trackingId || "—";
           return (
             <div className="min-w-0 leading-tight">
-              <span className="text-[9px] font-semibold uppercase text-violet-700">Self</span>
-              <p className="truncate font-mono text-[9px] text-stone-700" title={ref}>
+              <span className="text-[12px] font-semibold uppercase text-violet-700">Self</span>
+              <p className="truncate font-mono text-[12px] text-stone-700" title={ref}>
                 {ref}
               </p>
             </div>
@@ -8964,7 +9005,7 @@ const Orders = ({
         );
       }
       case "payment":
-        return <OrderPaymentModeCell source={buildPaymentSourceFromRow(row)} />;
+        return <OrderPaymentCompact source={buildPaymentSourceFromRow(row)} />;
       case "walletUsed":
         return renderWalletUsedCell(buildPaymentSourceFromRow(row));
       case "gatewayUsed":
@@ -8974,7 +9015,7 @@ const Orders = ({
         if (!id) return "—";
         return (
           <div className="flex items-center gap-2">
-            <span className="block max-w-[180px] truncate font-mono text-[11px] text-gray-700" title={String(id)}>
+            <span className="block max-w-[180px] truncate font-mono text-[12px] text-gray-700" title={String(id)}>
               {String(id)}
             </span>
             <button
@@ -8993,14 +9034,8 @@ const Orders = ({
     }
   };
 
-  // +1 for trailing actions col, +1 for selection checkbox col
-  const orderListColSpan = orderListActiveColumns.length + 2;
-  const itemListColSpan = itemListActiveColumns.length + 2;
-
-  const rowIndexBase = useMemo(
-    () => (pagination.page - 1) * pagination.limit,
-    [pagination.page, pagination.limit],
-  );
+  // +1 for the tick box column
+  const orderListColSpan = orderListActiveColumns.length + 1;
 
   const orderListCellTdClass = (key) => {
     switch (key) {
@@ -9016,11 +9051,11 @@ const Orders = ({
       case "gatewayUsed":
         return "min-w-0 px-2 py-2 align-top text-xs font-medium text-gray-900 tabular-nums";
       case "date":
-        return "min-w-0 px-2 py-2 align-top text-[11px] tabular-nums text-gray-500";
+        return "min-w-0 px-2 py-2 align-top text-[12px] tabular-nums text-gray-500";
       case "courier":
         return "min-w-0 px-2 py-2 align-top";
       case "productName":
-        return "min-w-0 px-2 py-2 align-top max-w-[220px]";
+        return "min-w-0 px-2 py-2 align-top max-w-[240px]";
       default:
         return "min-w-0 px-2 py-2 align-top text-xs text-gray-700";
     }
@@ -9035,7 +9070,7 @@ const Orders = ({
         return "px-2 py-2 align-top text-xs";
       case "product":
       case "productName":
-        return "px-2 py-2 align-top max-w-[220px]";
+        return "px-2 py-2 align-top max-w-[240px]";
       case "qty":
         return "px-2 py-2 align-top text-center text-xs tabular-nums";
       case "walletUsed":
@@ -9048,97 +9083,25 @@ const Orders = ({
     }
   };
 
-  const renderOrderListActions = (order) => (
-    <div className="relative z-10 flex flex-col items-center gap-1">
-      <button
-        type="button"
-        onClick={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          openOrderDetailsFromList(order.orderId);
-        }}
-        className="cursor-pointer rounded-md px-1.5 py-1 text-[11px] font-semibold text-brand-700 underline-offset-2 transition hover:bg-brand-50 hover:text-brand-800 hover:underline"
-        title="View order details"
-      >
-        Details
-      </button>
-      <button
-        type="button"
-        onClick={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          openOrderNotesModal(order.orderId);
-        }}
-        className="cursor-pointer rounded-md border border-gray-200 px-1.5 py-1 text-[11px] font-medium text-gray-700 transition hover:bg-gray-100"
-        title="Order notes"
-      >
-        Notes
-      </button>
-    </div>
-  );
-
-  const renderItemListActions = (row) => {
-    const rowItem = {
-      ...(row.item && typeof row.item === "object" ? row.item : {}),
-      itemId: row.itemId ?? row.productItemId ?? row.item?.itemId,
-      shippingProvider: row.shippingProvider ?? row.item?.shippingProvider,
-      trackingId: row.trackingId ?? row.item?.trackingId,
-      delhivery: row.delhivery ?? row.item?.delhivery,
-      delivery: { type: row.deliveryType || row.item?.delivery?.type },
-      shipmentId: row.item?.shipmentId ?? row.shipmentId ?? null,
-      shipmentGroupId: row.item?.shipmentGroupId ?? row.shipmentGroupId ?? null,
-      shiprocket: {
-        ...(row.item?.shiprocket || {}),
-        shipmentId: row.item?.shiprocket?.shipmentId ?? row.item?.shipmentId ?? row.shipmentId ?? null,
-      },
-      labelDownloadedAt: row.item?.labelDownloadedAt ?? row.labelDownloadedAt ?? null,
-    };
-    const isNormal = String(row.deliveryType || "").toUpperCase() === "NORMAL";
-    return (
-      <div className="flex flex-col items-stretch gap-1 min-w-[7rem]">
-        <button
-          type="button"
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            openOrderDetailsFromList(
-              row.orderId,
-              makeLineKey(row.itemId ?? row.productItemId ?? "", row.sku),
-            );
-          }}
-          className="relative z-10 cursor-pointer rounded-md px-2 py-1 text-[11px] font-semibold text-brand-600 underline-offset-2 hover:bg-brand-50 hover:underline"
-          title="View & update item status"
-        >
-          View details
-        </button>
-        {isNormal && (
-          <>
-            <DocLabelButton
-              loading={docDownloadLoading}
-              loadingType={docActionType}
-              disabled={docDownloadLoading}
-              downloaded={isItemLabelDownloaded(rowItem)}
-              onClick={() => handleLabelForItem(rowItem, { orderId: row.orderId })}
-            />
-            <DocManifestButton
-              loading={docDownloadLoading}
-              loadingType={docActionType}
-              disabled={
-                docDownloadLoading ||
-                getItemShippingProvider(rowItem) === "SELF_SHIPPING" ||
-                getItemShippingProvider(rowItem) === "DELHIVERY" ||
-                (() => {
-                  const ids = getShipmentIdsForItem(rowItem);
-                  return ids.length > 0 && ids.every((id) => downloadedManifestShipments.has(String(id)));
-                })()
-              }
-              onClick={() => handleManifestForItem(rowItem)}
-            />
-          </>
-        )}
-      </div>
-    );
-  };
+  /** One line of the item list in the shape the label and manifest helpers read. */
+  const docItemFromRow = (row) => ({
+    ...(row.item && typeof row.item === "object" ? row.item : {}),
+    itemId: row.itemId ?? row.productItemId ?? row.item?.itemId,
+    status: row.itemStatus ?? row.item?.status,
+    shippingProvider: row.shippingProvider ?? row.item?.shippingProvider,
+    trackingId: row.trackingId ?? row.item?.trackingId,
+    delhivery: row.delhivery ?? row.item?.delhivery,
+    shadowfax: row.shadowfax ?? row.item?.shadowfax,
+    blitzshipz: row.blitzshipz ?? row.item?.blitzshipz,
+    delivery: { type: row.deliveryType || row.item?.delivery?.type },
+    shipmentId: row.item?.shipmentId ?? row.shipmentId ?? null,
+    shipmentGroupId: row.item?.shipmentGroupId ?? row.shipmentGroupId ?? null,
+    shiprocket: {
+      ...(row.item?.shiprocket || {}),
+      shipmentId: row.item?.shiprocket?.shipmentId ?? row.item?.shipmentId ?? row.shipmentId ?? null,
+    },
+    labelDownloadedAt: row.item?.labelDownloadedAt ?? row.labelDownloadedAt ?? null,
+  });
 
   const resetOrderListColumns = () => {
     const next = defaultVisibleKeysFor(ORDER_LIST_TABLE_COLUMNS);
@@ -9146,20 +9109,8 @@ const Orders = ({
     persistVisibleColumns(ORDER_LIST_COLUMNS_STORAGE_KEY, next);
   };
 
-  const selectAllOrderListColumns = () => {
-    const next = ORDER_LIST_TABLE_COLUMNS.map((c) => c.key);
-    setOrderListVisibleColumns(next);
-    persistVisibleColumns(ORDER_LIST_COLUMNS_STORAGE_KEY, next);
-  };
-
   const resetItemListColumns = () => {
     const next = defaultVisibleKeysFor(ITEM_LIST_TABLE_COLUMNS);
-    setItemListVisibleColumns(next);
-    persistVisibleColumns(ITEM_LIST_COLUMNS_STORAGE_KEY, next);
-  };
-
-  const selectAllItemListColumns = () => {
-    const next = ITEM_LIST_TABLE_COLUMNS.map((c) => c.key);
     setItemListVisibleColumns(next);
     persistVisibleColumns(ITEM_LIST_COLUMNS_STORAGE_KEY, next);
   };
@@ -9193,7 +9144,7 @@ const Orders = ({
         return (
           <div className="min-w-0">
             <span
-              className="block truncate text-[11px] font-medium leading-snug text-gray-900"
+              className="block truncate text-[12px] font-medium leading-snug text-gray-900"
               title={label}
             >
               {label || "—"}
@@ -9205,11 +9156,11 @@ const Orders = ({
       case "productId":
         return <span className="text-xs text-gray-700">{item.productId || "—"}</span>;
       case "itemId":
-        return <span className="break-all text-[10px] text-gray-600">{itemId || "—"}</span>;
+        return <span className="break-all text-[12px] text-gray-600">{itemId || "—"}</span>;
       case "lineSku":
         return (
           <span
-            className="block truncate font-mono text-[10px] font-medium text-gray-900"
+            className="block truncate font-mono text-[12px] font-medium text-gray-900"
             title={item.sku || v.sku}
           >
             {item.sku || v.sku || "—"}
@@ -9217,14 +9168,14 @@ const Orders = ({
         );
       case "variantSku":
         return (
-          <span className="block truncate font-mono text-[10px] text-gray-800" title={v.sku}>
+          <span className="block truncate font-mono text-[12px] text-gray-800" title={v.sku}>
             {v.sku || "—"}
           </span>
         );
       case "size":
-        return <span className="text-[11px] font-medium text-stone-800">{v.size || "—"}</span>;
+        return <span className="text-[12px] font-medium text-stone-800">{v.size || "—"}</span>;
       case "color":
-        return <span className="text-[11px] font-medium text-stone-800">{v.color || "—"}</span>;
+        return <span className="text-[12px] font-medium text-stone-800">{v.color || "—"}</span>;
       case "qty":
         return <span className="tabular-nums text-xs">{item.quantity ?? "—"}</span>;
       case "price":
@@ -9263,7 +9214,7 @@ const Orders = ({
         Inv
       </button>
     ) : (
-      <span className="text-[9px] text-amber-700" title={invoiceTitle}>
+      <span className="text-[12px] text-amber-700" title={invoiceTitle}>
         No inv
       </span>
     );
@@ -9322,10 +9273,10 @@ const Orders = ({
       return (
         <div className="min-w-[8.5rem] max-w-[11rem]">
           <div className="mb-0.5 min-w-0">
-            <span className="text-[9px] font-semibold uppercase text-violet-700">
+            <span className="text-[12px] font-semibold uppercase text-violet-700">
               Self Shipping
             </span>
-            <p className="truncate font-mono text-[9px] text-stone-700" title={ref}>
+            <p className="truncate font-mono text-[12px] text-stone-700" title={ref}>
               Ref: {ref}
             </p>
           </div>
@@ -9345,7 +9296,7 @@ const Orders = ({
             {dl ? (
               <DelhiveryDetails dl={dl} compact />
             ) : (
-              <span className="text-[9px] leading-tight text-amber-800">DL pending</span>
+              <span className="text-[12px] leading-tight text-amber-800">DL pending</span>
             )}
           </div>
           <div className="flex flex-wrap items-center gap-0.5">
@@ -9364,7 +9315,7 @@ const Orders = ({
             {sfx ? (
               <ShadowfaxDetails sfx={sfx} compact />
             ) : (
-              <span className="text-[9px] leading-tight text-amber-800">SFX pending</span>
+              <span className="text-[12px] leading-tight text-amber-800">SFX pending</span>
             )}
           </div>
           <div className="flex flex-wrap items-center gap-0.5">
@@ -9383,7 +9334,7 @@ const Orders = ({
             {sr ? (
               <ShiprocketDetails sr={sr} compact />
             ) : (
-              <span className="text-[9px] leading-tight text-amber-800">SR pending</span>
+              <span className="text-[12px] leading-tight text-amber-800">SR pending</span>
             )}
           </div>
           <div className="flex flex-wrap items-center gap-0.5">
@@ -9452,141 +9403,70 @@ const Orders = ({
       <div className={ui.outerWrap}>
         <div className={ui.contentWrap}>
           <div
-            className={`${ui.toolbarCard} flex flex-nowrap items-center gap-1.5 overflow-x-auto [-webkit-overflow-scrolling:touch]`}
+            className={`${ui.toolbarCard} flex flex-wrap items-center gap-1.5`}
           >
               {selectedOrder ? (
-                <button
-                  type="button"
-                  onClick={clearOrderSelection}
-                  className={`${ui.btnOutline} shrink-0 py-1 text-[11px] text-brand-700`}
-                  title={
-                    viewMode === VIEW_ITEM
-                      ? "Back to order items list"
-                      : "Back to orders list"
-                  }
-                >
-                  ← Back
-                </button>
+                <Crumbs title={selectedOrder.orderId || "Order"} onBack={clearOrderSelection} />
               ) : null}
-              {listPageTitle ? (
+              {selectedOrder && !orderDetailFromItemList ? (
+                <div className="mr-auto flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+                  <h1 className="text-base font-bold tracking-tight">
+                    <CopyableValue
+                      value={selectedOrder.orderId}
+                      copyLabel="Order ID copied"
+                      textClassName="text-base font-bold tracking-tight text-stone-900"
+                    />
+                  </h1>
+                  {renderOrderStatusNow(selectedOrder)}
+                  <span className="text-[12px] text-stone-500">
+                    {selectedOrder.createdAt
+                      ? `Placed ${new Date(selectedOrder.createdAt).toLocaleString("en-IN", {
+                          dateStyle: "medium",
+                          timeStyle: "short",
+                        })}`
+                      : ""}
+                  </span>
+                </div>
+              ) : listPageTitle ? (
                 <h1 className="shrink-0 whitespace-nowrap text-base font-bold tracking-tight sm:text-lg">
                   {listPageTitle}
                 </h1>
               ) : null}
-              <div
-                className={`relative flex shrink items-center gap-1 ${
-                  selectedOrder
-                    ? "min-w-[88px] max-w-[200px]"
-                    : "min-w-[100px] max-w-[220px] flex-1"
-                }`}
-              >
-                <div className="relative min-w-0 flex-1">
-                  <Search
-                    className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-stone-400"
-                  />
-                  <input
-                    type="text"
-                    placeholder={
-                      searchExact
-                        ? "Exact order ID, name, or phone…"
-                        : exchangeOnly || returnOnly
-                          ? viewMode === VIEW_ORDER
-                            ? "Order ID, AWB, or {orderId}-RET-N / RVP…"
-                            : "Order ID, return AWB, or {orderId}-RET-N…"
-                          : viewMode === VIEW_ORDER
-                            ? "Order ID, customer, or full product name…"
-                            : "Order ID, full product name, or SKU…"
-                    }
-                    value={viewMode === VIEW_ORDER ? searchInput : itemSearchInput}
-                    onChange={(e) => {
-                      if (viewMode === VIEW_ORDER) {
-                        setSearchInput(e.target.value);
-                      } else {
-                        setItemSearchInput(e.target.value);
-                      }
-                    }}
-                    className={`${ui.inputCompact} w-full min-w-0 pl-8 py-1.5 text-[11px]`}
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchExact((prev) => !prev);
-                    if (viewMode === VIEW_ORDER) {
-                      setPagination((p) => ({ ...p, page: 1 }));
-                    } else {
-                      setItemPagination((p) => ({ ...p, page: 1 }));
-                    }
-                  }}
-                  className={`shrink-0 rounded-md border px-2 py-1 text-[10px] font-semibold transition ${
-                    searchExact
-                      ? "border-brand-500 bg-brand-50 text-brand-800"
-                      : "border-border bg-white text-stone-600 hover:border-brand-300 hover:bg-brand-50/40"
-                  }`}
-                  title="Match order ID, customer name, or phone exactly (not partial / product search)"
-                >
-                  Exact
-                </button>
-              </div>
-
               {selectedOrder ? (
                 <>
                   {orderDetailFromItemList ? (
                     <>
-                      <span className="shrink-0 whitespace-nowrap text-[11px] font-semibold text-stone-800">
+                      <span className="shrink-0 whitespace-nowrap text-[12px] font-semibold text-stone-800">
                         Item · {selectedOrder.orderId || "—"}
                       </span>
                       <button
                         type="button"
                         onClick={() => setSelectedItemIdFromListView(null)}
-                        className={`${ui.btnOutline} shrink-0 py-1 text-[11px]`}
+                        className={`${ui.btnOutline} shrink-0 py-1 text-[12px]`}
                       >
                         Full order
                       </button>
                     </>
-                  ) : (
-                    <>
-                      <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-stone-400">
-                        Actions
-                      </span>
-                    </>
-                  )}
+                  ) : null}
                   <button
                     type="button"
                     onClick={() => openOrderNotesModal(selectedOrder?.orderId)}
-                    className={`${ui.btnOutline} shrink-0 py-1 text-[11px]`}
+                    className={`${ui.btnOutline} shrink-0 py-1 text-[12px]`}
                   >
                     <StickyNote className="h-3.5 w-3.5" aria-hidden />
                     Notes
                   </button>
-                  <button
-                    type="button"
-                    onClick={openShiprocketItemModal}
-                    disabled={createShiprocketLoading}
-                    className={`${ui.btnOutline} shrink-0 border-sky-200 py-1 text-[11px] text-sky-800 hover:bg-sky-50`}
-                    title="Choose items for one Shiprocket order (NORMAL delivery)"
-                  >
-                    {createShiprocketLoading ? (
-                      <RefreshCw className="h-3.5 w-3.5 animate-spin" aria-hidden />
-                    ) : (
+                  {canEditOrders && getShipTargets(selectedOrder, selectedOrder.items, { rebook: true }).length ? (
+                    <button
+                      type="button"
+                      onClick={() => openShipOrder(selectedOrder, selectedOrder.items, { rebook: true })}
+                      disabled={createShiprocketLoading || createDelhiveryLoading}
+                      className={`${ui.btnPrimary} shrink-0 py-1 text-[12px]`}
+                    >
                       <Truck className="h-3.5 w-3.5" aria-hidden />
-                    )}
-                    Shiprocket
-                  </button>
-                  <button
-                    type="button"
-                    onClick={openDelhiveryItemModal}
-                    disabled={createDelhiveryLoading}
-                    className={`${ui.btnOutline} shrink-0 border-emerald-200 py-1 text-[11px] text-emerald-800 hover:bg-emerald-50`}
-                    title="Choose items for one Delhivery package (NORMAL delivery)"
-                  >
-                    {createDelhiveryLoading ? (
-                      <RefreshCw className="h-3.5 w-3.5 animate-spin" aria-hidden />
-                    ) : (
-                      <Truck className="h-3.5 w-3.5" aria-hidden />
-                    )}
-                    Delhivery
-                  </button>
+                      Ship order
+                    </button>
+                  ) : null}
                   {String(selectedOrder?.payment?.mode || "").toUpperCase() !==
                     "COD" &&
                     String(selectedOrder?.payment?.status || "").toUpperCase() ===
@@ -9594,16 +9474,19 @@ const Orders = ({
                       <button
                         type="button"
                         onClick={openPaymentOverrideModal}
-                        className={`${ui.btnAmber} shrink-0 py-1 text-[11px]`}
+                        className={`${ui.btnAmber} shrink-0 py-1 text-[12px]`}
                         title="Use only if customer has paid but payment is still pending"
                       >
                         Mark paid + Confirm
                       </button>
                     )}
                   {!orderDetailFromItemList && canEditOrders ? (
-                    <details className="inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-lg border border-dashed border-stone-300 bg-stone-50/80 px-2 py-1">
-                      <summary className="cursor-pointer list-none text-[10px] font-semibold uppercase tracking-wide text-stone-500 [&::-webkit-details-marker]:hidden">
-                        Advanced · all items
+                    <details className="inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-lg border border-border bg-white px-2.5 py-1">
+                      <summary className="cursor-pointer list-none text-[12px] font-medium text-stone-700 [&::-webkit-details-marker]:hidden">
+                        <span className="inline-flex items-center gap-1">
+                          Change all items
+                          <ChevronDown className="h-3.5 w-3.5" aria-hidden />
+                        </span>
                       </summary>
                       <span className="mx-0.5 h-5 w-px shrink-0 bg-border" aria-hidden />
                       <select
@@ -9638,450 +9521,148 @@ const Orders = ({
               ) : null}
 
               {!selectedOrder ? (
-                <select
-                  className="h-[30px] w-11 shrink-0 rounded-lg border border-border bg-white px-0.5 py-1 text-center text-[10px] tabular-nums text-stone-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
-                  value={viewMode === VIEW_ORDER ? pagination.limit : itemPagination.limit}
-                  disabled={viewMode === VIEW_ORDER ? loading : itemLoading}
-                  onChange={(e) => {
-                    const lim = parseInt(e.target.value, 10) || 10;
-                    if (viewMode === VIEW_ORDER) {
-                      setPagination((p) => ({ ...p, limit: lim, page: 1 }));
-                    } else {
-                      setItemPagination((p) => ({ ...p, limit: lim, page: 1 }));
+                <div className="list-actions relative ml-auto flex w-full flex-wrap items-center justify-end gap-2 sm:static sm:w-auto">
+                  <div className="relative min-w-0 flex-1 basis-full sm:w-64 sm:flex-none sm:basis-auto">
+                    <Search
+                      className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-stone-400"
+                      aria-hidden
+                    />
+                    <input
+                      type="search"
+                      aria-label={isOrderView ? "Search orders" : "Search items"}
+                      placeholder={
+                        exchangeOnly || returnOnly
+                          ? "Order ID or return AWB"
+                          : isOrderView
+                            ? "Order ID, customer or product"
+                            : "Order ID, product or SKU"
+                      }
+                      value={isOrderView ? searchInput : itemSearchInput}
+                      onChange={(e) => (isOrderView ? setSearchInput : setItemSearchInput)(e.target.value)}
+                      className={`${ui.inputCompact} h-8 min-w-0 pl-8`}
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1 sm:flex-none">
+                    <StatusSelect
+                      groups={quickFilters}
+                      single={singleStatuses}
+                      value={activeQuickFilter}
+                      onChange={applyQuickFilter}
+                    />
+                  </div>
+                  <OrdersFilterMenu
+                    count={activeListFilters.length}
+                    applied={listFilterValues}
+                    cleared={NO_LIST_FILTERS}
+                    fields={listFilterFields}
+                    options={LIST_FILTER_OPTIONS}
+                    courierHint={isOrderView ? "Picking a courier shows the list by item." : ""}
+                    onApply={applyListFilters}
+                  />
+                  <DownloadMenu
+                    selected={listSelectedCount}
+                    noun={isOrderView ? "order" : "item"}
+                    busy={manufacturingPdfLoading || manufacturingExcelLoading}
+                    onPdf={handleDownloadManufacturingPdf}
+                    onExcel={handleDownloadManufacturingExcel}
+                  />
+                  <ViewMenu
+                    choices={[
+                      ...(exchangeOnly
+                        ? []
+                        : [
+                            {
+                              label: "List by",
+                              value: viewMode,
+                              onChange: switchListView,
+                              options: [
+                                { value: VIEW_ORDER, label: "By order" },
+                                { value: VIEW_ITEM, label: "By item" },
+                              ],
+                            },
+                          ]),
+                      ...(isOrderView
+                        ? []
+                        : [
+                            {
+                              label: "Layout",
+                              value: itemListViewMode,
+                              onChange: setItemListView,
+                              options: [
+                                { value: "table", label: "Table" },
+                                { value: "cards", label: "Cards" },
+                              ],
+                            },
+                          ]),
+                    ]}
+                    columns={
+                      isOrderView
+                        ? ORDER_LIST_TABLE_COLUMNS
+                        : itemListViewMode === "table"
+                          ? ITEM_LIST_TABLE_COLUMNS
+                          : null
                     }
-                  }}
-                  title="Rows per page"
-                  aria-label="Rows per page"
-                >
-                  {LIST_PAGE_LIMIT_OPTIONS.map((n) => (
-                    <option key={n} value={n}>
-                      {n}
-                    </option>
-                  ))}
-                </select>
-              ) : null}
-
-              {!exchangeOnly && !selectedOrder ? (
-                <div className="inline-flex shrink-0 rounded-lg border border-border bg-canvas-muted p-0.5">
-                  <button
-                    type="button"
-                    onClick={() => setViewMode(VIEW_ORDER)}
-                    className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
-                      viewMode === VIEW_ORDER
-                        ? "bg-white text-brand-700 shadow-sm"
-                        : "text-stone-600 hover:text-stone-900"
-                    }`}
-                  >
-                    By order
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setViewMode(VIEW_ITEM)}
-                    className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
-                      viewMode === VIEW_ITEM
-                        ? "bg-white text-brand-700 shadow-sm"
-                        : "text-stone-600 hover:text-stone-900"
-                    }`}
-                  >
-                    By item
-                  </button>
+                    visibleKeys={isOrderView ? orderListVisibleColumns : itemListVisibleColumns}
+                    onToggle={isOrderView ? toggleOrderListColumn : toggleItemListColumn}
+                    onReset={isOrderView ? resetOrderListColumns : resetItemListColumns}
+                  />
                 </div>
-              ) : null}
-
-              {viewMode === VIEW_ORDER && !selectedOrder && !exchangeOnly ? (
-                <div
-                  className="inline-flex shrink-0 rounded-lg border border-border bg-canvas-muted p-0.5"
-                  role="group"
-                  aria-label="Line status consistency"
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setLineConsistencyFilter("");
-                      setPagination((p) => ({ ...p, page: 1 }));
-                    }}
-                    className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
-                      lineConsistencyFilter === ""
-                        ? "bg-white text-brand-700 shadow-sm"
-                        : "text-stone-600 hover:text-stone-900"
-                    }`}
-                    title="Status dropdown filters order status"
-                  >
-                    All lines
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setLineConsistencyFilter("mixed");
-                      setPagination((p) => ({ ...p, page: 1 }));
-                    }}
-                    className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
-                      lineConsistencyFilter === "mixed"
-                        ? "bg-amber-100 text-amber-900 shadow-sm"
-                        : "text-stone-600 hover:text-stone-900"
-                    }`}
-                    title="2+ lines with different statuses; Status dropdown matches any line"
-                  >
-                    Mixed
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setLineConsistencyFilter("uniform");
-                      setPagination((p) => ({ ...p, page: 1 }));
-                    }}
-                    className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
-                      lineConsistencyFilter === "uniform"
-                        ? "bg-white text-brand-700 shadow-sm"
-                        : "text-stone-600 hover:text-stone-900"
-                    }`}
-                    title="Same status on every line; Status dropdown filters order status"
-                  >
-                    Not mixed
-                  </button>
-                </div>
-              ) : null}
-
-              {!selectedOrder ? (
-                <>
-                    <button
-                      type="button"
-                      onClick={() => setListFiltersOpen((open) => !open)}
-                      className={`${ui.btnOutline} text-[11px] py-1 ${
-                        listFiltersOpen ? "ring-2 ring-brand-200" : ""
-                      }`}
-                      aria-expanded={listFiltersOpen}
-                      title={listFiltersOpen ? "Hide filters" : "Show filters"}
-                    >
-                      <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />
-                      Filters
-                      {hasActiveListFilters ? (
-                        <span className="rounded-full bg-brand-100 px-1.5 py-0.5 text-[10px] font-semibold text-brand-800">
-                          On
-                        </span>
-                      ) : null}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAnalyticsOpen((open) => !open);
-                        if (analyticsOpen) setAnalyticsError(null);
-                      }}
-                      className={`${ui.btnOutline} text-[11px] py-1 ${
-                        analyticsOpen ? "ring-2 ring-brand-200" : ""
-                      }`}
-                      aria-expanded={analyticsOpen}
-                      title={
-                        viewMode === VIEW_ORDER
-                          ? "Order counts by status — click a card to filter the table"
-                          : "Item counts by line status — click a card to filter the table"
-                      }
-                    >
-                      <BarChart2 className="h-3.5 w-3.5" aria-hidden />
-                      Analytics
-                      {activeAnalyticsStatus ? (
-                        <span className="rounded-full bg-brand-100 px-1.5 py-0.5 text-[10px] font-semibold text-brand-800">
-                          1
-                        </span>
-                      ) : null}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setBulkActionsOpen((open) => !open)}
-                      className={`${ui.btnOutline} text-[11px] py-1 ${
-                        bulkActionsOpen ? "ring-2 ring-brand-200" : ""
-                      }`}
-                      aria-expanded={bulkActionsOpen}
-                      title={bulkActionsOpen ? "Hide bulk actions" : "Show bulk actions"}
-                    >
-                      <ListChecks className="h-3.5 w-3.5" aria-hidden />
-                      Bulk
-                      {listBulkSelectedCount > 0 ? (
-                        <span className="rounded-full bg-brand-100 px-1.5 py-0.5 text-[10px] font-semibold text-brand-800">
-                          {listBulkSelectedCount}
-                        </span>
-                      ) : null}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={manufacturingPdfLoading || manufacturingExcelLoading}
-                      onClick={handleDownloadManufacturingPdf}
-                      className={`${ui.btnOutline} text-[11px] py-1`}
-                      title={
-                        listBulkSelectedCount > 0
-                          ? `Download PDF for ${listBulkSelectedCount} selected ${
-                              viewMode === VIEW_ITEM ? "item(s)" : "order(s)"
-                            } only. Unselected rows are excluded.`
-                          : viewMode === VIEW_ITEM
-                            ? "Select item checkboxes first — PDF includes only selected lines."
-                            : "Select order checkboxes first — PDF includes only lines from selected orders."
-                      }
-                    >
-                      {manufacturingPdfLoading ? (
-                        <RefreshCw className="h-3.5 w-3.5 animate-spin" aria-hidden />
-                      ) : (
-                        <FileDown className="h-3.5 w-3.5" aria-hidden />
-                      )}
-                      Mfg PDF
-                      {listBulkSelectedCount > 0 ? (
-                        <span className="rounded-full bg-brand-100 px-1.5 py-0.5 text-[10px] font-semibold text-brand-800">
-                          {listBulkSelectedCount}
-                        </span>
-                      ) : null}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={manufacturingPdfLoading || manufacturingExcelLoading}
-                      onClick={handleDownloadManufacturingExcel}
-                      className={`${ui.btnOutline} text-[11px] py-1`}
-                      title={
-                        listBulkSelectedCount > 0
-                          ? `Download Excel for ${listBulkSelectedCount} selected ${
-                              viewMode === VIEW_ITEM ? "item(s)" : "order(s)"
-                            } only. Unselected rows are excluded.`
-                          : viewMode === VIEW_ITEM
-                            ? "Select item checkboxes first — Excel includes only selected lines."
-                            : "Select order checkboxes first — Excel includes only lines from selected orders."
-                      }
-                    >
-                      {manufacturingExcelLoading ? (
-                        <RefreshCw className="h-3.5 w-3.5 animate-spin" aria-hidden />
-                      ) : (
-                        <FileDown className="h-3.5 w-3.5" aria-hidden />
-                      )}
-                      Mfg Excel
-                      {listBulkSelectedCount > 0 ? (
-                        <span className="rounded-full bg-brand-100 px-1.5 py-0.5 text-[10px] font-semibold text-brand-800">
-                          {listBulkSelectedCount}
-                        </span>
-                      ) : null}
-                    </button>
-                    {listBulkSelectedCount > 0 ? (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          viewMode === VIEW_ITEM
-                            ? setListSelectedItemKeys([])
-                            : setListSelectedOrderIds([])
-                        }
-                        className={`${ui.btnOutline} text-[11px] py-1`}
-                        title="Clear the selected rows on all pages"
-                      >
-                        Clear selection
-                      </button>
-                    ) : null}
-
-                  {!exchangeOnly ? (
-                    <button
-                      type="button"
-                      onClick={() => navigate(ap("orders/stale"))}
-                      className={`${ui.btnOutline} shrink-0 py-1 text-[11px]`}
-                      title="Open the stale orders report (CONFIRMED 24h+ by default)."
-                    >
-                      <Clock className="h-3.5 w-3.5" aria-hidden />
-                      Stale
-                    </button>
-                  ) : null}
-                </>
               ) : null}
           </div>
-
-        {!selectedOrder && analyticsOpen ? (
-          <div className={ui.analyticsPanel}>
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p className="text-[11px] font-semibold text-stone-800">
-                  Status analytics
-                  <span className="ml-1.5 font-normal text-stone-500">
-                    ({viewMode === VIEW_ORDER ? "by order" : "by item"}
-                    {lineConsistencyFilter === "mixed" && viewMode === VIEW_ORDER
-                      ? " · mixed lines"
-                      : ""}
-                    )
-                  </span>
-                </p>
-                <p className="text-[10px] text-stone-500">
-                  Live counts from the database. Click a card to filter the table.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => fetchStatusAnalytics()}
-                disabled={analyticsLoading}
-                className={`${ui.btnOutline} py-1 text-[10px]`}
-              >
-                {analyticsLoading ? (
-                  <RefreshCw className="h-3 w-3 animate-spin" aria-hidden />
-                ) : (
-                  <RefreshCw className="h-3 w-3" aria-hidden />
-                )}
-                Refresh
-              </button>
+          {!selectedOrder && activeListFilters.length ? (
+            <div className="list-bar">
+              <ActiveFilters
+                items={activeListFilters}
+                onRemove={(key) => applyListFilters({ ...listFilterValues, [key]: NO_LIST_FILTERS[key] })}
+                onClear={() => applyListFilters(NO_LIST_FILTERS)}
+              />
             </div>
-            {analyticsError ? (
-              <p className="mb-2 text-[11px] text-danger">{analyticsError}</p>
-            ) : null}
-            {analyticsLoading || !analyticsViewReady ? (
-              <p className="py-4 text-center text-[11px] text-stone-500">Loading counts…</p>
-            ) : (
-              <div className="flex flex-wrap gap-1.5">
+          ) : null}
+          {!selectedOrder && listSelectedCount > 0 ? (
+            <div className="list-bar flex flex-wrap items-center gap-2" role="region" aria-label="Ticked rows">
+              <p className="mr-auto text-[13px] text-ink">
+                <span className="font-semibold tabular-nums">{listSelectedCount}</span> ticked
+                {selectedOffPage > 0 ? <span className="text-muted"> ({selectedOffPage} on other pages)</span> : null}
                 <button
                   type="button"
-                  onClick={applyAnalyticsClearAll}
-                  className={`${ui.analyticsCard} ${
-                    !activeAnalyticsStatus && !activeAnalyticsProvider
-                      ? ui.analyticsCardActive
-                      : ui.analyticsCardIdle
-                  }`}
+                  onClick={() => (isOrderView ? setListSelectedOrderIds([]) : setListSelectedItemKeys([]))}
+                  className="ml-2 text-[12px] font-medium text-muted hover:text-ink hover:underline"
                 >
-                  <span className="text-[9px] font-semibold uppercase tracking-wide text-stone-500">
-                    All
-                  </span>
-                  <span className="mt-0.5 text-lg font-bold tabular-nums text-stone-900">
-                    {analyticsTotal}
-                  </span>
+                  Clear
                 </button>
-                {analyticsStatusCards.map(({ status, label, count }) => (
-                  <button
-                    key={status}
-                    type="button"
-                    onClick={() => applyAnalyticsStatus(status)}
-                    className={`${ui.analyticsCard} ${
-                      !activeAnalyticsProvider &&
-                      normalizeStatusToken(status) === activeAnalyticsStatus
-                        ? ui.analyticsCardActive
-                        : ui.analyticsCardIdle
-                    }`}
-                    title={`Show only ${label}`}
-                  >
-                    <span className="max-w-[7rem] truncate text-[9px] font-semibold uppercase tracking-wide text-stone-600">
-                      {label}
-                    </span>
-                    <span className="mt-0.5 text-lg font-bold tabular-nums text-stone-900">
-                      {count}
-                    </span>
-                  </button>
-                ))}
-                {!analyticsLoading && analyticsStatusCards.length === 0 ? (
-                  <p className="py-2 text-[11px] text-stone-500">
-                    No {viewMode === VIEW_ORDER ? "orders" : "items"} with status counts
-                    in this section.
-                  </p>
-                ) : null}
-              </div>
-            )}
-            {showOpsCarrierCards &&
-            (analyticsLoading || staleAnalytics || analyticsProviderCards.length) ? (
-              <>
-                <p className="mb-1.5 mt-2.5 text-[10px] font-semibold uppercase tracking-wide text-stone-500">
-                  Ops &amp; carriers
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {staleAnalytics ? (
-                    <button
-                      type="button"
-                      onClick={applyAnalyticsStale}
-                      className={`${ui.analyticsCard} border-amber-200 bg-amber-50/80 hover:border-amber-300 hover:bg-amber-50`}
-                      title={`CONFIRMED lines older than ${staleAnalytics.thresholdHours}h — open stale report`}
-                    >
-                      <span className="inline-flex items-center gap-1 text-[9px] font-semibold uppercase tracking-wide text-amber-800">
-                        <Clock className="h-3 w-3 shrink-0" aria-hidden />
-                        Stale orders
-                      </span>
-                      <span className="mt-0.5 text-lg font-bold tabular-nums text-amber-900">
-                        {analyticsLoading ? "…" : staleAnalytics.count}
-                      </span>
-                    </button>
-                  ) : null}
-                  {analyticsProviderCards.map(({ provider, label, count }) => (
-                    <button
-                      key={provider}
-                      type="button"
-                      onClick={() => applyAnalyticsProvider(provider)}
-                      className={`${ui.analyticsCard} ${
-                        activeAnalyticsProvider === String(provider).toUpperCase()
-                          ? ui.analyticsCardActive
-                          : ui.analyticsCardIdle
-                      }`}
-                      title={`Show ${label} lines (switches to By item)`}
-                    >
-                      <span className="inline-flex items-center gap-1 max-w-[7rem] truncate text-[9px] font-semibold uppercase tracking-wide text-stone-600">
-                        <Truck className="h-3 w-3 shrink-0" aria-hidden />
-                        {label}
-                      </span>
-                      <span className="mt-0.5 text-lg font-bold tabular-nums text-stone-900">
-                        {count}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </>
-            ) : null}
-          </div>
-        ) : null}
-
-        {!selectedOrder && listFiltersOpen ? (
-          <div className={`${ui.filterCard} mb-2`}>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-border px-3 py-2">
-              <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-stone-500">
-                Delivery
-              </span>
-              <div className="flex flex-wrap items-center gap-1">
-                {DELIVERY_TYPE_TABS.map((tab) => {
-                  const isAll = !tab.value;
-                  const isActive = isAll
-                    ? deliveryTypeFilters.length === 0
-                    : deliveryTypeFilters.includes(tab.value);
-                  return (
-                  <button
-                    key={tab.value || "all"}
-                    type="button"
-                    onClick={() => {
-                      if (isAll) {
-                        setDeliveryTypeFilters([]);
-                      } else {
-                        setDeliveryTypeFilters((prev) =>
-                          toggleMultiFilterValue(prev, tab.value),
-                        );
-                      }
-                      setPagination((p) => ({ ...p, page: 1 }));
-                      setItemPagination((p) => ({ ...p, page: 1 }));
-                    }}
-                    className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                      isActive
-                        ? ui.deliveryTabActive
-                        : ui.deliveryTabInactive
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                  );
-                })}
-              </div>
-              <span
-                className="hidden h-4 w-px shrink-0 bg-border sm:block"
-                aria-hidden
-              />
-              <div className="min-w-[9rem] sm:min-w-[10.5rem]">
-                <FilterMultiSelectDropdown
-                  id="orders-payment-filter"
-                  label="Payment"
-                  options={PAYMENT_MULTI_FILTER_OPTIONS}
-                  selectedValues={paymentFilters}
-                  onChange={(next) => {
-                    setPaymentFilters(next);
-                    setPagination((p) => ({ ...p, page: 1 }));
-                    setItemPagination((p) => ({ ...p, page: 1 }));
-                  }}
-                  placeholder="All payments"
-                  inputClassName={`${ui.inputCompact} min-w-[10.5rem]`}
-                  open={paymentFilterOpen}
-                  onOpenChange={setPaymentFilterOpen}
-                />
-              </div>
+              </p>
+              {canEditOrders ? (
+                <button
+                  type="button"
+                  disabled={listBulkProcessing}
+                  onClick={processSelectedRows}
+                  className={ui.btnPrimarySm}
+                  title="Pick a courier and move the ticked rows to Processing"
+                >
+                  {listBulkProcessing ? <RefreshCw className="h-3.5 w-3.5 animate-spin" aria-hidden /> : null}
+                  Processing
+                </button>
+              ) : null}
+              <button
+                type="button"
+                disabled={docDownloadLoading}
+                onClick={downloadSelectedLabels}
+                className={ui.btnOutline}
+                title="Shipping labels of the ticked rows"
+              >
+                Label
+              </button>
+              <button
+                type="button"
+                disabled={docDownloadLoading}
+                onClick={downloadSelectedManifest}
+                className={ui.btnOutline}
+                title="Shiprocket manifest of the ticked rows"
+              >
+                Manifest
+              </button>
             </div>
-          </div>
-        ) : null}
+          ) : null}
 
         {error && viewMode === VIEW_ORDER && (
           <div className={ui.errorBox}>
@@ -10097,238 +9678,12 @@ const Orders = ({
         )}
 
         {!selectedOrder ? (
-          viewMode === VIEW_ORDER ? (
+          <div className="list-split flex items-start">
+          <div className="min-w-0 flex-1">
+          {viewMode === VIEW_ORDER ? (
             <>
-              {/* Filters: By order */}
-              {listFiltersOpen ? (
-              <div className={ui.filterCard}>
-                <div className="flex flex-col gap-2 overflow-visible border-b border-border bg-canvas-muted/40 px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-[11px] font-semibold text-stone-800">Filters</p>
-                  <div className="flex flex-wrap items-center gap-2 overflow-visible sm:justify-end">
-                    {(dateFrom ||
-                      dateTo ||
-                      cityFilter ||
-                      statusFilters.length ||
-                      lineConsistencyFilter ||
-                      paymentFilters.length ||
-                      sortOrder !== "desc") && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setDateFrom("");
-                          setDateTo("");
-                          setCityFilter("");
-                          setStatusFilters([]);
-                          setLineConsistencyFilter("");
-                          setPaymentFilters([]);
-                          setSortBy("createdAt");
-                          setSortOrder("desc");
-                          setPagination((p) => ({ ...p, page: 1 }));
-                        }}
-                        className="rounded-md border border-gray-300 bg-white px-2.5 py-1 text-[11px] font-medium text-gray-700 hover:bg-gray-50"
-                      >
-                        Clear all
-                      </button>
-                    )}
-                    <ColumnPickerDropdown
-                      columns={ORDER_LIST_TABLE_COLUMNS}
-                      visibleKeys={orderListVisibleColumns}
-                      onToggle={toggleOrderListColumn}
-                      onReset={resetOrderListColumns}
-                      onSelectAll={selectAllOrderListColumns}
-                      open={orderListColumnsOpen}
-                      onOpenChange={setOrderListColumnsOpen}
-                    />
-                  </div>
-                </div>
-                <div className="grid grid-cols-1 gap-3 px-3 py-3 sm:grid-cols-2 lg:grid-cols-5">
-                  <div className="flex flex-col gap-1">
-                    <label htmlFor="order-filter-from" className="text-[10px] font-semibold text-gray-500">
-                      From date
-                    </label>
-                    <input
-                      id="order-filter-from"
-                      type="date"
-                      value={dateFrom}
-                      onChange={(e) => {
-                        setDateFrom(e.target.value);
-                        setPagination((p) => ({ ...p, page: 1 }));
-                      }}
-                      className={ui.inputCompact}
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <label htmlFor="order-filter-to" className="text-[10px] font-semibold text-gray-500">
-                      To date
-                    </label>
-                    <input
-                      id="order-filter-to"
-                      type="date"
-                      value={dateTo}
-                      onChange={(e) => {
-                        setDateTo(e.target.value);
-                        setPagination((p) => ({ ...p, page: 1 }));
-                      }}
-                      className={ui.inputCompact}
-                    />
-                  </div>
-                  <FilterMultiSelectDropdown
-                    id="order-filter-status"
-                    label={
-                      <>
-                        Status
-                        {lineConsistencyFilter === "mixed" ? (
-                          <span className="font-normal text-stone-400"> (any line)</span>
-                        ) : (
-                          <span className="font-normal text-stone-400"> (order)</span>
-                        )}
-                      </>
-                    }
-                    options={filteredStatusOptions}
-                    selectedValues={statusFilters}
-                    onChange={(next) => {
-                      setStatusFilters(next);
-                      setPagination((p) => ({ ...p, page: 1 }));
-                    }}
-                    placeholder={
-                      exchangeOnly
-                        ? "All exchange statuses"
-                        : returnOnly
-                          ? "All return statuses"
-                          : "All statuses"
-                    }
-                    inputClassName={ui.inputCompact}
-                    open={orderStatusFilterOpen}
-                    onOpenChange={setOrderStatusFilterOpen}
-                  />
-                  <div className="flex flex-col gap-1">
-                    <label htmlFor="order-filter-sort" className="text-[10px] font-semibold text-gray-500">
-                      Sort
-                    </label>
-                    <select
-                      id="order-filter-sort"
-                      value={`${sortBy}-${sortOrder}`}
-                      onChange={(e) => {
-                        const v = e.target.value;
-                        const [by, order] = v.split("-");
-                        setSortBy(by || "createdAt");
-                        setSortOrder(order || "desc");
-                        setPagination((p) => ({ ...p, page: 1 }));
-                      }}
-                      className={ui.inputCompact}
-                    >
-                      <option value="createdAt-desc">Latest first</option>
-                      <option value="createdAt-asc">Oldest first</option>
-                    </select>
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <label htmlFor="order-filter-city" className="text-[10px] font-semibold text-gray-500">
-                      City
-                    </label>
-                    <input
-                      id="order-filter-city"
-                      type="text"
-                      value={cityFilter}
-                      placeholder="e.g. Mumbai"
-                      onChange={(e) => {
-                        setCityFilter(e.target.value);
-                        setPagination((p) => ({ ...p, page: 1 }));
-                      }}
-                      className={ui.inputCompact}
-                    />
-                  </div>
-                </div>
-              </div>
-              ) : null}
-
-            {!loading && orders.length > 0 && !selectedOrder && bulkActionsOpen && (
-              <div className={ui.bulkBar}>
-                <div className="flex items-center gap-2">
-                  <span className="font-semibold text-stone-800">
-                    Bulk actions
-                  </span>
-                  <span className="text-stone-600">
-                    Selected:{" "}
-                    <span className="font-medium text-stone-900">
-                      {listSelectedOrderIds.length}
-                    </span>
-                    {selectedOrdersOffPage > 0 && (
-                      <span className="text-stone-500"> ({selectedOrdersOffPage} on other pages)</span>
-                    )}
-                  </span>
-                  {listSelectedOrderIds.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setListSelectedOrderIds([])}
-                      className="text-[11px] font-medium text-stone-500 underline-offset-2 hover:text-stone-800 hover:underline"
-                    >
-                      Clear
-                    </button>
-                  )}
-                </div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={listSelectedOrderIds.length === 0 || docDownloadLoading}
-                    onClick={() => {
-                      const shipmentIds = getSelectedOrderRows()
-                        .flatMap((o) => getOrderShipmentIds(o))
-                        .filter(Boolean);
-                      const uniq = Array.from(new Set(shipmentIds.map(String)));
-                      if (uniq.length === 0) {
-                        toast.error("No Shiprocket shipment IDs found in selected orders.");
-                        return;
-                      }
-                      handleDownloadLabelsClick(uniq);
-                    }}
-                    className={`${ui.btnOutline} text-[11px] py-1`}
-                    title="Download shipping labels for selected orders (Shiprocket shipment IDs)."
-                  >
-                    Label(s)
-                  </button>
-                  <button
-                    type="button"
-                    disabled={listSelectedOrderIds.length === 0 || docDownloadLoading}
-                    onClick={() => {
-                      const shipmentIds = getSelectedOrderRows()
-                        .flatMap((o) => getOrderShipmentIds(o))
-                        .filter(Boolean);
-                      const uniq = Array.from(new Set(shipmentIds.map(String)));
-                      if (uniq.length === 0) {
-                        toast.error("No Shiprocket shipment IDs found in selected orders.");
-                        return;
-                      }
-                      handleDownloadManifestClick(uniq);
-                    }}
-                    className={`${ui.btnOutline} text-[11px] py-1`}
-                    title="Download manifest for selected orders (Shiprocket shipment IDs)."
-                  >
-                    Manifest
-                  </button>
-                  <button
-                    type="button"
-                    disabled={listSelectedOrderIds.length === 0 || listBulkProcessing}
-                    onClick={() => {
-                      const ids = listSelectedOrderIds.map(String).filter(Boolean);
-                      if (ids.length === 0) return;
-                      setSelectedShippingProvider("SHIPROCKET");
-                      openShippingProviderModal({ kind: "listOrders", orderIds: ids });
-                    }}
-                    className={`${ui.btnOutline} text-[11px] py-1`}
-                    title="Mark selected orders as PROCESSING."
-                  >
-                    {listBulkProcessing ? (
-                      <RefreshCw className="h-3.5 w-3.5 animate-spin" aria-hidden />
-                    ) : null}
-                    PROCESSING
-                  </button>
-                </div>
-              </div>
-            )}
-
-            <TableScrollHint />
             <div className={ui.tableScrollShell}>
-              <table className="w-full min-w-[1120px] border-collapse text-left text-xs">
+              <table className="w-full border-collapse text-left text-xs">
                 <thead className={ui.thead}>
                   <tr>
                     <th className="w-10 px-1.5 py-1.5 text-center">
@@ -10373,10 +9728,9 @@ const Orders = ({
                               : undefined
                         }
                       >
-                        {col.key === "info" ? "Info" : col.key === "orderId" ? "Order" : col.key === "courier" ? "Courier / SR" : col.label}
+                        {col.key === "info" ? "Info" : col.label}
                       </th>
                     ))}
-                    <th className={`px-1.5 py-1.5 text-center ${ui.th}`}>Details / notes</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 bg-white">
@@ -10398,17 +9752,18 @@ const Orders = ({
                         key={order._id}
                         role="button"
                         tabIndex={0}
-                        onClick={() => openOrderDetailsFromList(order.orderId)}
+                        aria-label={`Show details of order ${order.orderId || ""}`}
+                        aria-expanded={panel?.orderId === order.orderId}
+                        onClick={() => openPanel(order)}
                         onKeyDown={(e) => {
+                          if (e.target !== e.currentTarget) return;
                           if (e.key === "Enter" || e.key === " ") {
                             e.preventDefault();
-                            openOrderDetailsFromList(order.orderId);
+                            openPanel(order);
                           }
                         }}
-                        className={`cursor-pointer border-t border-border/80 transition-colors ${ui.rowHover} ${
-                          orderLineItems(order, lineStackFilterProps).length > 1
-                            ? "[&>td]:align-top"
-                            : ""
+                        className={`cursor-pointer border-t border-border/80 transition-colors [&>td]:align-middle ${
+                          panel?.orderId === order.orderId ? "bg-brand-50" : ui.rowHover
                         }`}
                       >
                         <td
@@ -10437,12 +9792,6 @@ const Orders = ({
                             {renderOrderListCell(col.key, order)}
                           </td>
                         ))}
-                        <td
-                          className="px-1 py-2 align-middle text-center"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          {renderOrderListActions(order)}
-                        </td>
                       </tr>
                     ))
                   )}
@@ -10459,172 +9808,13 @@ const Orders = ({
               onPageChange={(nextPage) =>
                 setPagination((p) => ({ ...p, page: nextPage }))
               }
+              onLimitChange={(limit) => setPagination((p) => ({ ...p, limit, page: 1 }))}
               btnOutline={ui.btnOutline}
               emptyLabel="0 orders"
             />
             </>
           ) : (
             <>
-              {/* Filters: By item */}
-              {listFiltersOpen ? (
-              <div className={`${ui.filterCard} mb-2`}>
-                <div className="flex flex-col gap-3 overflow-visible border-b border-border bg-canvas-muted/40 px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <p className="text-[11px] font-semibold text-stone-800">Filters</p>
-                    <div className="inline-flex rounded-lg border border-border bg-canvas-muted p-0.5">
-                      <button
-                        type="button"
-                        onClick={() => setItemListView("table")}
-                        className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition ${
-                          itemListViewMode === "table"
-                            ? ui.tabActive
-                            : ui.tabInactive
-                        }`}
-                      >
-                        Table
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setItemListView("cards")}
-                        className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition ${
-                          itemListViewMode === "cards"
-                            ? ui.tabActive
-                            : ui.tabInactive
-                        }`}
-                      >
-                        Cards
-                      </button>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2 overflow-visible sm:justify-end">
-                    {(dateFrom || dateTo || cityFilter || itemStatusFilters.length || paymentFilters.length || shippingProviderFilter) && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setDateFrom("");
-                          setDateTo("");
-                          setCityFilter("");
-                          setShippingProviderFilter("");
-                          setItemStatusFilters([]);
-                          setPaymentFilters([]);
-                          setItemPagination((p) => ({ ...p, page: 1 }));
-                        }}
-                        className={`${ui.btnOutline} py-1 text-[11px]`}
-                      >
-                        Clear all
-                      </button>
-                    )}
-                    {itemListViewMode === "table" && (
-                      <ColumnPickerDropdown
-                        columns={ITEM_LIST_TABLE_COLUMNS}
-                        visibleKeys={itemListVisibleColumns}
-                        onToggle={toggleItemListColumn}
-                        onReset={resetItemListColumns}
-                        onSelectAll={selectAllItemListColumns}
-                        open={itemListColumnsOpen}
-                        onOpenChange={setItemListColumnsOpen}
-                        badgeClass="bg-brand-100 text-brand-900"
-                      />
-                    )}
-                  </div>
-                </div>
-                <div className="grid grid-cols-1 gap-3 px-3 py-3 sm:grid-cols-2 lg:grid-cols-5">
-                  <div className="flex flex-col gap-1">
-                    <label htmlFor="item-filter-from" className="text-[10px] font-semibold text-stone-500">
-                      From date
-                    </label>
-                    <input
-                      id="item-filter-from"
-                      type="date"
-                      value={dateFrom}
-                      onChange={(e) => {
-                        setDateFrom(e.target.value);
-                        setItemPagination((p) => ({ ...p, page: 1 }));
-                      }}
-                      className={ui.inputCompact}
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <label htmlFor="item-filter-to" className="text-[10px] font-semibold text-stone-500">
-                      To date
-                    </label>
-                    <input
-                      id="item-filter-to"
-                      type="date"
-                      value={dateTo}
-                      onChange={(e) => {
-                        setDateTo(e.target.value);
-                        setItemPagination((p) => ({ ...p, page: 1 }));
-                      }}
-                      className={ui.inputCompact}
-                    />
-                  </div>
-                  <FilterMultiSelectDropdown
-                    id="item-filter-status"
-                    label="Line status"
-                    options={filteredStatusOptions}
-                    selectedValues={itemStatusFilters}
-                    onChange={(next) => {
-                      setItemStatusFilters(next);
-                      setItemPagination((p) => ({ ...p, page: 1 }));
-                    }}
-                    placeholder={
-                      exchangeOnly
-                        ? "All exchange statuses"
-                        : returnOnly
-                          ? "All return statuses"
-                          : "All statuses"
-                    }
-                    inputClassName={ui.inputCompact}
-                    open={itemStatusFilterOpen}
-                    onOpenChange={setItemStatusFilterOpen}
-                  />
-                  <div className="flex flex-col gap-1">
-                    <label htmlFor="item-filter-city" className="text-[10px] font-semibold text-stone-500">
-                      City
-                    </label>
-                    <input
-                      id="item-filter-city"
-                      type="text"
-                      value={cityFilter}
-                      placeholder="e.g. Mumbai"
-                      onChange={(e) => {
-                        setCityFilter(e.target.value);
-                        setItemPagination((p) => ({ ...p, page: 1 }));
-                      }}
-                      className={ui.inputCompact}
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <label htmlFor="item-filter-partner" className="text-[10px] font-semibold text-stone-500">
-                      Delivery partner
-                    </label>
-                    <select
-                      id="item-filter-partner"
-                      value={shippingProviderFilter || ""}
-                      onChange={(e) => {
-                        setShippingProviderFilter(e.target.value);
-                        setItemPagination((p) => ({ ...p, page: 1 }));
-                      }}
-                      className={ui.inputCompact}
-                    >
-                      {DELIVERY_PARTNER_FILTER_OPTIONS.map((opt) => (
-                        <option key={opt.value || "all"} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-                <p className="border-t border-border px-3 py-2.5 text-[11px] text-stone-500 leading-snug">
-                  The list is paginated for speed. <span className="font-medium">Mfg PDF</span>{" "}
-                  / <span className="font-medium">Mfg Excel</span>{" "}
-                  above export only the <span className="font-medium">selected</span> lines (selection is kept across
-                  pages). With nothing selected they export <span className="font-medium">all</span> lines matching
-                  dates, city, delivery partner, delivery, payment, status, and search.
-                </p>
-              </div>
-              ) : null}
               {itemLoading ? (
                 <div className="flex flex-col items-center justify-center py-20 rounded-xl border-2 border-dashed border-border bg-canvas-muted/30">
                   <RefreshCw className="h-10 w-10 animate-spin text-brand-600 mb-3" />
@@ -10644,91 +9834,8 @@ const Orders = ({
                 </div>
               ) : itemListViewMode === "table" ? (
                 <>
-                  {!itemLoading && orderItems.length > 0 && !selectedOrder && bulkActionsOpen && (
-                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-white px-3 py-2 text-[11px] shadow-sm">
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold text-stone-800">Bulk actions</span>
-                        <span className="text-stone-600">
-                          Selected:{" "}
-                          <span className="font-medium text-stone-900">
-                            {listSelectedItemKeys.length}
-                          </span>
-                          {selectedItemsOffPage > 0 && (
-                            <span className="text-stone-500"> ({selectedItemsOffPage} on other pages)</span>
-                          )}
-                        </span>
-                        {listSelectedItemKeys.length > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => setListSelectedItemKeys([])}
-                            className="text-[11px] font-medium text-stone-500 underline-offset-2 hover:text-stone-800 hover:underline"
-                          >
-                            Clear
-                          </button>
-                        )}
-                      </div>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <button
-                          type="button"
-                          disabled={listSelectedItemKeys.length === 0 || docDownloadLoading}
-                          onClick={() => {
-                            const shipmentIds = getSelectedItemRows()
-                              .flatMap((r) => getShipmentIdsFromItemRow(r));
-                            const uniq = Array.from(new Set(shipmentIds));
-                            if (uniq.length === 0) {
-                              toast.error("No Shiprocket shipment IDs found in selected items.");
-                              return;
-                            }
-                            handleDownloadLabelsClick(uniq);
-                          }}
-                          className={`${ui.btnOutline} text-[11px] py-1`}
-                        >
-                          Label(s)
-                        </button>
-                        <button
-                          type="button"
-                          disabled={listSelectedItemKeys.length === 0 || docDownloadLoading}
-                          onClick={() => {
-                            const shipmentIds = getSelectedItemRows()
-                              .flatMap((r) => getShipmentIdsFromItemRow(r));
-                            const uniq = Array.from(new Set(shipmentIds));
-                            if (uniq.length === 0) {
-                              toast.error("No Shiprocket shipment IDs found in selected items.");
-                              return;
-                            }
-                            handleDownloadManifestClick(uniq);
-                          }}
-                          className={`${ui.btnOutline} text-[11px] py-1`}
-                        >
-                          Manifest
-                        </button>
-                        <button
-                          type="button"
-                          disabled={listSelectedItemKeys.length === 0 || listBulkProcessing}
-                          onClick={() => {
-                            const targets = listSelectedItemKeys
-                              .map((k) => {
-                                const [orderId, itemId] = String(k).split("__");
-                                return { orderId: orderId || "", itemId: itemId || "" };
-                              })
-                              .filter((t) => t.orderId && t.itemId);
-                            if (targets.length === 0) return;
-                            setSelectedShippingProvider("SHIPROCKET");
-                            openShippingProviderModal({ kind: "listItems", targets });
-                          }}
-                          className={`${ui.btnOutline} text-[11px] py-1`}
-                        >
-                          {listBulkProcessing ? (
-                            <RefreshCw className="h-3.5 w-3.5 animate-spin" aria-hidden />
-                          ) : null}
-                          PROCESSING
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                  <TableScrollHint />
                   <div className={ui.tableScrollShell}>
-                  <table className="w-full min-w-[960px] table-auto border-collapse text-left text-xs">
+                  <table className="w-full table-auto border-collapse text-left text-xs">
                     <thead className={ui.thead}>
                       <tr>
                         <th className="w-10 px-1.5 py-1.5 text-center">
@@ -10769,34 +9876,28 @@ const Orders = ({
                             {col.key === "info" ? "Info" : col.label}
                           </th>
                         ))}
-                        <th className={`px-1.5 py-1.5 text-center ${ui.th}`}>Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100 bg-white">
                       {orderItems.map((row) => {
                         const rowItem = lineItemFromOrderItemRow(row) || row;
                         return (
-                          <>
+                          <React.Fragment key={panelLineKey(row)}>
                             <tr
-                              key={`${row.orderId}-${row.itemId}`}
                               role="button"
                               tabIndex={0}
-                              onClick={() =>
-                                openOrderDetailsFromList(
-                                  row.orderId,
-                                  makeLineKey(row.itemId ?? row.productItemId ?? "", row.sku),
-                                )
-                              }
+                              aria-label={`Show details of ${row.sku || "item"} in order ${row.orderId || ""}`}
+                              onClick={() => openPanel(row, true)}
                               onKeyDown={(e) => {
+                                if (e.target !== e.currentTarget) return;
                                 if (e.key === "Enter" || e.key === " ") {
                                   e.preventDefault();
-                                  openOrderDetailsFromList(
-                                    row.orderId,
-                                    makeLineKey(row.itemId ?? row.productItemId ?? "", row.sku),
-                                  );
+                                  openPanel(row, true);
                                 }
                               }}
-                              className={`cursor-pointer border-t border-border/80 transition-colors ${ui.rowHover}`}
+                              className={`cursor-pointer border-t border-border/80 transition-colors [&>td]:align-middle ${
+                                panel?.lineKey && panel.lineKey === panelLineKey(row) ? "bg-brand-50" : ui.rowHover
+                              }`}
                             >
                               <td
                                 className="px-1.5 py-2 align-top text-center"
@@ -10824,25 +9925,18 @@ const Orders = ({
                                   {renderItemListCell(col.key, row)}
                                 </td>
                               ))}
-                              <td
-                                className="px-1.5 py-2 align-top"
-                                onClick={(e) => e.stopPropagation()}
-                              >
-                                {renderItemListActions(row)}
-                              </td>
                             </tr>
                             {returnOnly && (hasActiveReturnStatus(rowItem) || returnHasVisibleDetails(getLatestReturn(rowItem), rowItem)) ? (
                               <tr
-                                key={`${row.orderId}-${row.itemId}-return`}
                                 className="border-t border-amber-100 bg-amber-50/20"
                               >
                                 <td className="px-1.5 py-1.5" />
-                                <td colSpan={itemListActiveColumns.length + 1} className="px-1.5 py-1.5">
+                                <td colSpan={itemListActiveColumns.length} className="px-1.5 py-1.5">
                                   <ReturnInlineSubrow item={rowItem} onZoomImage={setZoomImageUrl} />
                                 </td>
                               </tr>
                             ) : null}
-                          </>
+                          </React.Fragment>
                         );
                       })}
                     </tbody>
@@ -10983,7 +10077,7 @@ const Orders = ({
                               provider !== "SELF_SHIPPING";
                             return (
                               <div className={`rounded-lg border px-3 py-2 mt-1 ${borderTone}`}>
-                                <p className={`text-[11px] font-semibold uppercase tracking-wide mb-1.5 ${titleTone}`}>
+                                <p className={`text-[12px] font-semibold uppercase tracking-wide mb-1.5 ${titleTone}`}>
                                   {providerLabel}
                                 </p>
                                 {provider === "SELF_SHIPPING" ? (
@@ -11028,7 +10122,7 @@ const Orders = ({
                                             { detailsOnly: true },
                                           )
                                         }
-                                        className="mt-1 inline-flex items-center rounded-md border border-violet-300 bg-white px-2 py-1 text-[11px] font-medium text-violet-800 hover:bg-violet-50"
+                                        className="mt-1 inline-flex items-center rounded-md border border-violet-300 bg-white px-2 py-1 text-[12px] font-medium text-violet-800 hover:bg-violet-50"
                                       >
                                         {rowItem?.selfShipping?.carrierName
                                           ? "Edit carrier details"
@@ -11167,12 +10261,16 @@ const Orders = ({
                   onPageChange={(nextPage) =>
                     setItemPagination((p) => ({ ...p, page: nextPage }))
                   }
+                  onLimitChange={(limit) => setItemPagination((p) => ({ ...p, limit, page: 1 }))}
                   btnOutline={ui.btnOutline}
                   emptyLabel="0 items"
                 />
               ) : null}
             </>
-          )
+          )}
+          </div>
+          {renderOrderPanel()}
+          </div>
         ) : (
           (() => {
             const fromItemList = Boolean(selectedItemIdFromListView);
@@ -11277,7 +10375,7 @@ const Orders = ({
                           <h3 className="text-sm font-semibold text-stone-900">
                             Create Shiprocket order
                           </h3>
-                          <p className="mt-0.5 text-[11px] text-stone-500">
+                          <p className="mt-0.5 text-[12px] text-stone-500">
                             Select NORMAL delivery items to include in one Shiprocket shipment
                             (same shipment group).
                           </p>
@@ -11286,14 +10384,14 @@ const Orders = ({
                           type="button"
                           onClick={closeShiprocketItemModal}
                           disabled={createShiprocketLoading}
-                          className="shrink-0 rounded-md px-2 py-1 text-[11px] font-medium text-stone-600 hover:bg-canvas-muted disabled:opacity-60"
+                          className="shrink-0 rounded-md px-2 py-1 text-[12px] font-medium text-stone-600 hover:bg-canvas-muted disabled:opacity-60"
                         >
                           Close
                         </button>
                       </div>
                       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-2">
                         {shiprocketEligibleItems.length === 0 ? (
-                          <p className="py-6 text-center text-[11px] text-stone-500">
+                          <p className="py-6 text-center text-[12px] text-stone-500">
                             No eligible items. Lines may already have Shiprocket or are not
                             NORMAL delivery.
                           </p>
@@ -11314,17 +10412,17 @@ const Orders = ({
                                       className={ui.checkbox}
                                     />
                                     <span className="min-w-0 flex-1">
-                                      <span className="block truncate text-[11px] font-medium text-stone-900">
+                                      <span className="block truncate text-[12px] font-medium text-stone-900">
                                         {label || sku}
                                       </span>
-                                      <span className="block truncate font-mono text-[10px] text-stone-500">
+                                      <span className="block truncate font-mono text-[12px] text-stone-500">
                                         {sku}
                                         {it.shipmentGroupId
                                           ? ` · ${it.shipmentGroupId}`
                                           : ""}
                                       </span>
                                     </span>
-                                    <span className="shrink-0 text-[10px] text-stone-500">
+                                    <span className="shrink-0 text-[12px] text-stone-500">
                                       ×{it.quantity ?? 1}
                                     </span>
                                   </label>
@@ -11335,7 +10433,7 @@ const Orders = ({
                         )}
                         {shiprocketModalSelectedItems.length > 0 &&
                         shiprocketModalGroupIds.length > 1 ? (
-                          <p className="mt-2 text-[10px] font-medium text-danger">
+                          <p className="mt-2 text-[12px] font-medium text-danger">
                             Selected items span multiple shipment groups. Pick items from one
                             group only.
                           </p>
@@ -11354,7 +10452,7 @@ const Orders = ({
                           disabled={
                             !shiprocketEligibleItems.length || createShiprocketLoading
                           }
-                          className={`${ui.btnOutline} py-1 text-[11px]`}
+                          className={`${ui.btnOutline} py-1 text-[12px]`}
                         >
                           Select all
                         </button>
@@ -11363,7 +10461,7 @@ const Orders = ({
                             type="button"
                             onClick={closeShiprocketItemModal}
                             disabled={createShiprocketLoading}
-                            className={`${ui.btnOutline} py-1 text-[11px]`}
+                            className={`${ui.btnOutline} py-1 text-[12px]`}
                           >
                             Cancel
                           </button>
@@ -11371,7 +10469,7 @@ const Orders = ({
                             type="button"
                             onClick={handleSubmitShiprocketModal}
                             disabled={!shiprocketModalCanSubmit || createShiprocketLoading}
-                            className={`${ui.btnPrimary} py-1 text-[11px]`}
+                            className={`${ui.btnPrimary} py-1 text-[12px]`}
                           >
                             {createShiprocketLoading ? (
                               <>
@@ -11400,7 +10498,7 @@ const Orders = ({
                           <h3 className="text-sm font-semibold text-stone-900">
                             Create Delhivery shipment
                           </h3>
-                          <p className="mt-0.5 text-[11px] text-stone-500">
+                          <p className="mt-0.5 text-[12px] text-stone-500">
                             Select NORMAL delivery items to include in one Delhivery package
                             (same shipment group, one waybill).
                           </p>
@@ -11409,14 +10507,14 @@ const Orders = ({
                           type="button"
                           onClick={closeDelhiveryItemModal}
                           disabled={createDelhiveryLoading}
-                          className="shrink-0 rounded-md px-2 py-1 text-[11px] font-medium text-stone-600 hover:bg-canvas-muted disabled:opacity-60"
+                          className="shrink-0 rounded-md px-2 py-1 text-[12px] font-medium text-stone-600 hover:bg-canvas-muted disabled:opacity-60"
                         >
                           Close
                         </button>
                       </div>
                       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-2">
                         {delhiveryEligibleItems.length === 0 ? (
-                          <p className="py-6 text-center text-[11px] text-stone-500">
+                          <p className="py-6 text-center text-[12px] text-stone-500">
                             No eligible items. Lines may already have Delhivery or are not
                             NORMAL delivery.
                           </p>
@@ -11437,17 +10535,17 @@ const Orders = ({
                                       className={ui.checkbox}
                                     />
                                     <span className="min-w-0 flex-1">
-                                      <span className="block truncate text-[11px] font-medium text-stone-900">
+                                      <span className="block truncate text-[12px] font-medium text-stone-900">
                                         {label || sku}
                                       </span>
-                                      <span className="block truncate font-mono text-[10px] text-stone-500">
+                                      <span className="block truncate font-mono text-[12px] text-stone-500">
                                         {sku}
                                         {it.shipmentGroupId
                                           ? ` · ${it.shipmentGroupId}`
                                           : ""}
                                       </span>
                                     </span>
-                                    <span className="shrink-0 text-[10px] text-stone-500">
+                                    <span className="shrink-0 text-[12px] text-stone-500">
                                       ×{it.quantity ?? 1}
                                     </span>
                                   </label>
@@ -11458,7 +10556,7 @@ const Orders = ({
                         )}
                         {delhiveryModalSelectedItems.length > 0 &&
                         delhiveryModalGroupIds.length > 1 ? (
-                          <p className="mt-2 text-[10px] font-medium text-danger">
+                          <p className="mt-2 text-[12px] font-medium text-danger">
                             Selected items span multiple shipment groups. Pick items from one
                             group only.
                           </p>
@@ -11477,7 +10575,7 @@ const Orders = ({
                           disabled={
                             !delhiveryEligibleItems.length || createDelhiveryLoading
                           }
-                          className={`${ui.btnOutline} py-1 text-[11px]`}
+                          className={`${ui.btnOutline} py-1 text-[12px]`}
                         >
                           Select all
                         </button>
@@ -11486,7 +10584,7 @@ const Orders = ({
                             type="button"
                             onClick={closeDelhiveryItemModal}
                             disabled={createDelhiveryLoading}
-                            className={`${ui.btnOutline} py-1 text-[11px]`}
+                            className={`${ui.btnOutline} py-1 text-[12px]`}
                           >
                             Cancel
                           </button>
@@ -11494,7 +10592,7 @@ const Orders = ({
                             type="button"
                             onClick={handleSubmitDelhiveryModal}
                             disabled={!delhiveryModalCanSubmit || createDelhiveryLoading}
-                            className={`${ui.btnPrimary} border-emerald-600 bg-emerald-600 py-1 text-[11px] hover:bg-emerald-700`}
+                            className={`${ui.btnPrimary} border-emerald-600 bg-emerald-600 py-1 text-[12px] hover:bg-emerald-700`}
                           >
                             {createDelhiveryLoading ? (
                               <>
@@ -11559,7 +10657,7 @@ const Orders = ({
                               onClick={() =>
                                 openOrderById(selectedOrder.exchangeMeta.originalOrderId)
                               }
-                              className="text-[10px] font-semibold text-brand-700 hover:underline"
+                              className="text-[12px] font-semibold text-brand-700 hover:underline"
                             >
                               Original order #{selectedOrder.exchangeMeta.originalOrderId}
                             </button>
@@ -11613,7 +10711,7 @@ const Orders = ({
                             focusedItem.variant?.sku ||
                             "—"}
                         </h3>
-                        <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-stone-600">
+                        <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[12px] text-stone-600">
                           {focusedItem.variant?.color && <span>Color: {focusedItem.variant.color}</span>}
                           {focusedItem.variant?.size && <span>Size: {focusedItem.variant.size}</span>}
                         </div>
@@ -11665,10 +10763,10 @@ const Orders = ({
                           <UserCircle className="h-5 w-5 text-brand-600" aria-hidden />
                         </div>
                         <div>
-                          <p className="text-[10px] font-semibold uppercase tracking-wide text-brand-700">
+                          <p className="text-[12px] font-semibold uppercase tracking-wide text-brand-700">
                             Driver
                           </p>
-                          <p className="mt-0.5 text-[11px] font-semibold text-stone-900">
+                          <p className="mt-0.5 text-[12px] font-semibold text-stone-900">
                             {driver.name}
                             {driver.phone && <span className="font-normal text-gray-600 ml-1">· {driver.phone}</span>}
                           </p>
@@ -11711,7 +10809,7 @@ const Orders = ({
                       provider !== "SELF_SHIPPING";
                     return (
                       <div className={`rounded-xl border p-3 ${borderTone}`}>
-                        <h4 className={`mb-2 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide ${titleTone}`}>
+                        <h4 className={`mb-2 flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide ${titleTone}`}>
                           <Truck className="h-3.5 w-3.5" aria-hidden />
                           Courier — {providerLabel}
                         </h4>
@@ -11931,7 +11029,7 @@ const Orders = ({
                             );
                           }}
                         />
-                        <p className="mt-1.5 text-[10px] text-stone-500">
+                        <p className="mt-1.5 text-[12px] text-stone-500">
                           {canEditOrders
                             ? "Primary status control for this line."
                             : "View-only access — status cannot be changed."}
@@ -12021,13 +11119,14 @@ const Orders = ({
                 </div>
               </div>
             ) : fromItemList && orderLoading ? (
-              <div className="py-10 text-center text-[11px] text-stone-500">Loading item details…</div>
+              <div className="py-10 text-center text-[12px] text-stone-500">Loading item details…</div>
             ) : fromItemList && !focusedItem ? (
-              <div className="py-10 text-center text-[11px] text-stone-500">Item not found in this order.</div>
+              <div className="py-10 text-center text-[12px] text-stone-500">Item not found in this order.</div>
             ) : !fromItemList ? (
             <>
             {(() => {
               const odItems = selectedOrder?.items || [];
+              const hasDriverBox = Boolean(unassignError || orderAssignments?.assignments?.length);
               const returnCount = odItems.filter(isReturnFlowItem).length;
               const exchangeCount = odItems.filter(isExchangeFlowItem).length;
               const afterSalesCount = returnOnly
@@ -12061,14 +11160,9 @@ const Orders = ({
             >
             {detailTab === "overview" ? (
             <div className={ui.detailOverview}>
-              <div className={ui.detailSummaryBox}>
-                <div className={ui.detailSummaryHead}>
+              {selectedOrder?.orderType === "EXCHANGE" ||
+              isExchangeReplacementOrderDoc(selectedOrder, replacementOrderIds) ? (
                   <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                    <CopyableValue
-                      value={selectedOrder?.orderId}
-                      copyLabel="Order ID copied"
-                      textClassName="font-mono text-sm font-semibold text-stone-900"
-                    />
                     {selectedOrder?.orderType === "EXCHANGE" ||
                     isExchangeReplacementOrderDoc(selectedOrder, replacementOrderIds) ? (
                       <ExchangeReplacementOrderBadge compact />
@@ -12082,7 +11176,7 @@ const Orders = ({
                           onClick={() =>
                             openOrderById(selectedOrder.exchangeMeta.originalOrderId)
                           }
-                          className="text-[11px] font-semibold text-brand-700 hover:underline"
+                          className="text-[12px] font-semibold text-brand-700 hover:underline"
                         >
                           Original #{selectedOrder.exchangeMeta.originalOrderId}
                         </button>
@@ -12095,25 +11189,45 @@ const Orders = ({
                       </span>
                     ) : null}
                   </div>
-                  <span className="text-stone-300" aria-hidden>
-                    ·
-                  </span>
-                  <span className="text-stone-600">
-                    {selectedOrder?.createdAt
-                      ? new Date(selectedOrder.createdAt).toLocaleString("en-IN", {
-                          dateStyle: "medium",
-                          timeStyle: "short",
-                        })
-                      : "—"}
-                  </span>
-                  <div className="ml-auto shrink-0">
-                    {getStatusBadge(
-                      normalizeItemStatusToken(
-                        selectedOrder?.status || selectedOrder?.orderStatus,
-                      ) || "",
-                    )}
-                  </div>
-                </div>
+              ) : null}
+
+              <div className={ui.detailSummaryCol}>
+                <OrderDetailSectionHead
+                  title={odItems.length === 1 ? "Item" : `${odItems.length} items`}
+                  icon={Package}
+                />
+                <ul className="divide-y divide-border">
+                  {odItems.map((item) => {
+                    const step = getOrderProgressStep(resolveAdminLineStatus(item, selectedOrder));
+                    return (
+                      <li
+                        key={lineKeyOf(item)}
+                        className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2.5 first:pt-0 last:pb-0"
+                      >
+                        <div className="min-w-0 flex-1 basis-56">
+                          <OrderLineSummary item={item} onPickImage={setZoomImageUrl} />
+                        </div>
+                        {step != null ? (
+                          <div className="w-full max-w-md flex-1 basis-80">
+                            <ProgressSteps steps={ORDER_PROGRESS_STEPS} reached={step} />
+                          </div>
+                        ) : (
+                          getStatusBadge(resolveAdminLineStatus(item, selectedOrder) || "")
+                        )}
+                        <span className="w-24 text-right text-[13px] font-semibold tabular-nums text-stone-900">
+                          {formatInr(item.itemSubtotal ?? (Number(item.unitPrice) || 0) * (Number(item.quantity) || 1))}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => openLineModal(lineKeyOf(item))}
+                          className={`${ui.btnOutline} shrink-0 py-1 text-[12px]`}
+                        >
+                          {canEditOrders ? "Open and update" : "Open"}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
               </div>
 
               <div className={ui.detailSummaryCols}>
@@ -12121,28 +11235,28 @@ const Orders = ({
                     <OrderDetailSectionHead title="Customer & delivery" icon={MapPin} />
                     {(() => {
                       const cust = resolveOrderCustomer(selectedOrder);
+                      const last10 = (phone) => String(phone || "").replace(/\D/g, "").slice(-10);
+                      const samePhone = last10(cust.billPhone) === last10(cust.shipPhone);
                       return (
                     <OrderDetailDenseGrid>
                       <OrderDetailRow label="Name">{cust.name}</OrderDetailRow>
                       {cust.shipToName ? (
                         <OrderDetailRow label="Ship to">{cust.shipToName}</OrderDetailRow>
                       ) : null}
-                      <OrderDetailRow label="Bill ph.">
-                        {cust.billPhone
-                          ? `${cust.countryCode || ""}${cust.billPhone}`
-                          : "—"}
+                      <OrderDetailRow label={samePhone ? "Phone" : "Billing phone"}>
+                        {cust.billPhone ? `${cust.countryCode || ""}${cust.billPhone}` : "—"}
                       </OrderDetailRow>
+                      {samePhone ? null : (
+                        <OrderDetailRow label="Delivery phone">{cust.shipPhone || "—"}</OrderDetailRow>
+                      )}
                       <OrderDetailRow label="Email">{cust.email}</OrderDetailRow>
-                      <OrderDetailRow label="Del. ph.">
-                        {cust.shipPhone || "—"}
-                      </OrderDetailRow>
-                      <OrderDetailRow label="Pincode">
-                        {selectedOrder?.address?.pincode || "—"}
-                      </OrderDetailRow>
                       <OrderDetailRow label="Address">
                         <span className="font-normal text-stone-700">
                           {selectedOrder?.address?.fullAddress || "—"}
                         </span>
+                      </OrderDetailRow>
+                      <OrderDetailRow label="Pincode">
+                        {selectedOrder?.address?.pincode || "—"}
                       </OrderDetailRow>
                     </OrderDetailDenseGrid>
                       );
@@ -12151,69 +11265,36 @@ const Orders = ({
 
                   <div className={ui.detailSummaryCol}>
                     <OrderDetailSectionHead title="Payment" icon={CreditCard} />
-                    <OrderDetailDenseGrid>
-                      <OrderDetailRow label="Mode">
-                        <span
-                          className={
-                            selectedOrder?.payment?.mode === "COD"
-                              ? "text-orange-700"
-                              : ""
-                          }
-                        >
-                          {selectedOrder?.payment?.mode || "—"}
-                        </span>
-                      </OrderDetailRow>
-                      <OrderDetailRow label="Wallet used">
-                        {(() => {
-                          const { wallet } = getOrderPaymentSplit(selectedOrder);
-                          return wallet > 0 ? (
-                            <span className="tabular-nums font-medium text-violet-800">
-                              {formatInr(wallet)}
+                    {(() => {
+                      const { wallet, gateway, mode, status } = getOrderPaymentSplit(selectedOrder);
+                      const settled = ["SUCCESS", "COLLECTED"].includes(status);
+                      return (
+                        <OrderDetailDenseGrid>
+                          <OrderDetailRow label="Paid by">
+                            {mode ? (mode === "COD" ? "Cash on delivery" : getGatewayRowLabel(mode)) : "—"}
+                          </OrderDetailRow>
+                          <OrderDetailRow label="Status">
+                            <span className={`font-semibold ${gatewayStatusClass(status)}`}>
+                              {formatGatewayPaymentStatus(status, mode) || "—"}
                             </span>
-                          ) : (
-                            "—"
-                          );
-                        })()}
-                      </OrderDetailRow>
-                      <OrderDetailRow label="Gateway used">
-                        {(() => {
-                          const { wallet, gateway, mode, status } =
-                            getOrderPaymentSplit(selectedOrder);
-                          const gatewayLabel = getGatewayRowLabel(mode);
-                          const gatewayStatus = formatGatewayPaymentStatus(status, mode);
-                          if (!mode) return "—";
-                          return (
-                            <span className="block space-y-0.5">
-                              <span className="block tabular-nums font-medium text-brand-800">
-                                {gatewayLabel}: {gateway > 0 ? formatInr(gateway) : "—"}
-                              </span>
-                              {gatewayStatus ? (
-                                <span
-                                  className={`block text-[11px] font-semibold ${gatewayStatusClass(status)}`}
-                                >
-                                  {gatewayStatus}
-                                </span>
-                              ) : null}
+                          </OrderDetailRow>
+                          {wallet > 0 ? (
+                            <OrderDetailRow label="From wallet">{formatInr(wallet)}</OrderDetailRow>
+                          ) : null}
+                          <OrderDetailRow
+                            label={settled ? "Paid" : mode === "COD" ? "To collect" : "Not paid yet"}
+                          >
+                            <span className="font-semibold tabular-nums">
+                              {gateway > 0 ? formatInr(gateway) : "—"}
                             </span>
-                          );
-                        })()}
-                      </OrderDetailRow>
-                      <OrderDetailRow label="Paid">
-                        {(() => {
-                          const { wallet, gateway } = getOrderPaymentSplit(selectedOrder);
-                          const total = wallet + gateway;
-                          return (
-                            <span className="tabular-nums font-medium text-stone-900">
-                              {total > 0 ? formatInr(total) : "—"}
-                            </span>
-                          );
-                        })()}
-                      </OrderDetailRow>
-                    </OrderDetailDenseGrid>
+                          </OrderDetailRow>
+                        </OrderDetailDenseGrid>
+                      );
+                    })()}
                   </div>
 
                   <div className={ui.detailSummaryCol}>
-                    <OrderDetailSectionHead title="Pricing" icon={DollarSign} />
+                    <OrderDetailSectionHead title="Bill" icon={ReceiptText} />
                     <OrderDetailDenseGrid>
                       <OrderDetailRow label="Subtotal">
                         {formatInr(selectedOrder?.pricing?.subTotal || 0)}
@@ -12241,6 +11322,11 @@ const Orders = ({
                       <OrderDetailRow label="GST">
                         {formatInr(selectedOrder?.pricing?.gst?.totalGst || 0)}
                       </OrderDetailRow>
+                      {Number(selectedOrder?.pricing?.otherChargesTotal) > 0 ? (
+                        <OrderDetailRow label="Other charges">
+                          {formatInr(selectedOrder.pricing.otherChargesTotal)}
+                        </OrderDetailRow>
+                      ) : null}
                       {getOrderWalletUsedAmount(selectedOrder) > 0 ? (
                         <OrderDetailRow label="Wallet">
                           <span className="text-emerald-700">
@@ -12248,7 +11334,7 @@ const Orders = ({
                           </span>
                         </OrderDetailRow>
                       ) : null}
-                      <OrderDetailRow label="Final">
+                      <OrderDetailRow label="Total">
                         <span className="font-semibold text-stone-900">
                           {formatInr(selectedOrder?.pricing?.finalPayable || 0)}
                         </span>
@@ -12258,8 +11344,8 @@ const Orders = ({
                   </div>
               </div>
 
-              <div className={ui.detailSummaryFoot}>
-                    <div className={ui.detailSummaryCol}>
+              <div className={hasDriverBox && selectedOrder?.shipments?.length ? ui.detailSummaryFoot : "grid"} hidden={!hasDriverBox && !selectedOrder?.shipments?.length}>
+                    <div className={ui.detailSummaryCol} hidden={!hasDriverBox}>
                       <OrderDetailSectionHead title="Delivery assignments" icon={Truck} />
                       {unassignError && (
                         <div className={`${ui.errorBox} mb-2`}>
@@ -12268,7 +11354,7 @@ const Orders = ({
                         </div>
                       )}
                       {orderAssignments == null ? (
-                        <p className="flex items-center gap-2 text-[11px] text-stone-500">
+                        <p className="flex items-center gap-2 text-[12px] text-stone-500">
                           <RefreshCw className="h-3.5 w-3.5 animate-spin" aria-hidden />
                           Loading assignments…
                         </p>
@@ -12330,7 +11416,7 @@ const Orders = ({
                                       aria-hidden
                                     />
                                     <div className="min-w-0">
-                                      <p className="text-[11px] font-medium text-stone-900">
+                                      <p className="text-[12px] font-medium text-stone-900">
                                         {name || "Driver"}
                                         {phone && (
                                           <span className="font-normal text-stone-500">
@@ -12339,7 +11425,7 @@ const Orders = ({
                                           </span>
                                         )}
                                       </p>
-                                      <p className="mt-0.5 text-[10px] text-stone-500">
+                                      <p className="mt-0.5 text-[12px] text-stone-500">
                                         {a.assignmentType === "ORDER"
                                           ? "Whole order"
                                           : `${assignmentItemIds.length} item(s)`}{" "}
@@ -12350,7 +11436,7 @@ const Orders = ({
                                           {itemSkus.map((sku, idx) => (
                                             <span
                                               key={idx}
-                                              className="inline-flex rounded-md bg-canvas-muted px-1.5 py-0.5 text-[10px] font-medium text-stone-700"
+                                              className="inline-flex rounded-md bg-canvas-muted px-1.5 py-0.5 text-[12px] font-medium text-stone-700"
                                             >
                                               {String(sku)}
                                             </span>
@@ -12400,7 +11486,7 @@ const Orders = ({
                                 a.status,
                               ),
                           ).length === 0 && (
-                            <p className="text-[11px] text-stone-500">
+                            <p className="text-[12px] text-stone-500">
                               No active assignments.
                             </p>
                           )}
@@ -12408,28 +11494,21 @@ const Orders = ({
                       )}
                     </div>
 
-                    <div className={ui.detailSummaryCol}>
+                    <div className={ui.detailSummaryCol} hidden={!selectedOrder?.shipments?.length}>
                       <OrderDetailSectionHead title="Shipments" icon={Package} />
                       {selectedOrder?.shipments?.length > 0 ? (
                         <div className="flex flex-col gap-2">
                           {selectedOrder.shipments.map((ship, idx) => (
-                            <div
-                              key={idx}
-                              className="rounded-lg border border-border bg-canvas-muted/40 px-2.5 py-2 text-[12px] leading-snug"
-                            >
-                              <p className="font-semibold text-stone-900">
-                                {ship.shipmentGroupId || "—"}
-                              </p>
-                              <p className="mt-0.5 text-stone-600">
-                                {ship.warehouseId?.name || "—"}
-                                {ship.warehouseId?.code
-                                  ? ` (${ship.warehouseId.code})`
-                                  : ""}
-                              </p>
-                              <p className="mt-0.5 text-[11px] text-stone-500">
-                                {ship.status || "—"} · {ship.deliveryType || "—"}
-                              </p>
-                            </div>
+                            <p key={idx} className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-stone-600">
+                              <span className="font-semibold text-stone-900">{ship.shipmentGroupId || "—"}</span>
+                              <span>
+                                {ship.warehouseId?.name || "No warehouse"}
+                                {ship.warehouseId?.code ? ` (${ship.warehouseId.code})` : ""}
+                              </span>
+                              <span>
+                                {DELIVERY_TYPE_TABS.find((type) => type.value === ship.deliveryType)?.label || "Normal"} delivery
+                              </span>
+                            </p>
                           ))}
                         </div>
                       ) : (
@@ -12444,7 +11523,7 @@ const Orders = ({
                   <Truck className="h-4 w-4 shrink-0 text-sky-700" aria-hidden />
                   <div className="min-w-0">
                     <p className="font-semibold text-sky-900">Forward shipment</p>
-                    <p className="text-[11px] text-sky-800/80">
+                    <p className="text-[12px] text-sky-800/80">
                       Exchange replacement — create or track the outbound leg
                     </p>
                   </div>
@@ -12453,7 +11532,7 @@ const Orders = ({
                       type="button"
                       disabled={docDownloadLoading}
                       onClick={() => handleCreateForwardShipmentForOrder(selectedOrder)}
-                      className={`${ui.btnOutline} border-sky-300 py-1.5 text-[11px] text-sky-900 hover:bg-sky-100`}
+                      className={`${ui.btnOutline} border-sky-300 py-1.5 text-[12px] text-sky-900 hover:bg-sky-100`}
                     >
                       {docDownloadLoading && docActionType === "forward" ? (
                         <RefreshCw className="h-3.5 w-3.5 animate-spin" aria-hidden />
@@ -12525,7 +11604,7 @@ const Orders = ({
                         <>
                     {exchangeItems.length ? (
                         <div className="space-y-2">
-                          <p className="text-[11px] font-semibold uppercase tracking-wide text-stone-500">
+                          <p className="text-[12px] font-semibold uppercase tracking-wide text-stone-500">
                             Exchanges ({exchangeItems.length})
                           </p>
                           <div className="flex flex-col gap-3">
@@ -12540,7 +11619,7 @@ const Orders = ({
                               />
                               <button
                                 type="button"
-                                className="rounded-lg border border-border bg-white px-3 py-1.5 text-[11px] font-semibold text-stone-700 hover:bg-canvas-muted"
+                                className="rounded-lg border border-border bg-white px-3 py-1.5 text-[12px] font-semibold text-stone-700 hover:bg-canvas-muted"
                                 onClick={() =>
                                   openLineModal(lineKeyOf(item), "afterSales")
                                 }
@@ -12554,7 +11633,7 @@ const Orders = ({
                       ) : null}
                     {returnItems.length ? (
                         <div className="space-y-2">
-                          <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-800">
+                          <p className="text-[12px] font-semibold uppercase tracking-wide text-amber-800">
                             Returns ({returnItems.length})
                           </p>
                           <div className="flex flex-col gap-3">
@@ -12573,7 +11652,7 @@ const Orders = ({
                               />
                               <button
                                 type="button"
-                                className="rounded-lg border border-border bg-white px-3 py-1.5 text-[11px] font-semibold text-stone-700 hover:bg-canvas-muted"
+                                className="rounded-lg border border-border bg-white px-3 py-1.5 text-[12px] font-semibold text-stone-700 hover:bg-canvas-muted"
                                 onClick={() =>
                                   openLineModal(lineKeyOf(item), "afterSales")
                                 }
@@ -12602,7 +11681,7 @@ const Orders = ({
                               className="h-3 w-3 shrink-0 text-red-700"
                               aria-hidden
                             />
-                            <span className="text-[10px] font-semibold uppercase tracking-wide text-red-900">
+                            <span className="text-[12px] font-semibold uppercase tracking-wide text-red-900">
                               Cancellations ({cancelledItems.length})
                             </span>
                           </div>
@@ -12616,7 +11695,7 @@ const Orders = ({
                               return (
                                 <div
                                   key={String(item.itemId || item._id)}
-                                  className="rounded-lg border border-red-100 bg-red-50/30 px-2 py-1.5 text-[10px] leading-snug"
+                                  className="rounded-lg border border-red-100 bg-red-50/30 px-2 py-1.5 text-[12px] leading-snug"
                                 >
                                   <p className="truncate font-medium text-stone-900" title={label}>
                                     {label}
@@ -12720,7 +11799,7 @@ const Orders = ({
                               disabled={
                                 selectedItemIds.length === 0 || assignLoading
                               }
-                              className={`${ui.btnOutline} shrink-0 py-1 text-[11px]`}
+                              className={`${ui.btnOutline} shrink-0 py-1 text-[12px]`}
                               title="Assign a driver to the selected items"
                             >
                               <UserPlus className="h-3.5 w-3.5" aria-hidden />
@@ -12733,9 +11812,9 @@ const Orders = ({
                       </div>
 
                 {orderLoading ? (
-                  <div className="py-10 text-center text-[11px] text-stone-500">Loading items…</div>
+                  <div className="py-10 text-center text-[12px] text-stone-500">Loading items…</div>
                 ) : !selectedOrder?.items?.length ? (
-                  <div className="py-10 text-center text-[11px] text-stone-500">No items found</div>
+                  <div className="py-10 text-center text-[12px] text-stone-500">No items found</div>
                 ) : (
                   <>
                   <TableScrollHint />
@@ -12796,7 +11875,6 @@ const Orders = ({
                       <tbody className="divide-y divide-gray-100 bg-white">
                         {selectedOrder.items.map((item) => {
                           const itemId = String(item.itemId || item._id);
-                          const isUpdating = updatingItemId === itemId;
                           const isSelected = selectedItemIds.includes(itemId);
                           const driverDisplay = getDriverPartnerDisplay(item);
                           return (
@@ -12829,7 +11907,7 @@ const Orders = ({
                                 <td className="min-w-0 px-1.5 py-1.5 align-middle">
                                   {renderOrderDetailShipDocsCell(item)}
                                 </td>
-                                <td className="min-w-0 px-1.5 py-1.5 align-middle text-[11px] text-gray-700">
+                                <td className="min-w-0 px-1.5 py-1.5 align-middle text-[12px] text-gray-700">
                                   {driverDisplay ? (
                                     <span
                                       className="block min-w-0 truncate font-medium"
@@ -12849,7 +11927,7 @@ const Orders = ({
                                   <button
                                     type="button"
                                     onClick={() => openLineModal(lineKeyOf(item))}
-                                    className="rounded-md border border-border bg-white px-2 py-1 text-[10px] font-semibold text-brand-700 hover:bg-brand-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+                                    className="rounded-md border border-border bg-white px-2 py-1 text-[12px] font-semibold text-brand-700 hover:bg-brand-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                                   >
                                     Open
                                   </button>
@@ -12876,7 +11954,7 @@ const Orders = ({
                             colSpan={1 + orderDetailItemActiveColumns.length + 4}
                             className="px-2.5 py-1.5"
                           >
-                            <div className="flex flex-nowrap items-center justify-end gap-x-3 overflow-x-auto text-[11px] text-gray-700">
+                            <div className="flex flex-nowrap items-center justify-end gap-x-3 overflow-x-auto text-[12px] text-gray-700">
                               <span>
                                 Subtotal{" "}
                                 <span className="font-medium tabular-nums">
@@ -13460,7 +12538,7 @@ const Orders = ({
             <div className={`${ui.modalShell} ${ui.modalShellMd}`}>
               <div className={ui.modalHeader}>
                 <h3 className="text-base font-semibold text-gray-900">
-                  Choose shipping carrier
+                  {pendingStatusUpdate?.shipOrderId ? `Ship ${pendingStatusUpdate.shipOrderId}` : "Choose shipping carrier"}
                 </h3>
                 <p className="text-xs text-gray-500 mt-1">
                   Normal delivery items moving to Processing will use the selected method.
@@ -13491,7 +12569,8 @@ const Orders = ({
                     <span className="text-sm font-medium text-gray-900">{opt.label}</span>
                   </label>
                 ))}
-                {selectedShippingProvider === "BLITZSHIPZ" && (
+                {selectedShippingProvider === "BLITZSHIPZ" &&
+                  (pendingStatusUpdate?.kind === "single" || pendingStatusUpdate?.kind === "listItems") && (
                   <div className="rounded-lg border border-sky-200 bg-sky-50/60 px-4 py-3 space-y-2">
                     <label className="block text-xs font-semibold text-sky-900 uppercase tracking-wide">
                       BlitzShipz courier
@@ -13513,6 +12592,20 @@ const Orders = ({
                     </p>
                   </div>
                 )}
+                {pendingStatusUpdate?.shipOrderId && selectedOrder && ["SHIPROCKET", "DELHIVERY"].includes(selectedShippingProvider) ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShippingProviderModalOpen(false);
+                      setPendingStatusUpdate(null);
+                      if (selectedShippingProvider === "DELHIVERY") openDelhiveryItemModal();
+                      else openShiprocketItemModal();
+                    }}
+                    className="text-[13px] font-medium text-brand-700 hover:underline"
+                  >
+                    Choose which items go in one parcel
+                  </button>
+                ) : null}
                 {selectedShippingProvider === "SELF_SHIPPING" && (
                   <div className="rounded-lg border border-violet-200 bg-violet-50/60 px-4 py-3 space-y-3">
                     <p className="text-xs font-semibold text-violet-900 uppercase tracking-wide">
@@ -13603,12 +12696,12 @@ const Orders = ({
                             placeholder="Internal notes (optional)"
                           />
                         </label>
-                        <p className="text-[11px] text-violet-800">
+                        <p className="text-[12px] text-violet-800">
                           Courier partner and AWB or tracking URL are required. Details are saved when you confirm.
                         </p>
                       </div>
                     ) : (
-                      <p className="text-[11px] text-violet-800">
+                      <p className="text-[12px] text-violet-800">
                         Internal uses Khush labels and in-house logistics.
                       </p>
                     )}
@@ -13631,7 +12724,7 @@ const Orders = ({
                   type="button"
                   disabled={shippingProviderSubmitting}
                   onClick={executePendingStatusUpdate}
-                  className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60 inline-flex items-center gap-2"
+                  className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60 inline-flex items-center gap-2"
                 >
                   {shippingProviderSubmitting ? (
                     <>
@@ -13639,7 +12732,7 @@ const Orders = ({
                       Updating…
                     </>
                   ) : (
-                    "Confirm & update"
+                    pendingStatusUpdate?.shipOrderId ? "Ship order" : "Confirm & update"
                   )}
                 </button>
               </div>
@@ -13737,7 +12830,7 @@ const Orders = ({
                   type="button"
                   disabled={externalSelfShipSubmitting}
                   onClick={submitExternalSelfShippingModal}
-                  className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white hover:bg-violet-700 disabled:opacity-60"
+                  className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
                 >
                   {externalSelfShipSubmitting
                     ? "Saving…"
@@ -13763,14 +12856,14 @@ const Orders = ({
                 <h3 className="text-sm font-semibold text-stone-900">
                   Assign exchange pickup
                 </h3>
-                <p className="mt-1 text-[11px] text-stone-600">
+                <p className="mt-1 text-[12px] text-stone-600">
                   For Delhivery / Shadowfax manual or Khush driver exchanges. Book reverse pickup via carrier API or enter return AWB manually.
                 </p>
               </div>
               <div className={`${ui.modalBody} space-y-3 py-3`}>
                 {String(exchangePickupModal?.returnPickupMethod || "").toUpperCase() ===
                 "DELHIVERY_MANUAL" ? (
-                  <label className="flex items-start gap-2 text-[11px] text-stone-700">
+                  <label className="flex items-start gap-2 text-[12px] text-stone-700">
                     <input
                       type="checkbox"
                       checked={Boolean(exchangePickupForm.bookDelhivery)}
@@ -13785,7 +12878,7 @@ const Orders = ({
                     />
                     <span>
                       Book reverse pickup with Delhivery API
-                      <span className="block text-[10px] text-stone-500">
+                      <span className="block text-[12px] text-stone-500">
                         Creates RVP waybill automatically (payment_mode Pickup). Leave AWB empty when checked.
                       </span>
                     </span>
@@ -13793,7 +12886,7 @@ const Orders = ({
                 ) : null}
                 {String(exchangePickupModal?.returnPickupMethod || "").toUpperCase() ===
                 "SHADOWFAX_MANUAL" ? (
-                  <label className="flex items-start gap-2 text-[11px] text-stone-700">
+                  <label className="flex items-start gap-2 text-[12px] text-stone-700">
                     <input
                       type="checkbox"
                       checked={Boolean(exchangePickupForm.bookShadowfax)}
@@ -13808,13 +12901,13 @@ const Orders = ({
                     />
                     <span>
                       Book reverse pickup with Shadowfax API
-                      <span className="block text-[10px] text-stone-500">
+                      <span className="block text-[12px] text-stone-500">
                         Creates customer pickup AWB automatically. Leave AWB empty when checked.
                       </span>
                     </span>
                   </label>
                 ) : null}
-                <label className="block text-[11px] font-medium text-stone-700">
+                <label className="block text-[12px] font-medium text-stone-700">
                   Return AWB / tracking ID
                   <input
                     type="text"
@@ -13838,7 +12931,7 @@ const Orders = ({
                     }
                   />
                 </label>
-                <label className="block text-[11px] font-medium text-stone-700">
+                <label className="block text-[12px] font-medium text-stone-700">
                   Notes
                   <textarea
                     value={exchangePickupForm.notes}
@@ -13853,7 +12946,7 @@ const Orders = ({
                     placeholder="Pickup instructions (optional)"
                   />
                 </label>
-                <label className="block text-[11px] font-medium text-stone-700">
+                <label className="block text-[12px] font-medium text-stone-700">
                   Scheduled at
                   <input
                     type="datetime-local"
@@ -13901,7 +12994,7 @@ const Orders = ({
             >
               <div className={`${ui.modalHeader} py-3`}>
                 <h3 className="text-sm font-semibold text-stone-900">Assign return pickup</h3>
-                <p className="mt-1 text-[11px] text-stone-600">
+                <p className="mt-1 text-[12px] text-stone-600">
                   For self-shipping returns, choose `Self Shipping` or `Shadowfax`. You can also
                   save a manual AWB if pickup is already arranged.
                 </p>
@@ -13909,7 +13002,7 @@ const Orders = ({
               <div className={`${ui.modalBody} space-y-3 py-3`}>
                 {String(returnPickupModal?.currentMethod || "").toUpperCase() ===
                 "KHUSH_INTERNAL" ? (
-                  <label className="block text-[11px] font-medium text-stone-700">
+                  <label className="block text-[12px] font-medium text-stone-700">
                     Pickup option
                     <select
                       value={returnPickupForm.returnPickupMethod}
@@ -13931,7 +13024,7 @@ const Orders = ({
                 ) : null}
                 {String(returnPickupForm.returnPickupMethod || "").toUpperCase() ===
                 "SHADOWFAX_MANUAL" ? (
-                  <label className="flex items-start gap-2 text-[11px] text-stone-700">
+                  <label className="flex items-start gap-2 text-[12px] text-stone-700">
                     <input
                       type="checkbox"
                       checked={Boolean(returnPickupForm.bookShadowfax)}
@@ -13945,13 +13038,13 @@ const Orders = ({
                     />
                     <span>
                       Book reverse pickup with Shadowfax API
-                      <span className="block text-[10px] text-stone-500">
+                      <span className="block text-[12px] text-stone-500">
                         Creates customer pickup AWB automatically. Leave AWB empty when checked.
                       </span>
                     </span>
                   </label>
                 ) : null}
-                <label className="block text-[11px] font-medium text-stone-700">
+                <label className="block text-[12px] font-medium text-stone-700">
                   Return AWB / tracking ID
                   <input
                     type="text"
@@ -13971,7 +13064,7 @@ const Orders = ({
                     }
                   />
                 </label>
-                <label className="block text-[11px] font-medium text-stone-700">
+                <label className="block text-[12px] font-medium text-stone-700">
                   Notes
                   <textarea
                     value={returnPickupForm.notes}
@@ -13986,7 +13079,7 @@ const Orders = ({
                     placeholder="Pickup instructions (optional)"
                   />
                 </label>
-                <label className="block text-[11px] font-medium text-stone-700">
+                <label className="block text-[12px] font-medium text-stone-700">
                   Scheduled at
                   <input
                     type="datetime-local"

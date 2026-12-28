@@ -1,8 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { adminNotificationApi } from "../../services/notificationApi.js";
-import { MessageCircle, RefreshCw, Settings2, Loader2, Plus } from "lucide-react";
+import { RefreshCw, Pencil, Plus } from "lucide-react";
 import {
-  PageToolbar,
   Alert,
   LoadingBlock,
   EmptyBlock,
@@ -10,6 +9,8 @@ import {
   TableActionBtn,
   tableScrollShell,
   fieldClass,
+  formStickyFooter,
+  inputClass,
   btnPrimary,
   btnOutline,
   FormSection,
@@ -20,6 +21,9 @@ import {
   FORM_INITIAL_TEMPLATE,
   rowToForm,
 } from "./whatsappTemplateFormShared";
+import { Crumbs } from "../../ui/Crumbs";
+import { ListActions } from "../../ui/ListActions";
+import { useSettled } from "../moneyFeatures/usePagedList";
 
 const PAGE_SIZE = 50;
 
@@ -33,25 +37,11 @@ const STATUS_STYLES = {
   UNKNOWN: "bg-stone-50 text-stone-600 border-stone-200",
 };
 
-function formatDate(val) {
-  if (!val) return "—";
-  const d = new Date(val);
-  return Number.isNaN(d.getTime())
-    ? "—"
-    : d.toLocaleString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      });
-}
-
 function StatusBadge({ status }) {
   const key = String(status || "UNKNOWN").toUpperCase();
   const cls = STATUS_STYLES[key] || STATUS_STYLES.UNKNOWN;
   return (
-    <span className={`inline-flex rounded-md border px-1.5 py-0.5 text-[10px] font-semibold uppercase ${cls}`}>
+    <span className={`inline-flex rounded-md border px-1.5 py-0.5 text-[12px] font-semibold uppercase ${cls}`}>
       {key}
     </span>
   );
@@ -67,6 +57,7 @@ export default function AdminWhatsappTemplatesPage() {
   const [syncing, setSyncing] = useState(false);
   const [statusFilter, setStatusFilter] = useState("");
   const [search, setSearch] = useState("");
+  const term = useSettled(search.trim());
   const [submitting, setSubmitting] = useState(false);
   const [modules, setModules] = useState({});
 
@@ -93,7 +84,7 @@ export default function AdminWhatsappTemplatesPage() {
       try {
         const params = { page: pageNum, limit: PAGE_SIZE };
         if (statusFilter) params.status = statusFilter;
-        if (search.trim()) params.search = search.trim();
+        if (term) params.search = term;
         const data = await adminNotificationApi.listWhatsappTemplates(params);
         const items = data?.list ?? data?.data?.list ?? [];
         const tot = data?.total ?? data?.data?.total ?? 0;
@@ -108,7 +99,7 @@ export default function AdminWhatsappTemplatesPage() {
         setLoading(false);
       }
     },
-    [statusFilter, search],
+    [statusFilter, term],
   );
 
   useEffect(() => {
@@ -149,22 +140,28 @@ export default function AdminWhatsappTemplatesPage() {
   };
 
   const openCreate = () => {
+    setError("");
+    setSuccess("");
     setCreateForm(FORM_INITIAL_TEMPLATE);
     setCreateOpen(true);
   };
 
   const closeCreate = () => {
+    setError("");
     setCreateOpen(false);
     setCreateForm(FORM_INITIAL_TEMPLATE);
   };
 
   const openConfig = (row) => {
+    setError("");
+    setSuccess("");
     setConfigRow(row);
     setConfigForm(rowToForm(row));
     setConfigOpen(true);
   };
 
   const closeConfig = () => {
+    setError("");
     setConfigOpen(false);
     setConfigRow(null);
   };
@@ -272,68 +269,166 @@ export default function AdminWhatsappTemplatesPage() {
     }
   };
 
+  if (createOpen) {
+    return (
+      <div className="text-stone-900">
+        <Crumbs title="Create template" onBack={closeCreate} />
+        {error ? <Alert>{error}</Alert> : null}
+        <form onSubmit={handleCreate}>
+          <WhatsappTemplateConfigFields form={createForm} setForm={setCreateForm} modules={modules}>
+            <FormSection title="Meta details">
+              <Field label="Template name" required>
+                <input
+                  type="text"
+                  value={createForm.name}
+                  onChange={(e) => setCreateForm((f) => ({ ...f, name: e.target.value }))}
+                  placeholder="order_confirmation_v2"
+                  className={fieldClass}
+                  required
+                />
+              </Field>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <Field label="Language">
+                  <select
+                    value={createForm.language}
+                    onChange={(e) => setCreateForm((f) => ({ ...f, language: e.target.value }))}
+                    className={fieldClass}
+                  >
+                    <option value="en">en</option>
+                    <option value="en_US">en_US</option>
+                  </select>
+                </Field>
+                <Field label="Category">
+                  <select
+                    value={createForm.category}
+                    onChange={(e) => setCreateForm((f) => ({ ...f, category: e.target.value }))}
+                    className={fieldClass}
+                  >
+                    <option value="UTILITY">UTILITY</option>
+                    <option value="MARKETING">MARKETING</option>
+                    <option value="AUTHENTICATION">AUTHENTICATION</option>
+                  </select>
+                </Field>
+              </div>
+            </FormSection>
+          </WhatsappTemplateConfigFields>
+          <div className={formStickyFooter}>
+            <p className="mr-auto text-[12px] text-stone-500">Meta reviews every new template before it can be used.</p>
+            <button type="button" onClick={closeCreate} className={btnOutline} disabled={submitting}>
+              Cancel
+            </button>
+            <button type="submit" className={btnPrimary} disabled={submitting}>
+              {submitting ? "Submitting…" : "Submit to Meta"}
+            </button>
+          </div>
+        </form>
+      </div>
+    );
+  }
+
+  if (configOpen && configRow) {
+    const editable = canEditMetaContent(configRow);
+    return (
+      <div className="text-stone-900">
+        <Crumbs title="Edit template" detail={configRow.metaTemplateName} onBack={closeConfig} />
+        {error ? <Alert>{error}</Alert> : null}
+        <form onSubmit={handleSaveConfig}>
+          <WhatsappTemplateConfigFields
+            form={configForm}
+            setForm={setConfigForm}
+            modules={modules}
+            readOnlyMeta={!editable}
+          >
+            <FormSection title="Status">
+              <StatusBadge status={configRow.status} />
+              {configRow.rejectedReason ? (
+                <p className="text-[12px] text-danger">Rejected: {configRow.rejectedReason}</p>
+              ) : null}
+              <p className="text-[12px] text-stone-600">
+                {editable
+                  ? "To change the header, body, footer or buttons, use Save and send for review. Meta has to approve them again."
+                  : "Meta is reviewing this template, so its text is locked. You can still change the module and events."}
+              </p>
+            </FormSection>
+          </WhatsappTemplateConfigFields>
+          <div className={formStickyFooter}>
+            <button type="button" onClick={closeConfig} className={btnOutline} disabled={submitting}>
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className={editable && configRow.metaTemplateId ? btnOutline : btnPrimary}
+              disabled={submitting}
+            >
+              {submitting ? "Saving…" : "Save"}
+            </button>
+            {editable && configRow.metaTemplateId ? (
+              <button type="button" className={btnPrimary} disabled={submitting} onClick={handleSaveAndResubmit}>
+                {submitting ? "Submitting…" : "Save and send for review"}
+              </button>
+            ) : null}
+          </div>
+        </form>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-w-0 p-2 sm:p-3">
-      <PageToolbar
-        icon={MessageCircle}
-        title="WhatsApp templates"
-        subtitle="Full WhatsApp builder — header media, body variables, footer, URL/call buttons. Module-based & fully dynamic."
-        accentClass="text-emerald-600"
-      >
-        <button type="button" onClick={openCreate} className={btnOutline}>
-          <Plus className="mr-1 inline h-3.5 w-3.5" />
-          Create template
-        </button>
-        <button type="button" disabled={syncing} onClick={handleSeedEnv} className={btnOutline}>
-          Link from env
-        </button>
-        <button type="button" disabled={syncing} onClick={handleSync} className={btnPrimary}>
-          {syncing ? (
-            <Loader2 className="mr-1 inline h-3.5 w-3.5 animate-spin" />
-          ) : (
-            <RefreshCw className="mr-1 inline h-3.5 w-3.5" />
-          )}
-          Sync from Meta
-        </button>
-      </PageToolbar>
+    <div className="text-stone-900">
+      <div className="list-bar flex flex-wrap items-center gap-2">
+        <h1 className="shrink-0">WhatsApp templates</h1>
+        <input
+          type="search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search name or key…"
+          aria-label="Search templates"
+          className={`${inputClass} w-[180px]`}
+        />
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className={inputClass}
+          aria-label="Status"
+        >
+          <option value="">All statuses</option>
+          <option value="APPROVED">Approved</option>
+          <option value="PENDING">Pending</option>
+          <option value="REJECTED">Rejected</option>
+          <option value="DELETED">Deleted on Meta</option>
+        </select>
+        <ListActions>
+          <button
+            type="button"
+            disabled={syncing}
+            onClick={handleSeedEnv}
+            className={btnOutline}
+            title="Link templates to the keys set on the server"
+          >
+            Link server keys
+          </button>
+          <button type="button" disabled={syncing} onClick={handleSync} className={btnOutline}>
+            <RefreshCw className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} aria-hidden />
+            Sync from Meta
+          </button>
+          <button type="button" onClick={openCreate} className={btnPrimary}>
+            <Plus className="h-3.5 w-3.5" aria-hidden />
+            Create
+          </button>
+        </ListActions>
+      </div>
 
       {error ? <Alert>{error}</Alert> : null}
       {success ? <Alert variant="success">{success}</Alert> : null}
 
-      <div className="mb-2 flex flex-wrap items-end gap-2 rounded-xl border border-border bg-white p-2 shadow-sm">
-        <div>
-          <label className="mb-1 block text-[10px] font-semibold uppercase text-stone-500">Status</label>
-          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={fieldClass}>
-            <option value="">All</option>
-            <option value="APPROVED">Approved</option>
-            <option value="PENDING">Pending</option>
-            <option value="REJECTED">Rejected</option>
-            <option value="DELETED">Deleted on Meta</option>
-          </select>
-        </div>
-        <div className="min-w-48 flex-1">
-          <label className="mb-1 block text-[10px] font-semibold uppercase text-stone-500">Search</label>
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Template name or key…"
-            className={fieldClass}
-          />
-        </div>
-        <button type="button" onClick={() => loadPage(1)} className={btnOutline}>
-          Apply
-        </button>
-      </div>
-
       {loading ? (
         <LoadingBlock />
       ) : list.length === 0 ? (
-        <EmptyBlock message="No templates yet. Create one or sync from Meta." />
+        <EmptyBlock message="No templates here. Create one or sync from Meta." />
       ) : (
         <div className={tableScrollShell}>
-          <table className="w-full min-w-[900px] border-collapse text-left text-[11px]">
-            <thead className="sticky top-0 z-10 bg-canvas-muted text-[10px] font-semibold uppercase tracking-wide text-stone-600">
+          <table className="w-full min-w-[900px] border-collapse text-left text-[12px]">
+            <thead className="sticky top-0 z-10 bg-canvas-muted text-[12px] font-semibold uppercase tracking-wide text-stone-600">
               <tr>
                 <th className="px-2 py-2">Meta name</th>
                 <th className="px-2 py-2">Module</th>
@@ -342,27 +437,27 @@ export default function AdminWhatsappTemplatesPage() {
                 <th className="px-2 py-2">Buttons</th>
                 <th className="px-2 py-2">Variables</th>
                 <th className="px-2 py-2">Status</th>
-                <th className="px-2 py-2 text-center">Config</th>
+                <th className="px-2 py-2 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {list.map((row) => (
                 <tr key={row._id} className="hover:bg-canvas-muted/50">
                   <td className="px-2 py-2">
-                    <span className="font-mono text-[10px] text-stone-800">{row.metaTemplateName}</span>
-                    <p className="text-[9px] text-stone-500">{row.language}</p>
+                    <span className="font-mono text-[12px] text-stone-800">{row.metaTemplateName}</span>
+                    <p className="text-[12px] text-stone-500">{row.language}</p>
                   </td>
                   <td className="px-2 py-2 capitalize text-stone-600">{row.module || "order"}</td>
                   <td className="px-2 py-2">
                     {row.templateKey ? (
-                      <span className="rounded bg-brand-50 px-1 py-0.5 text-[9px] font-medium text-brand-800">
+                      <span className="rounded bg-brand-50 px-1 py-0.5 text-[12px] font-medium text-brand-800">
                         ★ {row.templateKey}
                       </span>
                     ) : null}
                     {(row.attachedEventKeys || []).map((k) => (
                       <span
                         key={k}
-                        className="ml-0.5 rounded bg-stone-100 px-1 py-0.5 text-[9px] text-stone-600"
+                        className="ml-0.5 rounded bg-stone-100 px-1 py-0.5 text-[12px] text-stone-600"
                       >
                         {k}
                       </span>
@@ -371,15 +466,15 @@ export default function AdminWhatsappTemplatesPage() {
                       <span className="text-stone-400">—</span>
                     ) : null}
                   </td>
-                  <td className="px-2 py-2 text-[9px] capitalize text-stone-600">
+                  <td className="px-2 py-2 text-[12px] capitalize text-stone-600">
                     {row.headerConfig?.format && row.headerConfig.format !== "NONE"
                       ? row.headerConfig.format.toLowerCase()
                       : row.headerType || "—"}
                   </td>
-                  <td className="px-2 py-2 text-[9px] text-stone-600">
+                  <td className="px-2 py-2 text-[12px] text-stone-600">
                     {(row.buttons || []).length || "—"}
                   </td>
-                  <td className="px-2 py-2 text-[9px] text-stone-600">
+                  <td className="px-2 py-2 text-[12px] text-stone-600">
                     {(row.variableSlots || []).length > 0
                       ? row.variableSlots
                           .sort((a, b) => a.slot - b.slot)
@@ -390,14 +485,14 @@ export default function AdminWhatsappTemplatesPage() {
                   <td className="px-2 py-2">
                     <StatusBadge status={row.status} />
                     {row.rejectedReason ? (
-                      <p className="mt-0.5 max-w-[8rem] truncate text-[8px] text-red-600" title={row.rejectedReason}>
+                      <p className="mt-0.5 max-w-[8rem] truncate text-[12px] text-red-600" title={row.rejectedReason}>
                         {row.rejectedReason}
                       </p>
                     ) : null}
                   </td>
-                  <td className="px-2 py-2 text-center">
-                    <TableActionBtn title="Configure module, variables & events" onClick={() => openConfig(row)}>
-                      <Settings2 className="h-3.5 w-3.5" />
+                  <td className="px-2 py-2 text-right">
+                    <TableActionBtn title="Edit" onClick={() => openConfig(row)}>
+                      <Pencil className="h-3.5 w-3.5" />
                     </TableActionBtn>
                   </td>
                 </tr>
@@ -407,121 +502,16 @@ export default function AdminWhatsappTemplatesPage() {
         </div>
       )}
 
-      <PaginationBar page={page} totalPages={totalPages} disabled={loading} onPage={(p) => loadPage(p)} />
-
-      {createOpen ? (
-        <div className="fixed inset-0 z-90 flex items-center justify-center bg-black/40 p-4">
-          <div className="max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-xl border border-border bg-white p-4 shadow-xl">
-            <h3 className="text-sm font-semibold text-stone-900">Create WhatsApp template</h3>
-            <p className="mt-1 text-[11px] text-stone-500">
-              Build like WhatsApp — header media, body vars, footer, link/call buttons. Submitted to Meta for review.
-            </p>
-            <form onSubmit={handleCreate} className="mt-3 space-y-3">
-              <FormSection title="Meta details">
-                <Field label="Template name" required>
-                  <input
-                    type="text"
-                    value={createForm.name}
-                    onChange={(e) => setCreateForm((f) => ({ ...f, name: e.target.value }))}
-                    placeholder="order_confirmation_v2"
-                    className={fieldClass}
-                    required
-                  />
-                </Field>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <Field label="Language">
-                    <select
-                      value={createForm.language}
-                      onChange={(e) => setCreateForm((f) => ({ ...f, language: e.target.value }))}
-                      className={fieldClass}
-                    >
-                      <option value="en">en</option>
-                      <option value="en_US">en_US</option>
-                    </select>
-                  </Field>
-                  <Field label="Category">
-                    <select
-                      value={createForm.category}
-                      onChange={(e) => setCreateForm((f) => ({ ...f, category: e.target.value }))}
-                      className={fieldClass}
-                    >
-                      <option value="UTILITY">UTILITY</option>
-                      <option value="MARKETING">MARKETING</option>
-                      <option value="AUTHENTICATION">AUTHENTICATION</option>
-                    </select>
-                  </Field>
-                </div>
-              </FormSection>
-
-              <WhatsappTemplateConfigFields form={createForm} setForm={setCreateForm} modules={modules} />
-
-              <div className="flex justify-end gap-2 border-t border-border pt-3">
-                <button type="button" onClick={closeCreate} className={btnOutline} disabled={submitting}>
-                  Cancel
-                </button>
-                <button type="submit" className={btnPrimary} disabled={submitting}>
-                  {submitting ? "Submitting…" : "Submit to Meta"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      ) : null}
-
-      {configOpen && configRow ? (
-        <div className="fixed inset-0 z-90 flex items-center justify-center bg-black/40 p-4">
-          <div className="max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-xl border border-border bg-white p-4 shadow-xl">
-            <h3 className="text-sm font-semibold text-stone-900">Configure template</h3>
-            <p className="mt-1 font-mono text-[11px] text-stone-600">{configRow.metaTemplateName}</p>
-            <p className="mt-0.5 text-[10px] text-stone-500">
-              Status: <StatusBadge status={configRow.status} />
-              {configRow.metaTemplateId ? (
-                <span className="ml-2 font-mono">id: {configRow.metaTemplateId}</span>
-              ) : null}
-            </p>
-            {configRow.rejectedReason ? (
-              <p className="mt-1 text-[10px] text-red-600">Rejected: {configRow.rejectedReason}</p>
-            ) : null}
-            {canEditMetaContent(configRow) ? (
-              <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[10px] text-amber-800">
-                You can edit Meta body/header/footer/buttons here, then use{" "}
-                <strong>Save &amp; send for review</strong> to resubmit on Meta.
-              </p>
-            ) : (
-              <p className="mt-2 rounded-lg border border-border bg-canvas-muted px-2.5 py-1.5 text-[10px] text-stone-600">
-                Meta content is locked while status is PENDING. Wait for review, or Sync after Meta
-                finishes. You can still update module / event mapping below.
-              </p>
-            )}
-            <form onSubmit={handleSaveConfig} className="mt-3 space-y-3">
-              <WhatsappTemplateConfigFields
-                form={configForm}
-                setForm={setConfigForm}
-                modules={modules}
-                readOnlyMeta={!canEditMetaContent(configRow)}
-              />
-              <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-3">
-                <button type="button" onClick={closeConfig} className={btnOutline} disabled={submitting}>
-                  Cancel
-                </button>
-                <button type="submit" className={btnOutline} disabled={submitting}>
-                  {submitting ? "Saving…" : "Save configuration"}
-                </button>
-                {canEditMetaContent(configRow) && configRow.metaTemplateId ? (
-                  <button
-                    type="button"
-                    className={btnPrimary}
-                    disabled={submitting}
-                    onClick={handleSaveAndResubmit}
-                  >
-                    {submitting ? "Submitting…" : "Save & send for review"}
-                  </button>
-                ) : null}
-              </div>
-            </form>
-          </div>
-        </div>
-      ) : null}
+      <PaginationBar
+        page={page}
+        totalPages={totalPages}
+        total={total}
+        shown={list.length}
+        pageSize={PAGE_SIZE}
+        noun="templates"
+        disabled={loading}
+        onPage={loadPage}
+      />
     </div>
   );
 }

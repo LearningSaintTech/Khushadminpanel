@@ -1,151 +1,202 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Wallet, Gift, Coins, ArrowRight, HandCoins } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useAdminPanelBasePath } from "../../../context/AdminPanelBasePathContext";
 import { getWalletOverview } from "../../apis/MoneyFeaturesapi";
-import { getCouponAnalytics } from "../../apis/Couponapi";
-import { StatCard } from "./moneyFeaturesShared";
+import { ListActions } from "../../ui/ListActions";
+import { cashLabel, fmtInr, fmtNumber, isPointsIn, pointsLabel } from "./walletLabels";
+import { RefreshButton } from "./walletUi";
 
-const MoneyFeaturesHub = () => {
-  const basePath = useAdminPanelBasePath();
-  const ap = (suffix) =>
-    `${basePath}/${String(suffix || "").replace(/^\/+/, "")}`.replace(/\/+/g, "/");
+/** How money and points move: where they come from, where they are kept, where they go. */
+const FLOWS = [
+  {
+    keep: ["money-features/cash-wallet", "Cash wallet"],
+    from: [
+      ["", "Recharge"],
+      ["", "Refund"],
+      ["gift", "Gift card"],
+      ["money-features/refer-earn", "Referral reward"],
+    ],
+    goes: [["", "Pays for orders"]],
+  },
+  {
+    keep: ["money-features/points-wallet", "Points wallet"],
+    from: [["wallet", "Prepaid orders, by the reward rules"]],
+    goes: [["money-features/cash-wallet", "Turned into money in the cash wallet"]],
+  },
+];
 
-  const [walletOv, setWalletOv] = useState(null);
-  const [couponSum, setCouponSum] = useState(null);
-  const [loading, setLoading] = useState(true);
+const sum = (rows, key) => rows.reduce((total, row) => total + Number(row[key] || 0), 0);
 
-  useEffect(() => {
-    (async () => {
-      setLoading(true);
-      try {
-        const [w, c] = await Promise.all([
-          getWalletOverview().catch(() => null),
-          getCouponAnalytics().catch(() => null),
-        ]);
-        setWalletOv(w?.data ?? w);
-        setCouponSum(c?.data?.summary ?? c?.summary);
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, []);
-
-  const fmt = (n) => `₹${Number(n || 0).toLocaleString("en-IN")}`;
-
-  const cards = [
-    {
-      to: ap("money-features/cash-wallet"),
-      icon: Wallet,
-      title: "Cash wallet",
-      border: "border-brand-200 hover:border-brand-400",
-      iconClass: "text-brand-600",
-      desc: "Stored INR balance. Recharge via Razorpay, pay orders, refunds. Points convert in as REWARD_REDEEM.",
-      stat: walletOv ? fmt(walletOv.cash?.totalBalanceInr) : "—",
-      statLabel: "Total INR in wallets",
-    },
-    {
-      to: ap("gift"),
-      icon: Gift,
-      title: "Gift card (coupons)",
-      border: "border-amber-200 hover:border-amber-400",
-      iconClass: "text-amber-600",
-      desc: "Discount codes at checkout — not a stored ₹ balance. Each use reduces order total once.",
-      stat: couponSum ? String(couponSum.activeCoupons ?? 0) : "—",
-      statLabel: "Active codes",
-    },
-    {
-      to: ap("money-features/points-wallet"),
-      icon: Coins,
-      title: "Points wallet",
-      border: "border-violet-200 hover:border-violet-400",
-      iconClass: "text-violet-600",
-      desc: "Reward points from orders. User redeems → credits cash wallet (REWARD_REDEEM).",
-      stat: walletOv
-        ? Number(walletOv.reward?.totalPoints ?? 0).toLocaleString("en-IN")
-        : "—",
-      statLabel: "Points in system",
-    },
-  ];
-
+function Figure({ label, value, note }) {
   return (
-    <div className="text-stone-900">
-      <div className="mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-white p-1.5 shadow-sm">
-        <h1 className="mr-auto flex items-center gap-2 text-base font-bold tracking-tight sm:text-lg">
-          <HandCoins className="h-4 w-4 text-brand-600" />
-          Money features
-        </h1>
-      </div>
-
-      <p className="mb-2 max-w-3xl text-[11px] text-stone-600">
-        Khush has <strong>three separate money flows</strong> for customers. They are not
-        interchangeable — gift cards do not add to wallet balance; points must be redeemed to
-        become cash.
-      </p>
-
-      <div className="mb-2 grid grid-cols-1 gap-2 md:grid-cols-3">
-        {cards.map(({ to, icon: Icon, title, border, iconClass, desc, stat, statLabel }) => (
-          <Link
-            key={to}
-            to={to}
-            className={`block rounded-xl border-2 bg-white p-3 shadow-sm transition hover:bg-brand-50/20 ${border}`}
-          >
-            <Icon className={`mb-2 h-5 w-5 ${iconClass}`} />
-            <h2 className="text-xs font-semibold text-stone-900">{title}</h2>
-            <p className="mt-1 text-[11px] leading-relaxed text-stone-600">{desc}</p>
-            <p className="mt-2 text-base font-bold text-stone-900">{loading ? "…" : stat}</p>
-            <p className="text-[10px] text-stone-500">{statLabel}</p>
-            <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-brand-600">
-              Open <ArrowRight size={14} />
-            </span>
-          </Link>
-        ))}
-      </div>
-
-      <div className="rounded-xl border border-border bg-white p-3 shadow-sm">
-        <h3 className="mb-2 text-xs font-semibold text-stone-800">How they connect</h3>
-        <div className="space-y-1.5 text-[11px] text-stone-700">
-          <p>
-            <strong>Cash wallet</strong> ← recharge, refunds, referral rewards, and{" "}
-            <strong>points redeem</strong> (REWARD_REDEEM).
-          </p>
-          <p>
-            <strong>Gift card</strong> → discount on that order only (coupon in cart/checkout).
-          </p>
-          <p>
-            <strong>Points</strong> → earn on delivered orders → user redeems on Coins page →
-            moves to cash wallet.
-          </p>
-        </div>
-        <Link
-          to={ap("money-features/refer-earn")}
-          className="mt-2 inline-block text-[11px] font-medium text-brand-600 hover:text-brand-700 hover:underline"
-        >
-          Refer & earn (pays into cash wallet) →
-        </Link>
-      </div>
-
-      {walletOv && !loading ? (
-        <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
-          <StatCard
-            label="Cash wallets"
-            value={walletOv.cash?.totalWallets ?? 0}
-            accent="brand"
-          />
-          <StatCard
-            label="Users with balance"
-            value={walletOv.cash?.walletsWithBalance ?? 0}
-            accent="brand"
-          />
-          <StatCard
-            label="Users with points"
-            value={walletOv.reward?.walletsWithPoints ?? 0}
-            accent="violet"
-          />
-        </div>
-      ) : null}
+    <div className="bg-white px-3 py-2.5">
+      <p className="text-[12px] text-stone-600">{label}</p>
+      <p className="mt-0.5 text-lg font-semibold text-stone-900 tabular-nums">{value}</p>
+      {note ? <p className="text-[12px] text-stone-500">{note}</p> : null}
     </div>
   );
-};
+}
 
-export default MoneyFeaturesHub;
+/** One step of a flow; the parts that have their own page link to it. */
+function FlowStep({ title, items, basePath }) {
+  return (
+    <div className="min-w-0 flex-1">
+      <p className="text-[12px] text-stone-500">{title}</p>
+      <div className="mt-1 flex flex-wrap gap-1.5">
+        {items.map(([to, label]) =>
+          to ? (
+            <Link
+              key={label}
+              to={`${basePath}/${to}`}
+              className="rounded-lg border border-brand-200 bg-brand-50 px-2.5 py-1 text-[13px] font-medium text-brand-800 underline-offset-2 hover:bg-brand-100 hover:underline"
+            >
+              {label}
+            </Link>
+          ) : (
+            <span key={label} className="rounded-lg border border-border bg-white px-2.5 py-1 text-[13px] text-stone-800">
+              {label}
+            </span>
+          ),
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** A titled box of rows with a bar behind the share each one has. */
+function Breakdown({ title, rows, empty }) {
+  const top = Math.max(1, ...rows.map((row) => row.value));
+  return (
+    <section className="rounded-xl border border-border bg-white p-3 shadow-sm">
+      <div className="box-head">
+        <h2 className="text-[13px] font-semibold text-stone-900">{title}</h2>
+      </div>
+      {rows.length ? (
+        <ul className="space-y-2.5">
+          {rows.map((row) => (
+            <li key={row.label}>
+              <div className="flex items-baseline justify-between gap-3 text-[13px]">
+                <span className="text-stone-800">{row.label}</span>
+                <span className="shrink-0 font-semibold text-stone-900 tabular-nums">
+                  {row.text}
+                  <span className="ml-1.5 font-normal text-stone-500">
+                    {fmtNumber(row.count)} {row.count === 1 ? "time" : "times"}
+                  </span>
+                </span>
+              </div>
+              <div className="mt-1 h-1.5 rounded-full bg-canvas-muted">
+                <div className="h-full rounded-full bg-brand-500" style={{ width: `${(row.value / top) * 100}%` }} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-[12px] text-stone-500">{empty}</p>
+      )}
+    </section>
+  );
+}
+
+export default function MoneyFeaturesHub() {
+  const basePath = useAdminPanelBasePath();
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const res = await getWalletOverview();
+      setData(res?.data ?? res);
+    } catch (err) {
+      setError(err?.message || "Could not load the numbers. Try Refresh.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const cashRows = data?.last30Days?.cashTransactions ?? [];
+  const pointRows = data?.last30Days?.rewardTransactions ?? [];
+  const moneyIn = cashRows.filter((row) => row._id?.type === "CREDIT");
+  const moneyOut = cashRows.filter((row) => row._id?.type === "DEBIT");
+  const cashList = (rows) =>
+    rows
+      .map((row) => ({
+        label: cashLabel(row._id?.source, row._id?.type),
+        value: Number(row.amount || 0),
+        text: fmtInr(row.amount),
+        count: row.count,
+      }))
+      .sort((a, b) => b.value - a.value);
+  const pointList = pointRows
+    .map((row) => ({
+      label: pointsLabel(row._id?.type, row._id?.source),
+      value: Number(row.points || 0),
+      text: `${isPointsIn(row._id?.type) ? "+" : "−"}${fmtNumber(row.points)} pts`,
+      count: row.count,
+    }))
+    .sort((a, b) => b.value - a.value);
+
+  const totalPoints = Number(data?.reward?.totalPoints || 0);
+  const pointValue = Number(data?.redemptionPolicy?.pointValueInCurrency || 0);
+  const show = (value) => (data ? value : loading ? "…" : "—");
+
+  return (
+    <div className="space-y-2.5 text-stone-900">
+      <section className="overflow-hidden rounded-xl border border-border bg-white shadow-sm">
+        <div className="list-bar flex flex-wrap items-center gap-2" style={{ margin: 0, border: 0, borderRadius: 0, boxShadow: "none" }}>
+          <h1>Money overview</h1>
+          <ListActions>
+            <RefreshButton onClick={load} loading={loading} />
+          </ListActions>
+        </div>
+        {error ? <p className="border-t border-border px-3 py-2 text-[12px] text-danger">{error}</p> : null}
+        <div className="grid grid-cols-2 gap-px border-t border-border bg-border lg:grid-cols-4">
+          <Figure
+            label="In customers' wallets"
+            value={show(fmtInr(data?.cash?.totalBalanceInr))}
+            note={data ? `${fmtNumber(data.cash?.walletsWithBalance)} of ${fmtNumber(data.cash?.totalWallets)} wallets have money` : ""}
+          />
+          <Figure label="Added in 30 days" value={show(fmtInr(sum(moneyIn, "amount")))} note={data ? `${fmtNumber(sum(moneyIn, "count"))} entries` : ""} />
+          <Figure label="Taken out in 30 days" value={show(fmtInr(sum(moneyOut, "amount")))} note={data ? `${fmtNumber(sum(moneyOut, "count"))} entries` : ""} />
+          <Figure
+            label="Points held"
+            value={show(fmtNumber(totalPoints))}
+            note={data ? `${pointValue ? `Worth ${fmtInr(totalPoints * pointValue)}, ` : ""}${fmtNumber(data.reward?.walletsWithPoints)} customers` : ""}
+          />
+        </div>
+      </section>
+
+      {data ? (
+        <div className="grid gap-2.5 lg:grid-cols-3">
+          <Breakdown title="Money added, last 30 days" rows={cashList(moneyIn)} empty="No money added in the last 30 days." />
+          <Breakdown title="Money taken out, last 30 days" rows={cashList(moneyOut)} empty="No money taken out in the last 30 days." />
+          <Breakdown title="Points, last 30 days" rows={pointList} empty="No points activity in the last 30 days." />
+        </div>
+      ) : null}
+
+      <section className="rounded-xl border border-border bg-white p-3 shadow-sm">
+        <div className="box-head">
+          <h2 className="text-[13px] font-semibold text-stone-900">How money and points move</h2>
+        </div>
+        <div className="space-y-3">
+          {FLOWS.map(({ keep, from, goes }) => (
+            <div key={keep[1]} className="flex flex-col gap-2 border-border not-last:border-b not-last:pb-3 sm:flex-row sm:items-center sm:gap-3">
+              <FlowStep title="Comes from" items={from} basePath={basePath} />
+              <ChevronRight className="h-4 w-4 shrink-0 rotate-90 text-stone-400 sm:rotate-0" aria-hidden />
+              <FlowStep title="Kept in" items={[keep]} basePath={basePath} />
+              <ChevronRight className="h-4 w-4 shrink-0 rotate-90 text-stone-400 sm:rotate-0" aria-hidden />
+              <FlowStep title="Then" items={goes} basePath={basePath} />
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}

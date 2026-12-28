@@ -74,7 +74,7 @@ function ItemCard({ item, selected, onToggle, disabled }) {
         {thumbOf(item) ? (
           <img src={thumbOf(item)} alt="" className="h-full w-full object-cover" />
         ) : (
-          <div className="flex h-full items-center justify-center text-[10px] text-stone-400">
+          <div className="flex h-full items-center justify-center text-[12px] text-stone-400">
             —
           </div>
         )}
@@ -83,12 +83,12 @@ function ItemCard({ item, selected, onToggle, disabled }) {
         <p className="truncate text-[12px] font-semibold text-stone-900">
           {item?.name || "Untitled"}
         </p>
-        <p className="truncate font-mono text-[10px] text-stone-500">
+        <p className="truncate font-mono text-[12px] text-stone-500">
           {item?.productId || id}
         </p>
       </div>
       {selected ? (
-        <span className="shrink-0 rounded-full bg-brand-600 px-2 py-0.5 text-[10px] font-semibold text-white">
+        <span className="shrink-0 rounded-full bg-brand-600 px-2 py-0.5 text-[12px] font-semibold text-white">
           Selected
         </span>
       ) : (
@@ -249,7 +249,7 @@ export default function CrossSellPanel({ itemId, initialIds = [], onSaved }) {
   return (
     <div className="space-y-4 text-stone-800">
       <div className="rounded-xl border border-border bg-canvas-muted/40 p-3">
-        <p className="text-[11px] text-stone-600">
+        <p className="text-[12px] text-stone-600">
           Pair this product with others (e.g. top + jeans). Saves{" "}
           <code className="rounded bg-white px-1">crossSellItemIds</code> via{" "}
           <code className="rounded bg-white px-1">PATCH /items/cross-sell/:itemId</code>.
@@ -265,7 +265,7 @@ export default function CrossSellPanel({ itemId, initialIds = [], onSaved }) {
             type="button"
             disabled={saving}
             onClick={handleSave}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
           >
             {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
             Save cross-sell
@@ -273,7 +273,7 @@ export default function CrossSellPanel({ itemId, initialIds = [], onSaved }) {
         </div>
 
         {selectedIds.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-border bg-white px-3 py-6 text-center text-[11px] text-stone-500">
+          <p className="rounded-xl border border-dashed border-border bg-white px-3 py-6 text-center text-[12px] text-stone-500">
             No pairings yet — search and select items below.
           </p>
         ) : (
@@ -292,7 +292,7 @@ export default function CrossSellPanel({ itemId, initialIds = [], onSaved }) {
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[12px] font-semibold">{row?.name || "—"}</p>
-                    <p className="truncate font-mono text-[10px] text-stone-500">
+                    <p className="truncate font-mono text-[12px] text-stone-500">
                       {row?.productId || id}
                     </p>
                   </div>
@@ -326,13 +326,13 @@ export default function CrossSellPanel({ itemId, initialIds = [], onSaved }) {
                 }
               }}
               placeholder="Search name / product ID…"
-              className="w-full rounded-lg border border-border bg-white py-1.5 pl-8 pr-2.5 text-[11px] outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+              className="w-full rounded-lg border border-border bg-white py-1.5 pl-8 pr-2.5 text-[12px] outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
             />
           </div>
           <button
             type="button"
             onClick={() => setAppliedQ(q.trim())}
-            className="rounded-lg border border-border bg-white px-3 py-1.5 text-[11px] font-medium text-stone-700 hover:bg-canvas-muted"
+            className="rounded-lg border border-border bg-white px-3 py-1.5 text-[12px] font-medium text-stone-700 hover:bg-canvas-muted"
           >
             Search
           </button>
@@ -343,7 +343,7 @@ export default function CrossSellPanel({ itemId, initialIds = [], onSaved }) {
             <Loader2 className="h-4 w-4 animate-spin text-brand-600" />
           </div>
         ) : results.length === 0 ? (
-          <p className="py-6 text-center text-[11px] text-stone-500">No items found</p>
+          <p className="py-6 text-center text-[12px] text-stone-500">No items found</p>
         ) : (
           <div className="grid max-h-[28rem] grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2">
             {results.map((row) => {

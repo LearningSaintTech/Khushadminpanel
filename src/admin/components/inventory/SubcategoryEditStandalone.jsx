@@ -3,7 +3,7 @@
 // Back / success → /admin/subcategoriess
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
-import { ArrowLeft, Image as ImageIcon, Upload, X } from "lucide-react";
+import { Image as ImageIcon, Upload, X } from "lucide-react";
 import {
   updateSubcategory,
   getSubcategoriesByCategory,
@@ -16,6 +16,8 @@ import {
   parseSubcategoryFromApiResponse,
   resolveSubcategoryIconUrl,
 } from "../../utils/subcategoryDisplay";
+import { btnOutline, btnPrimary, formStickyFooter } from "../Section/sectionShared";
+import { Crumbs } from "../../ui/Crumbs";
 
 const BACK_URL = "/admin/subcategoriess";
 
@@ -258,22 +260,7 @@ export default function SubcategoryEditStandalone() {
 
   return (
     <div className="w-full text-stone-900">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-        <div className="flex items-center justify-between mb-8">
-          <button
-            onClick={goBack}
-            className="flex items-center gap-2 text-xs font-medium text-stone-600 hover:text-stone-900 transition-colors group"
-          >
-            <ArrowLeft size={18} className="group-hover:-translate-x-1 transition-transform" />
-            <span>Back to Subcategories</span>
-          </button>
-          <div className="text-right">
-            <h1 className="text-base sm:text-lg font-bold text-stone-900">Edit Subcategory</h1>
-            <p className="mt-1 text-xs text-stone-500">Update subcategory (from all subcategories)</p>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-xl shadow-sm border border-border p-4 sm:p-5">
+      <Crumbs title="Edit subcategory" detail={form.name} onBack={goBack} />
           <form onSubmit={handleSubmit} className="space-y-4">
             {backendErrors.length > 0 && (
               <div className="p-4 bg-red-50 border border-red-200 text-red-800 rounded-lg text-xs">
@@ -376,8 +363,7 @@ export default function SubcategoryEditStandalone() {
                 Icon <span className="text-stone-400 font-normal">(optional)</span>
               </label>
               <p className="mb-2 text-xs text-stone-500">
-                Navbar / UI icon file (SVG, PNG, etc.). Uploaded as multipart field{" "}
-                <span className="font-mono text-stone-600">icon</span>.
+                Small icon for the menu (SVG or PNG).
               </p>
               {form.iconPreview && (
                 <div className="mb-3 relative inline-block">
@@ -488,25 +474,23 @@ export default function SubcategoryEditStandalone() {
   </span>
 </label>
             </div>
-            <div className="flex gap-3 pt-6 border-t border-border">
+            <div className={formStickyFooter}>
               <button
                 type="button"
                 onClick={goBack}
-                className="px-5 py-2 text-xs font-medium text-stone-700 bg-white border border-border rounded-lg hover:bg-brand-50/30"
+                className={btnOutline}
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="px-6 py-2 text-xs font-medium text-white bg-brand-600 rounded-lg hover:bg-brand-700 disabled:opacity-50"
+                className={btnPrimary}
               >
-                {saving ? "Saving..." : "Update Subcategory"}
+                {saving ? "Saving..." : "Save"}
               </button>
             </div>
           </form>
-        </div>
-      </div>
     </div>
   );
 }

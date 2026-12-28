@@ -71,7 +71,7 @@ export default function OrderDetailTabs({
           const badge =
             tab.count != null && tab.count > 0 ? (
               <span
-                className={`ml-1 rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${
+                className={`ml-1 rounded-full px-1.5 py-0.5 text-[12px] font-semibold tabular-nums ${
                   selected
                     ? "bg-brand-100 text-brand-800"
                     : "bg-stone-200 text-stone-700"

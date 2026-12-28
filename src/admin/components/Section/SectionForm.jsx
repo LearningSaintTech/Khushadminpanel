@@ -1,4 +1,5 @@
 // src/admin/pages/SectionForm.jsx
+import toast from "react-hot-toast";
 import axios from "axios";
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -307,7 +308,7 @@ const SectionForm = () => {
         setMobilePreview(mobUrl);
       } catch (err) {
         console.error("[SectionForm] getSingleSection failed:", err);
-        alert("Could not load section data");
+        toast.error("Could not load section data");
         navigate("/admin/sections");
       } finally {
         setLoading(false);
@@ -342,29 +343,29 @@ const SectionForm = () => {
     console.log("[SectionForm] validateForm", { title: title?.trim(), type, categoryIds: categoryIds.length, productIds: productIds.length, typeFLASH: type === "FLASH", startDate, endDate });
     const t = title?.trim();
     if (!t) {
-      alert("Title is required.");
+      toast.error("Title is required.");
       return false;
     }
     if (!type) {
-      alert("Section type is required.");
+      toast.error("Section type is required.");
       return false;
     }
     if (type === "CATEGORY") {
       const hasCategory = categoryIds.length > 0;
       const hasSubcategory = Object.values(subcategoryMap).flat().length > 0;
       if (!hasCategory && !hasSubcategory) {
-        alert("Category or subcategory is required for CATEGORY section.");
+        toast.error("Category or subcategory is required for CATEGORY section.");
         return false;
       }
     }
     if (type === "MANUAL" || type === "FLASH") {
       if (!productIds.length) {
-        alert("At least one product is required for MANUAL / FLASH section.");
+        toast.error("At least one product is required for MANUAL / FLASH section.");
         return false;
       }
     }
     if (startDate && endDate && new Date(endDate) <= new Date(startDate)) {
-      alert("End date must be after start date.");
+      toast.error("End date must be after start date.");
       return false;
     }
     return true;
@@ -428,11 +429,11 @@ const SectionForm = () => {
         console.log("[SectionForm] createSection success");
       }
 
-      alert(id ? "Section updated successfully!" : "Section created successfully!");
+      toast.success(id ? "Section updated successfully!" : "Section created successfully!");
       navigate("/admin/sections");
     } catch (err) {
       console.error("[SectionForm] submit failed:", err);
-      alert(err?.response?.data?.message || "Failed to save section");
+      toast.error(err?.response?.data?.message || "Failed to save section");
     } finally {
       setLoading(false);
     }
@@ -1183,7 +1184,7 @@ const SectionForm = () => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="flex-1 bg-black text-white py-3 px-6 rounded-lg font-semibold hover:bg-gray-800 disabled:opacity-50"
+                  className="flex-1 bg-brand-600 text-white py-3 px-6 rounded-lg font-semibold hover:bg-brand-700 disabled:opacity-50"
                 >
                   {loading ? "Saving..." : id ? "Update Section" : "Create Section"}
                 </button>

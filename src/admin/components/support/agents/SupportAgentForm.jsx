@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useAdminPanelBasePath } from "../../../../context/AdminPanelBasePathContext";
 import {
   createSupportAgent,
   getSupportAgentById,
   updateSupportAgent,
 } from "../../../apis/SupportAgentapi";
-import { btnPrimary, btnSecondary, inputClass, unwrapData } from "../supportShared";
+import { btnPrimary, inputClass, unwrapData } from "../supportShared";
+import { formStickyFooter } from "../../Section/sectionShared";
+import { Crumbs } from "../../../ui/Crumbs";
 
 const emptyForm = {
   name: "",
@@ -104,27 +106,19 @@ export default function SupportAgentForm() {
   }
 
   return (
-    <div className="mx-auto max-w-lg space-y-4 p-4">
-      <button
-        type="button"
-        className={`${btnSecondary} flex items-center gap-1.5`}
-        onClick={() => navigate(ap("support-agents"))}
-      >
-        <ArrowLeft size={14} />
-        Back to agents
-      </button>
+    <div className="text-stone-900">
+      <Crumbs
+        title={isEdit ? "Edit Support Agent" : "Create Support Agent"}
+        onBack={() => navigate(ap("support-agents"))}
+      />
 
-      <h1 className="text-lg font-semibold text-stone-900">
-        {isEdit ? "Edit Support Agent" : "Create Support Agent"}
-      </h1>
-
-      <form onSubmit={handleSubmit} className="space-y-4 rounded-xl border border-border bg-white p-4 shadow-sm">
+      <form onSubmit={handleSubmit} className="space-y-4">
         <label className="block space-y-1">
-          <span className="text-[11px] font-medium text-stone-700">Name *</span>
+          <span className="text-[12px] font-medium text-stone-700">Name *</span>
           <input className={`${inputClass} w-full`} value={form.name} onChange={onChange("name")} required />
         </label>
         <label className="block space-y-1">
-          <span className="text-[11px] font-medium text-stone-700">Phone number *</span>
+          <span className="text-[12px] font-medium text-stone-700">Phone number *</span>
           <input
             className={`${inputClass} w-full`}
             value={form.phoneNumber}
@@ -134,7 +128,7 @@ export default function SupportAgentForm() {
           />
         </label>
         <label className="block space-y-1">
-          <span className="text-[11px] font-medium text-stone-700">Staff badge / ticket number *</span>
+          <span className="text-[12px] font-medium text-stone-700">Staff badge / ticket number *</span>
           <input
             className={`${inputClass} w-full`}
             value={form.ticketNumber}
@@ -144,19 +138,19 @@ export default function SupportAgentForm() {
           />
         </label>
         <label className="block space-y-1">
-          <span className="text-[11px] font-medium text-stone-700">Status</span>
+          <span className="text-[12px] font-medium text-stone-700">Status</span>
           <select className={`${inputClass} w-full`} value={form.status} onChange={onChange("status")}>
             <option value="OPEN">OPEN — can receive tickets</option>
             <option value="CLOSED">CLOSED — not assignable</option>
           </select>
           {isEdit && form.status === "CLOSED" ? (
-            <span className="block text-[10px] text-amber-700">
+            <span className="block text-[12px] text-amber-700">
               Closing the account moves this agent's open chats to other agents.
             </span>
           ) : null}
         </label>
         <label className="block space-y-1">
-          <span className="text-[11px] font-medium text-stone-700">Max open chats</span>
+          <span className="text-[12px] font-medium text-stone-700">Max open chats</span>
           <input
             type="number"
             min={0}
@@ -166,16 +160,16 @@ export default function SupportAgentForm() {
             value={form.maxOpenTickets}
             onChange={(e) => setForm((f) => ({ ...f, maxOpenTickets: e.target.value === "" ? "" : Number(e.target.value) }))}
           />
-          <span className="block text-[10px] text-stone-500">
+          <span className="block text-[12px] text-stone-500">
             0 = use the default from Support settings. New chats stop going to this agent at the limit.
           </span>
         </label>
         <label className="flex items-center justify-between gap-3 rounded-xl border border-border bg-stone-50 px-3 py-3">
           <span className="space-y-0.5">
-            <span className="block text-[11px] font-medium text-stone-700">
+            <span className="block text-[12px] font-medium text-stone-700">
               Automatic ticket assignment
             </span>
-            <span className="block text-[11px] text-stone-500">
+            <span className="block text-[12px] text-stone-500">
               Toggle this on to include the agent in the auto-assignment pool.
             </span>
           </span>
@@ -203,9 +197,11 @@ export default function SupportAgentForm() {
             />
           </button>
         </label>
-        <button type="submit" className={btnPrimary} disabled={saving}>
-          {saving ? "Saving…" : isEdit ? "Update agent" : "Create agent"}
-        </button>
+        <div className={formStickyFooter}>
+          <button type="submit" className={btnPrimary} disabled={saving}>
+            {saving ? "Saving…" : isEdit ? "Update agent" : "Create agent"}
+          </button>
+        </div>
       </form>
     </div>
   );

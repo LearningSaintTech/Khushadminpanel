@@ -188,7 +188,7 @@ export default function BroadcastAudienceSection({ value, onChange, channels }) 
               onChange={() => update({ type: opt.value })}
               className="h-3.5 w-3.5 accent-brand-600"
             />
-            <span className="text-[11px] text-stone-700">{opt.label}</span>
+            <span className="text-[12px] text-stone-700">{opt.label}</span>
           </label>
         ))}
       </div>
@@ -216,7 +216,7 @@ export default function BroadcastAudienceSection({ value, onChange, channels }) 
                   type="button"
                   onClick={deleteSaved}
                   disabled={deleting}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-border px-2 text-[11px] text-danger hover:bg-danger-bg disabled:opacity-50"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-border px-2 text-[12px] text-danger hover:bg-danger-bg disabled:opacity-50"
                   title="Delete this saved segment"
                 >
                   {deleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
@@ -224,7 +224,7 @@ export default function BroadcastAudienceSection({ value, onChange, channels }) 
               ) : null}
             </div>
             {selectedSaved ? (
-              <p className="mt-1 text-[10px] text-stone-500">{selectedSaved.summary}</p>
+              <p className="mt-1 text-[12px] text-stone-500">{selectedSaved.summary}</p>
             ) : null}
           </Field>
 
@@ -316,7 +316,7 @@ export default function BroadcastAudienceSection({ value, onChange, channels }) 
               type="button"
               onClick={runPreview}
               disabled={previewing}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-brand-300 bg-brand-50 px-2.5 py-1.5 text-[11px] font-semibold text-brand-800 hover:bg-brand-100 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-brand-300 bg-brand-50 px-2.5 py-1.5 text-[12px] font-semibold text-brand-800 hover:bg-brand-100 disabled:opacity-50"
             >
               {previewing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Users className="h-3.5 w-3.5" />}
               Preview audience
@@ -335,7 +335,7 @@ export default function BroadcastAudienceSection({ value, onChange, channels }) 
                   type="button"
                   onClick={saveSegment}
                   disabled={saving}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-[11px] text-stone-700 hover:bg-canvas-muted disabled:opacity-50"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-[12px] text-stone-700 hover:bg-canvas-muted disabled:opacity-50"
                 >
                   {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
                   Save segment
@@ -345,13 +345,13 @@ export default function BroadcastAudienceSection({ value, onChange, channels }) 
           </div>
 
           {message ? (
-            <p className={`text-[11px] ${message.type === "error" ? "text-danger" : "text-success"}`}>
+            <p className={`text-[12px] ${message.type === "error" ? "text-danger" : "text-success"}`}>
               {message.text}
             </p>
           ) : null}
 
           {preview ? (
-            <div className="rounded-lg border border-border bg-canvas-muted/40 px-3 py-2 text-[11px] text-stone-700">
+            <div className="rounded-lg border border-border bg-canvas-muted/40 px-3 py-2 text-[12px] text-stone-700">
               <p className="font-semibold text-stone-900">
                 {preview.matchedCustomers.toLocaleString("en-IN")} customers match
                 {preview.eligibleRecipients != null
@@ -367,7 +367,7 @@ export default function BroadcastAudienceSection({ value, onChange, channels }) 
               ) : null}
             </div>
           ) : (
-            <p className="text-[10px] text-stone-400">
+            <p className="text-[12px] text-stone-400">
               Members are recalculated from orders when the broadcast is sent (or released, if scheduled).
             </p>
           )}

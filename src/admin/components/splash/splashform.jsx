@@ -10,6 +10,7 @@ import { getAllCategories } from "../../apis/categoryapi";
 import { getSubcategoriesByCategory } from "../../apis/subcategoryapis";
 import { useAdminPanelBasePath } from "../../../context/AdminPanelBasePathContext";
 import { extractBackendMessages } from "../../utils/extractBackendMessages";
+import { Crumbs } from "../../ui/Crumbs";
 
 const LOG = "[BannerForm]";
 const DEFAULT_CROP = { x: 5, y: 5, w: 90, h: 90 };
@@ -62,16 +63,16 @@ const emptyMediaMap = () =>
   }, {});
 
 const fieldClass =
-  "block w-full rounded-lg border border-border bg-white px-2.5 py-1.5 text-[11px] text-stone-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:cursor-not-allowed disabled:bg-canvas-muted";
+  "block w-full rounded-lg border border-border bg-white px-2.5 py-1.5 text-[12px] text-stone-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:cursor-not-allowed disabled:bg-canvas-muted";
 const labelClass =
-  "mb-1 block text-[10px] font-semibold uppercase tracking-wide text-stone-500";
+  "mb-1 block text-[12px] font-semibold uppercase tracking-wide text-stone-500";
 
 function FormSection({ title, hint, children }) {
   return (
     <section className="rounded-xl border border-border bg-white p-3 shadow-sm">
-      <div className="mb-2.5 border-b border-border pb-2">
+      <div className="box-head">
         <h2 className="text-xs font-semibold text-stone-900">{title}</h2>
-        {hint ? <p className="mt-0.5 text-[10px] text-stone-500">{hint}</p> : null}
+        {hint ? <p className="mt-0.5 text-[12px] text-stone-500">{hint}</p> : null}
       </div>
       <div className="space-y-2.5">{children}</div>
     </section>
@@ -86,7 +87,7 @@ function Field({ label, required, hint, children }) {
         {required ? <span className="text-danger"> *</span> : null}
       </label>
       {children}
-      {hint ? <p className="mt-0.5 text-[10px] text-stone-400">{hint}</p> : null}
+      {hint ? <p className="mt-0.5 text-[12px] text-stone-400">{hint}</p> : null}
     </div>
   );
 }
@@ -248,7 +249,7 @@ function FormErrors({ errors, onDismiss }) {
   return (
     <div className="rounded-xl border border-danger/30 bg-danger-bg p-3">
       <div className="flex items-start justify-between gap-3">
-        <p className="text-[11px] font-semibold text-danger">
+        <p className="text-[12px] font-semibold text-danger">
           Please fix the following:
         </p>
         {onDismiss && (
@@ -262,7 +263,7 @@ function FormErrors({ errors, onDismiss }) {
           </button>
         )}
       </div>
-      <ul className="mt-2 list-inside list-disc space-y-1 text-[11px] text-danger">
+      <ul className="mt-2 list-inside list-disc space-y-1 text-[12px] text-danger">
         {errors.map((msg, i) => (
           <li key={`${msg}-${i}`}>{msg}</li>
         ))}
@@ -740,7 +741,7 @@ const BannerForm = () => {
         )}
       </div>
       {label && (
-        <span className="absolute bottom-0 left-0 right-0 truncate bg-black/60 px-1 py-0.5 text-[9px] text-white">
+        <span className="absolute bottom-0 left-0 right-0 truncate bg-black/60 px-1 py-0.5 text-[12px] text-white">
           {label}
         </span>
       )}
@@ -758,10 +759,10 @@ const BannerForm = () => {
         className="rounded-lg border border-border bg-canvas-muted/30 p-3"
       >
         <div className="mb-2">
-          <p className="text-[11px] font-semibold text-stone-900">{slot.label}</p>
-          <p className="text-[10px] text-stone-500">{slot.hint}</p>
+          <p className="text-[12px] font-semibold text-stone-900">{slot.label}</p>
+          <p className="text-[12px] text-stone-500">{slot.hint}</p>
           {mediaType ? (
-            <span className="mt-1 inline-flex rounded-full border border-border bg-white px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-stone-600">
+            <span className="mt-1 inline-flex rounded-full border border-border bg-white px-2 py-0.5 text-[12px] font-semibold uppercase tracking-wide text-stone-600">
               {mediaType}
             </span>
           ) : null}
@@ -773,17 +774,17 @@ const BannerForm = () => {
           accept="image/jpeg,image/png,image/webp,image/svg+xml,video/mp4,video/webm"
           multiple
           onChange={(e) => handleMultiFileChange(e, slot.key)}
-          className="block w-full text-[11px] text-stone-500 file:mr-2 file:rounded-lg file:border-0 file:bg-brand-50 file:px-2.5 file:py-1 file:text-[10px] file:font-semibold file:text-brand-700 hover:file:bg-brand-100"
+          className="block w-full text-[12px] text-stone-500 file:mr-2 file:rounded-lg file:border-0 file:bg-brand-50 file:px-2.5 file:py-1 file:text-[12px] file:font-semibold file:text-brand-700 hover:file:bg-brand-100"
         />
-        <p className="mt-1 text-[10px] text-stone-400">{slot.placeholder}</p>
+        <p className="mt-1 text-[12px] text-stone-400">{slot.placeholder}</p>
         {isEdit ? (
-          <p className="mt-1 text-[10px] text-brand-700">
+          <p className="mt-1 text-[12px] text-brand-700">
             Kept server images stay. New files are appended. Remove only deletes.
           </p>
         ) : null}
 
         {(existingItems.length > 0 || filePreviews.length > 0) && (
-          <p className="mt-2 rounded-lg border border-brand-200 bg-brand-50 px-2.5 py-1.5 text-[10px] font-medium text-brand-900">
+          <p className="mt-2 rounded-lg border border-brand-200 bg-brand-50 px-2.5 py-1.5 text-[12px] font-medium text-brand-900">
             {existingItems.length > 0 ? (
               <span>{existingItems.length} on server</span>
             ) : null}
@@ -802,7 +803,7 @@ const BannerForm = () => {
 
         {existingItems.length > 0 && (
           <div className="mt-2">
-            <p className="mb-1.5 text-[10px] font-medium text-stone-600">
+            <p className="mb-1.5 text-[12px] font-medium text-stone-600">
               On server ({existingItems.length})
             </p>
             <div className="flex flex-wrap gap-2">
@@ -840,7 +841,7 @@ const BannerForm = () => {
 
         {filePreviews.length > 0 && (
           <div className="mt-2">
-            <p className="mb-1.5 text-[10px] font-medium text-stone-600">
+            <p className="mb-1.5 text-[12px] font-medium text-stone-600">
               New uploads ({filePreviews.length})
             </p>
             <div className="flex flex-wrap gap-2">
@@ -878,7 +879,7 @@ const BannerForm = () => {
               onClick={() =>
                 setMediaFiles((prev) => ({ ...prev, [slot.key]: [] }))
               }
-              className="mt-1.5 text-[10px] text-danger hover:underline"
+              className="mt-1.5 text-[12px] text-danger hover:underline"
             >
               Clear new {slot.label.toLowerCase()} files
             </button>
@@ -903,23 +904,15 @@ const BannerForm = () => {
   };
 
   return (
-    <div className="pb-20 text-stone-900">
-      <div className="mb-2 flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => navigate(`${basePath}/splash`)}
-          className="inline-flex items-center gap-1 rounded-lg border border-border bg-white px-2.5 py-1.5 text-[11px] font-medium text-stone-700 transition hover:bg-canvas-muted"
-        >
-          ← Back
-        </button>
-        <h1 className="text-base font-bold tracking-tight sm:text-lg">
-          {isEdit ? "Edit homepage banner" : "Create homepage banner"}
-        </h1>
-      </div>
+    <div className="text-stone-900">
+      <Crumbs
+        title={isEdit ? "Edit homepage banner" : "Create homepage banner"}
+        onBack={() => navigate(`${basePath}/splash`)}
+      />
 
-      <div className="mx-auto max-w-5xl">
+      <>
         {loading && isEdit ? (
-          <div className="flex justify-center gap-2 py-16 text-[11px] text-stone-500">
+          <div className="flex justify-center gap-2 py-16 text-[12px] text-stone-500">
             <Loader2 className="h-4 w-4 animate-spin text-brand-600" />
             Loading…
           </div>
@@ -970,7 +963,7 @@ const BannerForm = () => {
                 />
               </Field>
 
-              <label className="inline-flex items-center gap-2 text-[11px] text-stone-700">
+              <label className="inline-flex items-center gap-2 text-[12px] text-stone-700">
                 <input
                   type="checkbox"
                   checked={isActive}
@@ -1187,19 +1180,19 @@ const BannerForm = () => {
               </div>
             </FormSection>
 
-            <div className="fixed bottom-0 left-0 right-0 z-20 border-t border-border bg-white/95 px-3 py-2 backdrop-blur-sm lg:left-[var(--sidebar-width,0)]">
+            <div className="form-foot">
               <div className="mx-auto flex max-w-5xl justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => navigate(`${basePath}/splash`)}
-                  className="rounded-lg border border-border px-3 py-1.5 text-[11px] font-medium text-stone-700 hover:bg-canvas-muted"
+                  className="rounded-lg border border-border px-3 py-1.5 text-[12px] font-medium text-stone-700 hover:bg-canvas-muted"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={loading || cropBusy}
-                  className="rounded-full bg-brand-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
+                  className="rounded-lg bg-brand-600 px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
                 >
                   {loading
                     ? "Saving…"
@@ -1211,7 +1204,7 @@ const BannerForm = () => {
             </div>
           </form>
         )}
-      </div>
+      </>
 
       {zoomPreview && (
         <div
@@ -1342,7 +1335,7 @@ const BannerForm = () => {
                   type="button"
                   onClick={applyCrop}
                   disabled={cropBusy}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-brand-600 py-2.5 text-[11px] font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
+                  className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-brand-600 py-2.5 text-[12px] font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
                 >
                   {cropBusy && <Loader2 className="h-4 w-4 animate-spin" />}
                   Apply crop
@@ -1350,7 +1343,7 @@ const BannerForm = () => {
                 <button
                   type="button"
                   onClick={closeCrop}
-                  className="rounded-xl border border-border px-4 py-2.5 text-[11px] font-medium text-stone-700 hover:bg-canvas-muted"
+                  className="rounded-xl border border-border px-4 py-2.5 text-[12px] font-medium text-stone-700 hover:bg-canvas-muted"
                 >
                   Cancel
                 </button>

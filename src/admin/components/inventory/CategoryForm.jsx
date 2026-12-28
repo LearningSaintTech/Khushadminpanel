@@ -1,13 +1,15 @@
 ﻿// CategoryForm.jsx
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Upload, Image as ImageIcon, ZoomIn, X } from "lucide-react";
+import { Upload, Image as ImageIcon, ZoomIn, X } from "lucide-react";
 import {
   createCategory,
   updateCategory,
   getAllCategories,
 } from "../../apis/categoryapi";
 import { extractBackendMessages } from "../../utils/extractBackendMessages";
+import { formStickyFooter } from "../Section/sectionShared";
+import { Crumbs } from "../../ui/Crumbs";
 
 const CategoryForm = () => {
   const { id } = useParams();
@@ -283,7 +285,7 @@ const CategoryForm = () => {
   return (
     <>
       {successMessage && (
-        <div className="max-w-4xl mx-auto mt-4">
+        <div className="mt-4">
           <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg text-xs">
             {successMessage}
           </div>
@@ -291,28 +293,15 @@ const CategoryForm = () => {
       )}
 
       <div className="w-full text-stone-900">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        <div className="w-full">
           {/* Header */}
-          <div className="flex items-center justify-between mb-8">
-            <button
-              onClick={() => navigate("/admin/inventory/categories")}
-              className="flex items-center gap-2 text-xs font-medium text-stone-600 hover:text-stone-900 transition-colors group"
-            >
-              <ArrowLeft size={18} className="group-hover:-translate-x-1 transition-transform" />
-              <span>Back</span>
-            </button>
-            <div className="text-right">
-              <h1 className="text-lg sm:text-xl font-bold text-stone-900">
-                {isEdit ? "Edit Category" : "Create Category"}
-              </h1>
-              <p className="mt-1 text-xs text-stone-500">
-                {isEdit ? "Update category information" : "Add a new category"}
-              </p>
-            </div>
-          </div>
+          <Crumbs
+            title={isEdit ? "Edit Category" : "Create Category"}
+            onBack={() => navigate("/admin/inventory/categories")}
+          />
 
           {/* Form Card */}
-          <div className="bg-white rounded-xl shadow-sm border border-border p-4 sm:p-5">
+          <>
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Name */}
               <div>
@@ -351,8 +340,7 @@ const CategoryForm = () => {
                   <span className="text-stone-500 font-normal ml-1">(optional)</span>
                 </label>
                 <p className="mb-2 text-xs text-stone-500">
-                  Upload a small icon file (SVG, PNG, etc.). Sent as the multipart field{" "}
-                  <span className="font-mono text-stone-600">icon</span>.
+                  Small icon for the menu (SVG or PNG).
                 </p>
 
                 {form.iconPreview && (
@@ -598,7 +586,7 @@ const CategoryForm = () => {
               )}
 
               {/* Buttons */}
-              <div className="flex gap-3 pt-6 border-t border-border">
+              <div className={formStickyFooter}>
                 <button
                   type="button"
                   onClick={() => navigate("/admin/inventory/categories")}
@@ -619,7 +607,7 @@ const CategoryForm = () => {
                 </button>
               </div>
             </form>
-          </div>
+          </>
         </div>
 
         {/* Image Zoom Modal */}

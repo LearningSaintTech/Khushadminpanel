@@ -6,7 +6,7 @@ import {
   getInfluencerById,
 } from "../../apis/Influencer";
 import { toast } from "react-toastify";
-import { ArrowLeft, Plus, X, Loader2, Save, Trash2 } from "lucide-react";
+import { Plus, Loader2, Save, Trash2 } from "lucide-react";
 import { useAdminPanelBasePath } from "../../../context/AdminPanelBasePathContext";
 import {
   alertDanger,
@@ -17,8 +17,8 @@ import {
   FormSection,
   formPageWrap,
   formStickyFooter,
-  formToolbar,
-} from "./influencerShared";
+  } from "./influencerShared";
+import { Crumbs } from "../../ui/Crumbs";
 
 const DIGITAL_SOURCE_OPTIONS = ["instagram", "youtube", "facebook", "twitter", "tiktok", "other"];
 
@@ -173,16 +173,11 @@ const InfluencerForm = () => {
   if (fetching) {
     return (
       <div className={formPageWrap}>
-        <div className={formToolbar}>
-          <button type="button" onClick={goBack} className={btnOutline}>
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-            Back
-          </button>
-          <h1 className="mr-auto min-w-0 text-base font-bold tracking-tight sm:text-lg">
-            Edit influencer
-          </h1>
-        </div>
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-white py-12 text-[11px] text-stone-500 shadow-sm">
+        <Crumbs
+          title="Edit influencer"
+          onBack={goBack}
+        />
+        <div className="list-empty flex items-center justify-center gap-2 py-12 text-[12px] text-stone-500">
           <Loader2 className="h-4 w-4 animate-spin text-brand-600" aria-hidden />
           Loading…
         </div>
@@ -192,18 +187,10 @@ const InfluencerForm = () => {
 
   return (
     <div className={formPageWrap}>
-      <div className={formToolbar}>
-        <button type="button" onClick={goBack} className={btnOutline} title="Back">
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-          Back
-        </button>
-        <h1 className="mr-auto min-w-0 text-base font-bold tracking-tight sm:text-lg">
-          {isEdit ? "Edit influencer" : "Create influencer"}
-        </h1>
-        <button type="button" onClick={() => navigate(ap("influencer"))} className={btnOutline}>
-          Close
-        </button>
-      </div>
+      <Crumbs
+        title={isEdit ? "Edit influencer" : "Create influencer"}
+        onBack={goBack}
+      />
 
       <form onSubmit={handleSubmit} className="space-y-3">
         {error ? <div className={alertDanger}>{error}</div> : null}
@@ -289,14 +276,14 @@ const InfluencerForm = () => {
             <button
               type="button"
               onClick={addDigitalSource}
-              className="inline-flex items-center gap-1 rounded-lg border border-brand-200 bg-brand-50 px-2.5 py-1 text-[11px] font-medium text-brand-700 hover:bg-brand-100"
+              className="inline-flex items-center gap-1 rounded-lg border border-brand-200 bg-brand-50 px-2.5 py-1 text-[12px] font-medium text-brand-700 hover:bg-brand-100"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden />
               Add platform
             </button>
           </div>
           {formData.digitalSources.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-border bg-canvas-muted py-6 text-center text-[11px] text-stone-500">
+            <p className="rounded-lg border border-dashed border-border bg-canvas-muted py-6 text-center text-[12px] text-stone-500">
               No platforms added yet.
             </p>
           ) : (
@@ -306,7 +293,7 @@ const InfluencerForm = () => {
                 className="rounded-lg border border-border bg-canvas-muted/30 p-2.5"
               >
                 <div className="mb-2 flex items-center justify-between">
-                  <span className="text-[11px] font-semibold text-stone-800">
+                  <span className="text-[12px] font-semibold text-stone-800">
                     Platform {index + 1}
                   </span>
                   <button
@@ -361,7 +348,7 @@ const InfluencerForm = () => {
                     />
                   </Field>
                 </div>
-                <label className="mt-2 inline-flex items-center gap-2 text-[11px] text-stone-700">
+                <label className="mt-2 inline-flex items-center gap-2 text-[12px] text-stone-700">
                   <input
                     type="checkbox"
                     checked={src.verified}
