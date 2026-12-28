@@ -65,7 +65,7 @@ So: **Mail and in-app = admin can create their own templates** in the admin pane
 
 ## 1. Backend Summary (What’s Already There)
 
-- **Base URL:** API host + `/api` (e.g. `http://localhost:5000/api`). Khush-admin currently hardcodes this in `src/admin/services/Apiconnector.js`; consider `VITE_API_BASE_URL` for env switching.
+- **Base URL:** API host + `/api` (e.g. `http://localhost:5000/api`). Khush-admin currently hardcodes this in `src/shared/api/apiConnector.js`; consider `VITE_API_BASE_URL` for env switching.
 - **Auth:** All requests send `Authorization: Bearer <token>`. Admin, SubAdmin, and Driver use `localStorage.getItem("token")`; `apiConnector` adds it when present.
 - **Socket.IO:** Same host as API, **no** `/api` path (e.g. `http://localhost:5000`). Handshake: `auth: { token }`. Backend joins the client to room **`user:${userId}`** (userId from JWT). One room per user; **role is not part of the room name**. When the backend creates an in-app notification for a given userId, it emits `notification:new` to that user’s room.
 
@@ -186,14 +186,14 @@ Implementing the **same** “receive” layer (notification API + socket + bell 
 ### 3.2 Auth
 
 - **Token storage:** `localStorage.getItem("token")` (and `role`; admin also uses `admin_userId`, `admin_phone`; influencer uses `userId`; driver uses `sessionStorage` for driver IDs before OTP, then token in localStorage).
-- **Redux:** `src/redux/GlobalSlice.js` — `token`, `role`, `user`; actions `setToken`, `setRole`, `logout` (clears state and removes `token`/`role` from localStorage). Selectors in `GlobalSelector.js` (e.g. `selectToken`, `selectIsAuthenticated`).
-- **API client:** `src/admin/services/Apiconnector.js` — axios instance with `baseURL: "http://localhost:5000/api"`; request interceptor adds `Authorization: Bearer ${localStorage.getItem("token")}`. Response interceptor returns `response.data`; errors reject with a message string.
+- **Redux:** `src/shared/store/globalSlice.js` — `token`, `role`, `user`; actions `setToken`, `setRole`, `logout` (clears state and removes `token`/`role` from localStorage). Selectors in `GlobalSelector.js` (e.g. `selectToken`, `selectIsAuthenticated`).
+- **API client:** `src/shared/api/apiConnector.js` — axios instance with `baseURL: "http://localhost:5000/api"`; request interceptor adds `Authorization: Bearer ${localStorage.getItem("token")}`. Response interceptor returns `response.data`; errors reject with a message string.
 - **Logout:** Admin sidebar calls `logoutUser()` then clears localStorage and redirects. Driver/Influencer have their own logout (driverApi, influencer fetch to logout endpoint); all clear token and redirect.
 
 ### 3.3 API Usage Pattern
 
 - **Admin:** `src/admin/apis/*.js` — e.g. `Authapi.js`, `Orderapi.js` — use `import { apiConnector } from "../services/Apiconnector"` and call `apiConnector("GET", "/orders", ...)` (path relative to baseURL).
-- **Driver:** `src/driver/apis/driverApi.js` uses the same `apiConnector` from `../../admin/services/Apiconnector`.
+- **Driver:** `src/portals/driver/driverApi.js` uses the same `apiConnector` from `../../admin/services/Apiconnector`.
 - **Influencer:** `src/influencer/influencerapis/*.js` use the same `apiConnector`.
 
 So a new **notification service** can live under `src/admin/services/` or a shared `src/services/` and use `apiConnector` with paths like `/notification/list`, `/notification/unread-count`, etc. Admin-only features use `/admin/notification/broadcast`, `/admin/notification/templates`, etc.
@@ -213,8 +213,8 @@ So a new **notification service** can live under `src/admin/services/` or a shar
 
 ### 3.6 Routes
 
-- **Admin / SubAdmin:** `src/routes/adminroutes.jsx` — index `/admin` = Login, `otp` = OTP; then `<ProtectedRoute allowedRoles={['ADMIN','SUBADMIN']}><Layout /></ProtectedRoute>` with nested routes. Add `<Route path="notifications" element={<AdminNotificationsPage />} />` inside that layout (same page for both roles).
-- **Driver:** `src/routes/driverroutes.jsx` — `login`, `verify-otp`; then `<ProtectedRoute allowedRoles={["DRIVER"]}>` + `DriverAppLayout` + `BottomNavLayout` with nested routes. Add `<Route path="notifications" element={<DriverNotificationsPage />} />` inside the same layout.
+- **Admin / SubAdmin:** `src/app/routes/AdminRoutes.jsx` — index `/admin` = Login, `otp` = OTP; then `<ProtectedRoute allowedRoles={['ADMIN','SUBADMIN']}><Layout /></ProtectedRoute>` with nested routes. Add `<Route path="notifications" element={<AdminNotificationsPage />} />` inside that layout (same page for both roles).
+- **Driver:** `src/app/routes/DriverRoutes.jsx` — `login`, `verify-otp`; then `<ProtectedRoute allowedRoles={["DRIVER"]}>` + `DriverAppLayout` + `BottomNavLayout` with nested routes. Add `<Route path="notifications" element={<DriverNotificationsPage />} />` inside the same layout.
 
 ### 3.7 Environment
 
@@ -235,7 +235,7 @@ So a new **notification service** can live under `src/admin/services/` or a shar
 
 ### 4.3 Notification REST Service (Shared Across Flows)
 
-- **File:** e.g. `src/admin/services/notificationApi.js` or `src/services/notificationApi.js` (shared). Use existing `apiConnector` (so auth header is automatic via localStorage token).
+- **File:** e.g. `src/shared/api/notificationApi.js` or `src/services/notificationApi.js` (shared). Use existing `apiConnector` (so auth header is automatic via localStorage token).
 - **User APIs (all three flows – Admin, SubAdmin, Driver):**
   - `getList(params)` → `GET /notification/list` with `params: { page, limit }`.
   - `getUnreadCount()` → `GET /notification/unread-count`.
@@ -323,7 +323,7 @@ Use `module` and `referenceId` to build links: Admin/SubAdmin → orders list or
 |------|---------|
 | `package.json` | Add dependency: `socket.io-client`. |
 | Env / `Apiconnector.js` | Optional: use `VITE_API_BASE_URL` for baseURL; derive Socket URL. |
-| `src/admin/services/notificationApi.js` (or shared) | User APIs: list, unread-count, mark read, read-all, push-subscribe, push-unsubscribe. Optionally admin APIs: broadcast, templates CRUD. |
+| `src/shared/api/notificationApi.js` (or shared) | User APIs: list, unread-count, mark read, read-all, push-subscribe, push-unsubscribe. Optionally admin APIs: broadcast, templates CRUD. |
 | `src/.../NotificationContext.jsx` (or hook) | State: list, unreadCount; socket connect when token exists; listen `notification:new`; provide refreshList, refreshUnreadCount, markRead, markAllRead, prependFromSocket. |
 | `App.jsx` or layout roots | Wrap app (or each flow’s layout) with NotificationProvider so Header/Sidebar and NotificationsPage can use it. |
 | Admin: `Layout.jsx` or Sidebar | Bell + badge + dropdown (or link) and “See all” → `/admin/notifications`. |

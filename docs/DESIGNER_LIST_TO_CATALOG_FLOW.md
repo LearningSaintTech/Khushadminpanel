@@ -58,14 +58,14 @@ To **unlist** without deleting the catalog item:
 
 | Piece | File | Role |
 |--------|------|------|
-| Orchestrator | `src/admin/utils/publishDesignerToCatalog.js` | Runs create + listed PATCH with logs |
-| FormData builder | `src/admin/utils/buildItemCreateFormData.js` | Same payload shape as `ItemForm.jsx` create |
+| Orchestrator | `src/portals/admin/features/designers/publishDesignerToCatalog.js` | Runs create + listed PATCH with logs |
+| FormData builder | `src/portals/admin/features/inventory/buildItemCreateFormData.js` | Same payload shape as `ItemForm.jsx` create |
 | Designer → form | `designerInventoryToItemFormState()` in same file | Maps designer API document to catalog form state |
-| FormData debug | `src/admin/utils/logFormDataSummary.js` | Logs keys / file names (not full binary) |
-| HTTP create | `src/admin/apis/itemapi.js` → `createItem()` | `POST /items/create` |
-| HTTP listed | `src/admin/apis/Designerapi.js` → `patchDesignerInventoryListed()` | `PATCH .../inventory/:id/listed` |
-| UI entry | `src/admin/components/designer/ListDesignerToCatalogModal.jsx` | Modal form + calls `publishDesignerToCatalog` |
-| List + approve | `src/admin/components/designer/DesignerInventory.jsx` | Opens modal when Listed = Yes |
+| FormData debug | `src/portals/admin/features/inventory/logFormDataSummary.js` | Logs keys / file names (not full binary) |
+| HTTP create | `src/portals/admin/features/inventory/itemApi.js` → `createItem()` | `POST /items/create` |
+| HTTP listed | `src/portals/admin/features/designers/designersApi.js` → `patchDesignerInventoryListed()` | `PATCH .../inventory/:id/listed` |
+| UI entry | `src/portals/admin/features/designers/ListDesignerToCatalogModal.jsx` | Modal form + calls `publishDesignerToCatalog` |
+| List + approve | `src/portals/admin/features/designers/DesignerInventoryPage.jsx` | Opens modal when Listed = Yes |
 
 ---
 
@@ -167,4 +167,4 @@ console.log(result.catalogItemId, result.updatedDesigner);
 | PATCH | `/api/admin/panels/designer/inventory/:id/listed` | `{ "isListed": true \| false, "catalogItemId?": "..." }` |
 | GET | `/api/admin/panels/designer/inventory/:id` | Load full designer item for modal |
 
-Base URL is configured in `src/admin/services/Apiconnector.js` (`baseURL` + path).
+Base URL is configured in `src/shared/api/apiConnector.js` (`baseURL` + path).

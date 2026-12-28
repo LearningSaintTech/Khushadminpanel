@@ -104,9 +104,9 @@ Add routes in `driverroutes.jsx` and link from dashboard/bottom nav as needed. E
 **Rules:** Do not remove existing Login/OTP UI; add API calls and token handling alongside.
 
 **Where:**  
-- `src/driver/drivercomponent/Auth/Login.jsx`  
-- `src/driver/drivercomponent/Auth/Otp.jsx`  
-- `src/routes/driverroutes.jsx`
+- `src/portals/driver/auth/DriverLogin.jsx`  
+- `src/portals/driver/auth/DriverOtp.jsx`  
+- `src/app/routes/DriverRoutes.jsx`
 
 **What:**
 - **Login:** On “Continue”, call driver login API with phone (e.g. 9000000005) and countryCode +91; store returned `userId` (or equivalent) in state/sessionStorage for OTP step; navigate to verify-otp.
@@ -122,7 +122,7 @@ Add routes in `driverroutes.jsx` and link from dashboard/bottom nav as needed. E
 
 **Goal:** Driver sees real assignments from API; “Accepting Pick-ups” toggle updates backend. No removal of existing tabs or cards.
 
-**Where:** `src/driver/drivercomponent/dashboard/home.jsx` (and optionally a new screen).
+**Where:** `src/portals/driver/dashboard/DriverHome.jsx` (and optionally a new screen).
 
 **What:**
 - On load, call `getMyDeliveries()` and store result in state.
@@ -141,7 +141,7 @@ Add routes in `driverroutes.jsx` and link from dashboard/bottom nav as needed. E
 
 **Where:**  
 - `src/driver/drivercomponent/Home/orderdetails.jsx` (augment with assignmentId), **or**
-- New screen e.g. `src/driver/drivercomponent/Home/AssignmentDetails.jsx` and route `/driver/assignment/:assignmentId`.
+- New screen e.g. `src/portals/driver/orders/AssignmentDetails.jsx` and route `/driver/assignment/:assignmentId`.
 
 **What:**
 - Receive `assignmentId` from route params or location state.
@@ -163,7 +163,7 @@ Add routes in `driverroutes.jsx` and link from dashboard/bottom nav as needed. E
 **Goal:** Show real data where possible; do not remove current screens. New screens allowed.
 
 **Where:**  
-- `src/driver/drivercomponent/order/orderHistory.jsx`  
+- `src/portals/driver/orders/OrderHistory.jsx`  
 - `src/driver/drivercomponent/order/Deliveredorderhstory.jsx`  
 - Optionally a new **Delivered History** screen (e.g. `/driver/delivered`) that only shows DELIVERED assignments from API.
 
@@ -181,7 +181,7 @@ Add routes in `driverroutes.jsx` and link from dashboard/bottom nav as needed. E
 
 **Goal:** Profile screen shows driver name/phone from backend if API exists.
 
-**Where:** `src/driver/drivercomponent/Profile/Profile.jsx`
+**Where:** `src/portals/driver/profile/DriverProfile.jsx`
 
 **What:**
 - On load, call driver getProfile (or equivalent); if success, show name and phone; keep existing layout and “Edit profile” button.
@@ -231,8 +231,8 @@ Add routes in `driverroutes.jsx` and link from dashboard/bottom nav as needed. E
   - Delivery agent: `KhushBackend/src/modules/deliveryAgent/`  
   - Order assignment: `KhushBackend/src/modules/orderAssignment/`
 - **Driver app:**  
-  - Routes: `Khush-admin/src/routes/driverroutes.jsx`  
-  - Dashboard: `Khush-admin/src/driver/drivercomponent/dashboard/home.jsx`  
+  - Routes: `Khush-admin/src/app/routes/DriverRoutes.jsx`  
+  - Dashboard: `Khush-admin/src/portals/driver/dashboard/DriverHome.jsx`  
   - Order details: `Khush-admin/src/driver/drivercomponent/Home/orderdetails.jsx`  
-  - Auth: `Khush-admin/src/driver/drivercomponent/Auth/Login.jsx`, `Otp.jsx`  
+  - Auth: `Khush-admin/src/portals/driver/auth/DriverLogin.jsx`, `Otp.jsx`  
   - Scan: `Khush-admin/docs/DRIVER_FLOW_SCAN.md`

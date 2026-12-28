@@ -30,9 +30,9 @@
 
 | Item | Evidence | Status |
 |------|----------|--------|
-| Access token not persisted | `redux-persist` transform strips `token` / `refreshToken` in `src/redux/Appstore.js` | ✅ Fixed |
+| Access token not persisted | `redux-persist` transform strips `token` / `refreshToken` in `src/shared/store/appStore.js` | ✅ Fixed |
 | Memory-only token in Redux | `GlobalSlice` `setToken` / `setRole`; rehydrate sets `token: null` | ✅ Fixed |
-| httpOnly refresh cookie | `withCredentials: true` in `src/admin/services/Apiconnector.js` + `src/utils/authSession.js` | ✅ Fixed |
+| httpOnly refresh cookie | `withCredentials: true` in `src/shared/api/apiConnector.js` + `src/shared/auth/authSession.js` | ✅ Fixed |
 | Silent refresh on 401 | `newAccessToken` interceptor + single-flight `runTokenRefresh()` in Apiconnector | ✅ Fixed |
 | Boot-time session restore | `AuthSessionProvider` calls `refreshAccessToken` after persist rehydrate | ✅ Fixed |
 | Role sync after refresh | `dispatch(setRole(decodeTokenRole(newToken)))` in `AuthSessionContext.jsx` | ✅ Fixed |
@@ -95,7 +95,7 @@
 
 | Item | Evidence | Status |
 |------|----------|--------|
-| Central logger | `src/utils/logger.js` + `logLevel.js` | ✅ Fixed |
+| Central logger | `src/shared/lib/logger.js` + `logLevel.js` | ✅ Fixed |
 | Production console patch | `configureConsole.js` imported in `main.jsx`; silences log/info/debug per `VITE_LOG_LEVEL` | ✅ Fixed |
 | Auth-path console cleanup | Admin OTP, subadmin login, admin sidebar logout, influencer login, notification socket | ✅ Fixed |
 | Debug flags blocked in prod | `debugFlags.js` pattern (orders, order-agent) | ✅ Fixed |

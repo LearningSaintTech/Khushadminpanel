@@ -74,10 +74,10 @@ sequenceDiagram
 ### H1 — Access and refresh JWT stored in `localStorage` + redux-persist
 
 **Files:**
-- `src/redux/GlobalSlice.js` lines 34–47, 62–68
-- `src/redux/Appstore.js` lines 6–10 (`redux-persist/lib/storage` → `localStorage`)
-- `src/orderAgent/components/Auth/Otp.jsx` lines 96–98 (direct write)
-- `src/influencer/influencerapis/authapi.js` lines 74–75 (direct write)
+- `src/shared/store/globalSlice.js` lines 34–47, 62–68
+- `src/shared/store/appStore.js` lines 6–10 (`redux-persist/lib/storage` → `localStorage`)
+- `src/portals/order-agent/auth/OrderAgentOtp.jsx` lines 96–98 (direct write)
+- `src/portals/influencer/auth/authApi.js` lines 74–75 (direct write)
 
 ```javascript
 // GlobalSlice.js — setToken
@@ -95,7 +95,7 @@ if (accessToken) {
 
 ### H2 — Shared `token` localStorage key across all staff panels
 
-**Files:** `src/redux/GlobalSlice.js`, `src/utils/authRole.js` (`clearOtherPanelSessions` clears OTP helper keys only, not JWT)
+**Files:** `src/shared/store/globalSlice.js`, `src/shared/auth/authRole.js` (`clearOtherPanelSessions` clears OTP helper keys only, not JWT)
 
 All panels (admin, subadmin, driver, influencer, support-agent, order-agent, designer) read/write the same `"token"` key.
 
@@ -106,9 +106,9 @@ All panels (admin, subadmin, driver, influencer, support-agent, order-agent, des
 ### H3 — No token refresh flow; refresh token stored but never used
 
 **Files:**
-- `src/admin/services/Apiconnector.js` — no `withCredentials`, no refresh interceptor
-- `src/driver/apis/driverApi.js` line 14 — defines `NEW_ACCESS_TOKEN` endpoint but **nothing calls it**
-- `src/redux/GlobalSlice.js` — stores `refreshToken` but no consumer
+- `src/shared/api/apiConnector.js` — no `withCredentials`, no refresh interceptor
+- `src/portals/driver/driverApi.js` line 14 — defines `NEW_ACCESS_TOKEN` endpoint but **nothing calls it**
+- `src/shared/store/globalSlice.js` — stores `refreshToken` but no consumer
 
 **Impact:** Users are logged out on first 401 after 30 minutes instead of silent refresh. Refresh tokens sit in `localStorage` indefinitely with no lifecycle — pure XSS risk with no benefit.
 
@@ -118,7 +118,7 @@ All panels (admin, subadmin, driver, influencer, support-agent, order-agent, des
 
 ### H4 — Production API URL hardcoded; `VITE_API_BASE_URL` ignored
 
-**File:** `src/admin/services/Apiconnector.js` lines 9–14
+**File:** `src/shared/api/apiConnector.js` lines 9–14
 
 ```javascript
 const apiBaseUrl ="https://api.khushpehno.com/api"
@@ -148,10 +148,10 @@ const apiBaseUrl ="https://api.khushpehno.com/api"
 
 | Issue | File | Lines |
 |-------|------|-------|
-| `console.log("OTP received:", res.data.otp)` | `src/admin/components/Auth/Login.jsx` | 49 |
-| OTP in `navigate(…, { state: { OTP: res.data.otp } })` | `src/admin/components/Auth/Login.jsx` | 51–56 |
-| OTP in router state | `src/orderAgent/components/Auth/Login.jsx` | 54–55 |
-| OTP in router state | `src/supportAgent/components/Auth/Login.jsx` | 56–61 |
+| `console.log("OTP received:", res.data.otp)` | `src/portals/admin/features/auth/AdminLogin.jsx` | 49 |
+| OTP in `navigate(…, { state: { OTP: res.data.otp } })` | `src/portals/admin/features/auth/AdminLogin.jsx` | 51–56 |
+| OTP in router state | `src/portals/order-agent/auth/OrderAgentLogin.jsx` | 54–55 |
+| OTP in router state | `src/portals/support-agent/auth/SupportAgentLogin.jsx` | 56–61 |
 
 **Impact:** OTP visible in browser console, React DevTools, and history state. Combined with backend returning OTP in API response (common in dev), this defeats SMS-only OTP delivery.
 
@@ -161,7 +161,7 @@ const apiBaseUrl ="https://api.khushpehno.com/api"
 
 ### M1 — No JWT expiration check in route guards
 
-**Files:** `src/utils/authRole.js` (`decodeTokenRole`), `src/utils/ProtectedRoute.jsx` lines 46–50
+**Files:** `src/shared/auth/authRole.js` (`decodeTokenRole`), `src/shared/auth/ProtectedRoute.jsx` lines 46–50
 
 `jwt-decode` reads the `role` claim but never checks `exp`. Expired tokens keep UI access until an API call returns 401.
 
@@ -169,7 +169,7 @@ const apiBaseUrl ="https://api.khushpehno.com/api"
 
 ### M2 — `refereshToken` typo may drop refresh token on admin login
 
-**File:** `src/admin/components/Auth/Otp.jsx` line 125
+**File:** `src/portals/admin/features/auth/AdminOtp.jsx` line 125
 
 ```javascript
 const refreshToken = res.data.refereshToken;
@@ -182,9 +182,9 @@ Support-agent OTP handles both spellings (`refreshToken ?? refereshToken`). Admi
 ### M3 — Subadmin module gating is UI-only, not a security boundary
 
 **Files:**
-- `src/components/SubadminModuleGate.jsx`
-- `src/context/ModuleAccessContext.jsx`
-- `src/config/adminPanelModuleMap.js`
+- `src/shared/auth/SubadminModuleGate.jsx`
+- `src/shared/context/ModuleAccessContext.jsx`
+- `src/shared/auth/adminPanelModuleMap.js`
 
 Module access from `GET /api/subadmin/my-module-access` hides sidebar entries and blocks render via `AccessDenied`. Routes are still registered in React Router; there is no per-route server call before render.
 
@@ -203,7 +203,7 @@ Module access from `GET /api/subadmin/my-module-access` hides sidebar entries an
 
 ### M5 — `super_subadmin` normalized to `SUBADMIN` on client
 
-**File:** `src/utils/authRole.js` lines 3–5
+**File:** `src/shared/auth/authRole.js` lines 3–5
 
 ```javascript
 const ROLE_ALIASES = { SUPER_SUBADMIN: "SUBADMIN" };
@@ -217,12 +217,12 @@ Some backend routes omit `super_subadmin` from `allowRoles` (e.g. `adminOrder.ro
 
 | Data | Storage | File |
 |------|---------|------|
-| `admin_userId`, `admin_phone` | `localStorage` | `src/admin/components/Auth/Login.jsx` 47–48 |
-| `userId` (influencer) | `localStorage` | `src/influencer/influencerapis/authapi.js` 35 |
-| `orderAgent_agentId`, `orderAgent_phone` | `localStorage` | `src/orderAgent/components/Auth/Login.jsx` 52–53 |
-| `supportAgent_agentId`, `supportAgent_phone` | `localStorage` | `src/supportAgent/components/Auth/Login.jsx` 54–55 |
-| `subadminUserId`, `subadminPhone` | `sessionStorage` | `src/subadmin/components/Auth/Login.jsx` 40–41 |
-| `driverUserId`, `driverPhone` | `sessionStorage` | `src/driver/drivercomponent/Auth/Login.jsx` 33–34 |
+| `admin_userId`, `admin_phone` | `localStorage` | `src/portals/admin/features/auth/AdminLogin.jsx` 47–48 |
+| `userId` (influencer) | `localStorage` | `src/portals/influencer/auth/authApi.js` 35 |
+| `orderAgent_agentId`, `orderAgent_phone` | `localStorage` | `src/portals/order-agent/auth/OrderAgentLogin.jsx` 52–53 |
+| `supportAgent_agentId`, `supportAgent_phone` | `localStorage` | `src/portals/support-agent/auth/SupportAgentLogin.jsx` 54–55 |
+| `subadminUserId`, `subadminPhone` | `sessionStorage` | `src/portals/subadmin/auth/SubadminLogin.jsx` 40–41 |
+| `driverUserId`, `driverPhone` | `sessionStorage` | `src/portals/driver/auth/DriverLogin.jsx` 33–34 |
 
 **Impact:** Phone numbers and user IDs persist across sessions; lower severity than tokens but unnecessary PII retention.
 
@@ -252,7 +252,7 @@ No secrets today, but `VITE_*` variables are embedded in production JS bundles a
 
 ### M9 — `VITE_GOOGLE_MAPS_EMBED_KEY` exposed in client bundle
 
-**File:** `src/driver/drivercomponent/Home/AssignmentDetails.jsx` line 434
+**File:** `src/portals/driver/orders/AssignmentDetails.jsx` line 434
 
 Embed key is visible in page source. Must be restricted by HTTP referrer in Google Cloud Console.
 
@@ -260,7 +260,7 @@ Embed key is visible in page source. Must be restricted by HTTP referrer in Goog
 
 ### M10 — Influencer logout uses undefined `VITE_BASE_URL`
 
-**File:** `src/influencer/influencercomponents/common/sidebar.jsx` line 31
+**File:** `src/portals/influencer/layout/InfluencerLayout.jsx` line 31
 
 ```javascript
 await fetch(`${import.meta.env.VITE_BASE_URL}/api/influencer/logout`, …)
@@ -274,7 +274,7 @@ await fetch(`${import.meta.env.VITE_BASE_URL}/api/influencer/logout`, …)
 
 | Flag | File |
 |------|------|
-| `VITE_DEBUG_ORDER_AGENT` | `src/orderAgent/orderAgentShared.jsx` |
+| `VITE_DEBUG_ORDER_AGENT` | `src/portals/order-agent/orderAgentShared.jsx` |
 | `VITE_DEBUG_ORDERS` | `src/admin/components/orders/order.jsx` |
 
 When `true` in env used for production build, verbose console logging may leak operational data.
@@ -283,7 +283,7 @@ When `true` in env used for production build, verbose console logging may leak o
 
 ### M12 — JWT payload logged on subadmin OTP verify
 
-**File:** `src/subadmin/components/Auth/Otp.jsx` line 71
+**File:** `src/portals/subadmin/auth/SubadminOtp.jsx` line 71
 
 `console.log("[SUBADMIN_VERIFY][REQ]", …)` and related logs may include sensitive auth context in production if not stripped by build.
 
@@ -293,7 +293,7 @@ When `true` in env used for production build, verbose console logging may leak o
 
 ### L1 — `dangerouslySetInnerHTML` for static CSS keyframes
 
-**File:** `src/admin/components/inventory/centralstock.jsx` lines 726–734
+**File:** `src/portals/admin/features/inventory/CentralStockPage.jsx` lines 726–734
 
 Static `@keyframes` string only. Low XSS risk unless content becomes dynamic.
 
@@ -337,7 +337,7 @@ Examples: `SupportChatMessage.jsx`, `order.jsx`
 
 ### L7 — Hardcoded CDN fallback (public asset bucket)
 
-**File:** `src/utils/resolveCareIconSrc.js` — `https://d3bi5d5em13bi2.cloudfront.net`
+**File:** `src/shared/catalog/resolveCareIconSrc.js` — `https://d3bi5d5em13bi2.cloudfront.net`
 
 Public assets, not a secret.
 
@@ -345,7 +345,7 @@ Public assets, not a secret.
 
 ### L8 — Dead code: unused `axios` import
 
-**File:** `src/admin/components/Section/SectionForm.jsx` line 2
+**File:** `src/portals/admin/features/sections/LegacySectionForm.jsx` line 2
 
 ---
 

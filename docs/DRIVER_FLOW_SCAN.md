@@ -6,7 +6,7 @@ Scan of the **driver (delivery agent)** flow in Khush-admin: what exists, what�
 
 ## 1. Current Driver Structure
 
-### 1.1 Routes (`src/routes/driverroutes.jsx`)
+### 1.1 Routes (`src/app/routes/DriverRoutes.jsx`)
 
 | Route | Component | Purpose |
 |-------|-----------|--------|
@@ -29,7 +29,7 @@ Scan of the **driver (delivery agent)** flow in Khush-admin: what exists, what�
 
 **Layout:** Routes under `BottomNavLayout` use the bottom navbar (Dashboard, Order History, Profile). Order details, payment, and reason screens are full-screen without bottom nav.
 
-**Auth:** Driver routes are **not** wrapped in `ProtectedRoute`. Any user can open `/driver/login` or `/driver/dashboard` without a token. `ProtectedRoute` exists in `src/utils/ProtectedRoute.jsx` and supports `DRIVER` (redirect to `/driver/login`), but it is not used in `driverroutes.jsx`.
+**Auth:** Driver routes are **not** wrapped in `ProtectedRoute`. Any user can open `/driver/login` or `/driver/dashboard` without a token. `ProtectedRoute` exists in `src/shared/auth/ProtectedRoute.jsx` and supports `DRIVER` (redirect to `/driver/login`), but it is not used in `driverroutes.jsx`.
 
 ---
 
@@ -62,11 +62,11 @@ All delivery-agent APIs expect **Bearer token** for role `driver` and use the sa
 | **Profile** | ❌ No API | Static "Ace Smith" card. No `GET /api/delivery-agent/profile` (or equivalent). |
 | **Payment (Cash/Online)** | ❌ No API | UI only; no link to assignment or COD/online confirmation. |
 
-**Conclusion:** The driver flow is a **UI-only mockup**. No driver-specific API module exists; `src/admin/apis/Driverapi.js` is for **admin** panel (create/list/update delivery agents), not for the driver app.
+**Conclusion:** The driver flow is a **UI-only mockup**. No driver-specific API module exists; `src/portals/admin/features/drivers/driversApi.js` is for **admin** panel (create/list/update delivery agents), not for the driver app.
 
 ### 2.3 Shared API Setup
 
-- **API client:** `src/admin/services/Apiconnector.js` – single axios instance, `baseURL: "http://192.168.1.44"`, no `/api` in base. Token from `localStorage.getItem("token")`; all admin/influencer/driver would share this key if driver ever called APIs.
+- **API client:** `src/shared/api/apiConnector.js` – single axios instance, `baseURL: "http://192.168.1.44"`, no `/api` in base. Token from `localStorage.getItem("token")`; all admin/influencer/driver would share this key if driver ever called APIs.
 - Driver app does **not** import or use this (or any) API layer.
 
 ---
@@ -102,19 +102,19 @@ Right now, **none** of these screens call the backend; they use dummy data and l
 
 | Path | Role |
 |------|------|
-| `src/routes/driverroutes.jsx` | Driver route definitions |
-| `src/driver/drivercomponent/Auth/Login.jsx` | Driver login UI (no API) |
-| `src/driver/drivercomponent/Auth/Otp.jsx` | Driver OTP UI (no API) |
-| `src/driver/drivercomponent/dashboard/home.jsx` | Dashboard – dummy orders, local toggle |
-| `src/driver/drivercomponent/dashboard/Exchangeorder.jsx` | Exchange orders – dummy list |
+| `src/app/routes/DriverRoutes.jsx` | Driver route definitions |
+| `src/portals/driver/auth/DriverLogin.jsx` | Driver login UI (no API) |
+| `src/portals/driver/auth/DriverOtp.jsx` | Driver OTP UI (no API) |
+| `src/portals/driver/dashboard/DriverHome.jsx` | Dashboard – dummy orders, local toggle |
+| `src/portals/driver/dashboard/DriverExchangeOrders.jsx` | Exchange orders – dummy list |
 | `src/driver/drivercomponent/Home/orderdetails.jsx` | Order details – static content |
-| `src/driver/drivercomponent/order/orderHistory.jsx` | Order history – dummy list |
+| `src/portals/driver/orders/OrderHistory.jsx` | Order history – dummy list |
 | `src/driver/drivercomponent/order/Deliveredorderhstory.jsx` | Delivered history – static |
 | `src/driver/drivercomponent/Payment/Payment.jsx` | Payment mode – UI only |
-| `src/driver/drivercomponent/Profile/Profile.jsx` | Profile – static |
-| `src/admin/apis/Driverapi.js` | **Admin** delivery-agent CRUD (not driver app) |
-| `src/admin/services/Apiconnector.js` | Shared axios + token (not used by driver today) |
-| `src/utils/ProtectedRoute.jsx` | Supports DRIVER; not used in driver routes |
+| `src/portals/driver/profile/DriverProfile.jsx` | Profile – static |
+| `src/portals/admin/features/drivers/driversApi.js` | **Admin** delivery-agent CRUD (not driver app) |
+| `src/shared/api/apiConnector.js` | Shared axios + token (not used by driver today) |
+| `src/shared/auth/ProtectedRoute.jsx` | Supports DRIVER; not used in driver routes |
 
 ---
 

@@ -1,3 +1,5 @@
+> **Done on 28 Dec 2026.** The current layout is described in the [README](../README.md). This plan is kept only for history.
+
 # Khushadminpanel — folder restructure plan
 
 **Status:** proposal only. No files will be moved until you give the command.

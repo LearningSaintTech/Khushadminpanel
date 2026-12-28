@@ -136,13 +136,13 @@ sequenceDiagram
 
 | File | Change |
 |------|--------|
-| `src/utils/authRole.js` | `getRoleFromPathname()` |
-| `src/utils/authSession.js` | JWT/path-first `resolveRefreshRole`, `refreshAccessTokenWithFallback` |
-| `src/utils/sessionLogout.js` | **New** — server + client logout |
-| `src/admin/services/Apiconnector.js` | Role sync on refresh; server logout on 401; skip order-agent |
-| `src/context/AuthSessionContext.jsx` | Fallback refresh; server logout on invalid session |
-| `src/utils/ProtectedRoute.jsx` | Hooks-safe role sync; server logout on wrong role |
-| `src/context/ModuleAccessContext.jsx` | JWT-first role for module fetch |
+| `src/shared/auth/authRole.js` | `getRoleFromPathname()` |
+| `src/shared/auth/authSession.js` | JWT/path-first `resolveRefreshRole`, `refreshAccessTokenWithFallback` |
+| `src/shared/auth/sessionLogout.js` | **New** — server + client logout |
+| `src/shared/api/apiConnector.js` | Role sync on refresh; server logout on 401; skip order-agent |
+| `src/shared/context/AuthSessionContext.jsx` | Fallback refresh; server logout on invalid session |
+| `src/shared/auth/ProtectedRoute.jsx` | Hooks-safe role sync; server logout on wrong role |
+| `src/shared/context/ModuleAccessContext.jsx` | JWT-first role for module fetch |
 
 ---
 
