@@ -3,7 +3,7 @@ import { apiConnector } from "../../../../../shared/api/apiConnector";
 // ✅ Orders Endpoints
 const orderEndpoints = {
   // Get All Orders (with pagination + search + status + date range + sort)
-  GET_ORDERS: (page = 1, limit = 10, search = "", status = "", startDate = "", endDate = "", sortBy = "createdAt", sortOrder = "desc", deliveryType = "", paymentStatus = "", paymentMode = "", itemStatusConsistency = "", city = "", exchangeOnly = false, returnOnly = false, searchExact = false, paymentFilters = "") => {
+  GET_ORDERS: (page = 1, limit = 10, search = "", status = "", startDate = "", endDate = "", sortBy = "createdAt", sortOrder = "desc", deliveryType = "", paymentStatus = "", paymentMode = "", itemStatusConsistency = "", city = "", exchangeOnly = false, returnOnly = false, searchExact = false, paymentFilters = "", itemId = "", size = "") => {
     let url = `/admin/orders?page=${page}&limit=${limit}`;
 
     if (search) {
@@ -66,6 +66,14 @@ const orderEndpoints = {
       url += "&returnOnly=true";
     }
 
+    if (itemId) {
+      url += `&itemId=${encodeURIComponent(itemId)}`;
+    }
+
+    if (size) {
+      url += `&size=${encodeURIComponent(size)}`;
+    }
+
     return url;
   },
   GET_SIDEBAR_COUNTS: ({ view = "item" } = {}) => {
@@ -77,7 +85,7 @@ const orderEndpoints = {
   `/order/invoice/${orderId}/${itemId}`,
 
   // Get All Order Items (item-based list for admin)
-  GET_ORDER_ITEMS: (page = 1, limit = 20, search = "", orderStatus = "", itemStatus = "", startDate = "", endDate = "", deliveryType = "", paymentStatus = "", paymentMode = "", city = "", exchangeOnly = false, returnOnly = false, shippingProvider = "", searchExact = false, paymentFilters = "") => {
+  GET_ORDER_ITEMS: (page = 1, limit = 20, search = "", orderStatus = "", itemStatus = "", startDate = "", endDate = "", deliveryType = "", paymentStatus = "", paymentMode = "", city = "", exchangeOnly = false, returnOnly = false, shippingProvider = "", searchExact = false, paymentFilters = "", itemId = "", size = "") => {
     let url = `/admin/orders/items?page=${page}&limit=${limit}`;
     if (search) url += `&search=${encodeURIComponent(search)}`;
     if (searchExact) url += "&searchExact=true";
@@ -95,6 +103,8 @@ const orderEndpoints = {
     if (shippingProvider) {
       url += `&shippingProvider=${encodeURIComponent(shippingProvider)}`;
     }
+    if (itemId) url += `&itemId=${encodeURIComponent(itemId)}`;
+    if (size) url += `&size=${encodeURIComponent(size)}`;
     return url;
   },
 
@@ -290,11 +300,14 @@ export const downloadStaleOrdersExcel = (hours = 24) => {
 export const runStaleOrderAlertEmail = (hours = 24) => {
   return apiConnector("POST", orderEndpoints.STALE_ORDERS_RUN, { hours });
 };
+/** Items (with picture) and sizes that were ever ordered, for the list filters. */
+export const getOrderFilterOptions = () => apiConnector("GET", "/admin/orders/filter-options");
+
 // ✅ Get All Orders
-export const getOrders = (page, limit, search, status, startDate, endDate, sortBy, sortOrder, deliveryType, paymentStatus, paymentMode, itemStatusConsistency = "", city = "", exchangeOnly = false, returnOnly = false, searchExact = false, paymentFilters = "", requestConfig = {}) => {
+export const getOrders = (page, limit, search, status, startDate, endDate, sortBy, sortOrder, deliveryType, paymentStatus, paymentMode, itemStatusConsistency = "", city = "", exchangeOnly = false, returnOnly = false, searchExact = false, paymentFilters = "", requestConfig = {}, itemId = "", size = "") => {
   return apiConnector(
     "GET",
-    orderEndpoints.GET_ORDERS(page, limit, search, status, startDate, endDate, sortBy, sortOrder, deliveryType, paymentStatus, paymentMode, itemStatusConsistency, city, exchangeOnly, returnOnly, searchExact, paymentFilters),
+    orderEndpoints.GET_ORDERS(page, limit, search, status, startDate, endDate, sortBy, sortOrder, deliveryType, paymentStatus, paymentMode, itemStatusConsistency, city, exchangeOnly, returnOnly, searchExact, paymentFilters, itemId, size),
     null,
     {},
     {},
@@ -303,10 +316,10 @@ export const getOrders = (page, limit, search, status, startDate, endDate, sortB
 };
 
 // ✅ Get All Order Items (item-based list)
-export const getOrderItems = (page, limit, search, orderStatus, itemStatus, startDate, endDate, deliveryType, paymentStatus, paymentMode, city = "", exchangeOnly = false, returnOnly = false, shippingProvider = "", searchExact = false, paymentFilters = "", requestConfig = {}) => {
+export const getOrderItems = (page, limit, search, orderStatus, itemStatus, startDate, endDate, deliveryType, paymentStatus, paymentMode, city = "", exchangeOnly = false, returnOnly = false, shippingProvider = "", searchExact = false, paymentFilters = "", requestConfig = {}, itemId = "", size = "") => {
   return apiConnector(
     "GET",
-    orderEndpoints.GET_ORDER_ITEMS(page, limit, search, orderStatus, itemStatus, startDate, endDate, deliveryType, paymentStatus, paymentMode, city, exchangeOnly, returnOnly, shippingProvider, searchExact, paymentFilters),
+    orderEndpoints.GET_ORDER_ITEMS(page, limit, search, orderStatus, itemStatus, startDate, endDate, deliveryType, paymentStatus, paymentMode, city, exchangeOnly, returnOnly, shippingProvider, searchExact, paymentFilters, itemId, size),
     null,
     {},
     {},

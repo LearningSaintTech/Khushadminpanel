@@ -13,6 +13,7 @@ import ReturnAction from "./actions/ReturnAction";
 import ExchangeAction from "./actions/ExchangeAction";
 import SyncTrackingAction from "./actions/SyncTrackingAction";
 import RefundAction from "./actions/RefundAction";
+import { needsBlitzPickup, reverseAwbFromDoc } from "./actions/reversePickupParts";
 
 async function copyText(value, label = "Copied") {
   const text = value == null ? "" : String(value);
@@ -101,6 +102,7 @@ function resolveCustomer(order) {
 
 function lineAwb(it) {
   return (
+    (it?.shippingProvider === "BLITZSHIPZ" && it?.blitzshipz?.awb) ||
     it?.shadowfax?.awb ||
     it?.delhivery?.waybill ||
     it?.delhivery?.lrn ||
@@ -108,19 +110,6 @@ function lineAwb(it) {
     it?.shiprocket?.awb_code ||
     it?.trackingId ||
     it?.awb ||
-    null
-  );
-}
-
-function reverseAwbFromDoc(doc) {
-  if (!doc || typeof doc !== "object") return null;
-  return (
-    doc?.shadowfax?.returnPickup?.awb ||
-    doc?.delhivery?.returnPickup?.waybill ||
-    doc?.returnPickup?.awb ||
-    doc?.returnPickup?.waybill ||
-    doc?.returnPickup?.manualTrackingId ||
-    doc?.pickupAwb ||
     null
   );
 }
@@ -335,6 +324,16 @@ export default function SupportCaseWorkspace({
                     {awb ? (
                       <div className="mt-0.5 flex items-center gap-1">
                         <CopyChip value={awb} label="AWB copied" prefix="AWB" />
+                        {it.shippingProvider === "BLITZSHIPZ" ? (
+                          <a
+                            className="text-stone-500 underline hover:text-stone-900"
+                            href={it.blitzshipz?.trackingUrl || it.trackingUrl || undefined}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            BlitzShipz{it.blitzshipz?.vendorName ? ` (${it.blitzshipz.vendorName})` : ""}
+                          </a>
+                        ) : null}
                       </div>
                     ) : null}
                     {returns.length === 0 && exchanges.length === 0 ? (
@@ -351,6 +350,12 @@ export default function SupportCaseWorkspace({
                           <div className="font-semibold text-[12px] uppercase tracking-wide text-amber-800">
                             Return · {r.status || "—"}
                           </div>
+                          {needsBlitzPickup(r) ? (
+                            <div className="text-[12px] font-semibold text-red-700">
+                              Pickup not booked. Use Schedule open to book it.
+                              {r.blitzshipz?.returnPickup?.lastError ? ` Last try: ${r.blitzshipz.returnPickup.lastError}` : null}
+                            </div>
+                          ) : null}
                           <CopyChip value={rid} label="Return ID copied" prefix="ID" />
                           {rAwb ? (
                             <CopyChip value={rAwb} label="AWB copied" prefix="RVP" />
@@ -377,6 +382,12 @@ export default function SupportCaseWorkspace({
                           <div className="font-semibold text-[12px] uppercase tracking-wide text-sky-800">
                             Exchange · {ex.status || "—"}
                           </div>
+                          {needsBlitzPickup(ex) ? (
+                            <div className="text-[12px] font-semibold text-red-700">
+                              Pickup not booked. Use Schedule open to book it.
+                              {ex.blitzshipz?.returnPickup?.lastError ? ` Last try: ${ex.blitzshipz.returnPickup.lastError}` : null}
+                            </div>
+                          ) : null}
                           <CopyChip value={eid} label="Exchange ID copied" prefix="ID" />
                           {rAwb ? (
                             <CopyChip value={rAwb} label="AWB copied" prefix="RVP" />

@@ -3,8 +3,38 @@ import { fieldClass, labelClass } from "./actionStyles";
 
 /** Pieces the Return and Exchange actions share. `kind` is "Return" or "Exchange". */
 
+const isBlitzItem = (item) => Boolean(item?.blitzshipz?.awb && item?.blitzshipz?.orderId);
+
+/** Pickup number of a return or exchange, whichever courier has it. */
+export function reverseAwbFromDoc(doc) {
+  if (!doc || typeof doc !== "object") return null;
+  return (
+    doc.blitzshipz?.returnPickup?.awb ||
+    doc.blitzshipz?.returnPickup?.reverseOrderId ||
+    doc.shadowfax?.returnPickup?.awb ||
+    doc.delhivery?.returnPickup?.waybill ||
+    doc.returnPickup?.awb ||
+    doc.returnPickup?.waybill ||
+    doc.returnPickup?.manualTrackingId ||
+    doc.pickupAwb ||
+    null
+  );
+}
+
+/** BlitzShipz return or exchange that is approved but has no pickup booked. */
+export function needsBlitzPickup(doc) {
+  return (
+    doc?.returnPickupMethod === "BLITZSHIPZ" &&
+    ["returnApproved", "exchangeApproved", "pickupScheduled"].includes(doc.status) &&
+    !reverseAwbFromDoc(doc)
+  );
+}
+
 export function inferPickupHint(item, kind) {
   if (!item) return "Carrier resolved from original forward shipment on approve.";
+  if (isBlitzItem(item)) {
+    return "Delivered with BlitzShipz. Approving books the pickup with BlitzShipz and charges its wallet.";
+  }
   if (item?.shadowfax?.awb) {
     return "Forward was Shadowfax → approve will book Shadowfax reverse pickup.";
   }
@@ -109,6 +139,9 @@ export function OutcomeChoice({ kind, intent, onChange }) {
 }
 
 export function ShippingOptions({
+  item,
+  bookBlitzshipz,
+  setBookBlitzshipz,
   bookShadowfax,
   setBookShadowfax,
   bookDelhivery,
@@ -121,22 +154,35 @@ export function ShippingOptions({
       <p className="text-[12px] font-semibold uppercase tracking-wide text-stone-500">
         Shipping partner options
       </p>
-      <label className="flex items-center gap-2 text-sm text-stone-700">
-        <input
-          type="checkbox"
-          checked={bookShadowfax}
-          onChange={(e) => setBookShadowfax(e.target.checked)}
-        />
-        Book with Shadowfax if method is Shadowfax manual
-      </label>
-      <label className="flex items-center gap-2 text-sm text-stone-700">
-        <input
-          type="checkbox"
-          checked={bookDelhivery}
-          onChange={(e) => setBookDelhivery(e.target.checked)}
-        />
-        Book with Delhivery if method is Delhivery manual
-      </label>
+      {isBlitzItem(item) ? (
+        <label className="flex items-center gap-2 text-sm text-stone-700">
+          <input
+            type="checkbox"
+            checked={bookBlitzshipz}
+            onChange={(e) => setBookBlitzshipz(e.target.checked)}
+          />
+          Book with BlitzShipz (charges the BlitzShipz wallet)
+        </label>
+      ) : (
+        <>
+          <label className="flex items-center gap-2 text-sm text-stone-700">
+            <input
+              type="checkbox"
+              checked={bookShadowfax}
+              onChange={(e) => setBookShadowfax(e.target.checked)}
+            />
+            Book with Shadowfax if method is Shadowfax manual
+          </label>
+          <label className="flex items-center gap-2 text-sm text-stone-700">
+            <input
+              type="checkbox"
+              checked={bookDelhivery}
+              onChange={(e) => setBookDelhivery(e.target.checked)}
+            />
+            Book with Delhivery if method is Delhivery manual
+          </label>
+        </>
+      )}
       <div>
         <label className={labelClass}>Manual reverse AWB (optional)</label>
         <input

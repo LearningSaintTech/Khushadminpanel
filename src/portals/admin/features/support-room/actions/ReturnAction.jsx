@@ -9,6 +9,7 @@ import { getBackendErrorMessage, RETURN_REASON_OPTIONS } from "../../../../../sh
 import { fieldClass, labelClass } from "./actionStyles";
 import {
   inferPickupHint,
+  needsBlitzPickup,
   ModeTabs,
   OutcomeChoice,
   ReasonAndSubmit,
@@ -44,7 +45,7 @@ export default function ReturnAction({ order, onDone }) {
   const scheduleableReturns = useMemo(
     () =>
       allReturns.filter((r) =>
-        ["returnRequested", "returnApproved"].includes(r.status)
+        ["returnRequested", "returnApproved"].includes(r.status) || needsBlitzPickup(r)
       ),
     [allReturns]
   );
@@ -59,6 +60,7 @@ export default function ReturnAction({ order, onDone }) {
   const [supportReason, setSupportReason] = useState("");
   const [bookShadowfax, setBookShadowfax] = useState(true);
   const [bookDelhivery, setBookDelhivery] = useState(true);
+  const [bookBlitzshipz, setBookBlitzshipz] = useState(true);
   const [manualTrackingId, setManualTrackingId] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -91,6 +93,7 @@ export default function ReturnAction({ order, onDone }) {
           intent,
           bookShadowfax: intent === "schedule" ? bookShadowfax : undefined,
           bookDelhivery: intent === "schedule" ? bookDelhivery : undefined,
+          bookBlitzshipz: intent === "schedule" ? bookBlitzshipz : undefined,
           manualTrackingId:
             intent === "schedule" && manualTrackingId.trim()
               ? manualTrackingId.trim()
@@ -113,6 +116,7 @@ export default function ReturnAction({ order, onDone }) {
           adminRemark: supportReason,
           bookShadowfax,
           bookDelhivery,
+          bookBlitzshipz,
           manualTrackingId: manualTrackingId.trim() || undefined,
         });
         const data = res?.data?.data || res?.data || {};
@@ -255,6 +259,13 @@ export default function ReturnAction({ order, onDone }) {
 
       {(mode === "create" && intent === "schedule") || mode === "scheduleExisting" ? (
         <ShippingOptions
+          item={
+            mode === "create"
+              ? selectedItem
+              : scheduleableReturns.find((x) => String(x._id || x.id) === String(returnId))?.line
+          }
+          bookBlitzshipz={bookBlitzshipz}
+          setBookBlitzshipz={setBookBlitzshipz}
           bookShadowfax={bookShadowfax}
           setBookShadowfax={setBookShadowfax}
           bookDelhivery={bookDelhivery}

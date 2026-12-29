@@ -4,6 +4,7 @@ import { resolveOrderCustomer } from "../utils/customerDisplay.js";
 import {
   getOrders,
   getOrderItems,
+  getOrderFilterOptions,
   getSingleOrder,
   updateOrderItemStatus,
   updateWholeOrderStatus,
@@ -69,7 +70,7 @@ import { ALL_STATUS_OPTIONS, getStatusChangeOptions } from "../utils/statusOptio
 import SafeExternalLink from "../../../../../shared/components/SafeExternalLink.jsx";
 import { getSafeHttpHref, openSafeExternalUrl } from "../../../../../shared/lib/safeUrl.js";
 import { ActiveFilters } from "../../../../../shared/ui/FilterMenu.jsx";
-import { DownloadMenu, OrdersFilterMenu, StatusSelect, ViewMenu } from "../components/OrdersToolbar.jsx";
+import { DownloadMenu, OrdersFilterMenu } from "../components/OrdersToolbar.jsx";
 import { PanelRow, PanelSection, ProgressSteps, SidePanel } from "../../../../../shared/ui/SidePanel.jsx";
 import { Crumbs } from "../../../../../shared/ui/Crumbs";
 import { persistVisibleColumns, defaultVisibleKeysFor } from "../../../../../shared/lib/columnPickerUtils";
@@ -1591,7 +1592,7 @@ function getLatestOrderNote(order) {
 }
 
 /** Picture, name, and size / colour / quantity of one order line. */
-function OrderLineSummary({ item, more = 0, extra = null, onPickImage }) {
+function OrderLineSummary({ item, extra = null, onPickImage }) {
   const variant = item?.variant || {};
   const name = getLineProductDisplayName(item) || "—";
   const facts = [variant.size, variant.color, item?.quantity ? `Qty ${item.quantity}` : null]
@@ -1608,11 +1609,6 @@ function OrderLineSummary({ item, more = 0, extra = null, onPickImage }) {
         </p>
         <p className="truncate text-[12px] text-stone-500">
           {facts || "—"}
-          {more > 0 ? (
-            <span className="ml-1 font-medium text-brand-700">
-              +{more} more item{more > 1 ? "s" : ""}
-            </span>
-          ) : null}
         </p>
         {extra}
       </div>
@@ -2455,6 +2451,9 @@ const DELIVERY_PARTNER_FILTER_OPTIONS = [
 
 /** The list filters as the Filters box shows them; each is one dropdown or field. */
 const NO_LIST_FILTERS = {
+  status: "all",
+  item: "",
+  size: "",
   from: "",
   to: "",
   payment: "",
@@ -2479,6 +2478,9 @@ const LIST_FILTER_OPTIONS = {
   ],
 };
 const LIST_FILTER_LABELS = {
+  status: "Status",
+  item: "Item",
+  size: "Size",
   from: "From",
   to: "To",
   payment: "Payment",
@@ -4540,6 +4542,10 @@ const Orders = ({
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [cityFilter, setCityFilter] = useState("");
+  /** An item id and a size; with both, one order line must match both. */
+  const [lineFilter, setLineFilter] = useState({ item: "", size: "" });
+  /** Choices for these two, read when the Filters box is first opened. */
+  const [lineChoices, setLineChoices] = useState({ items: [], sizes: [], loading: false, loaded: false });
   const [sortOrder, setSortOrder] = useState("desc");
   /** Filters both By order and By item lists (sent as ?deliveryType= to API) */
   const [deliveryTypeFilters, setDeliveryTypeFilters] = useState([]);
@@ -5723,6 +5729,8 @@ const Orders = ({
         searchExact,
         paymentFiltersParam,
         { signal: ac.signal },
+        lineFilter.item,
+        lineFilter.size,
       );
       if (ac.signal.aborted) return;
       // Backend: successResponse → { success, message, data: { orders, pagination } }
@@ -5777,7 +5785,7 @@ const Orders = ({
     } finally {
       if (!ac.signal.aborted) setLoading(false);
     }
-  }, [pagination.page, pagination.limit, search, searchExact, statusFilters, lineConsistencyFilter, dateFrom, dateTo, sortOrder, deliveryTypeFilters, paymentFilters, cityFilter, exchangeOnly, returnOnly]);
+  }, [pagination.page, pagination.limit, search, searchExact, statusFilters, lineConsistencyFilter, dateFrom, dateTo, sortOrder, deliveryTypeFilters, paymentFilters, cityFilter, lineFilter, exchangeOnly, returnOnly]);
 
   useEffect(() => {
     if (viewMode === VIEW_ORDER && !selectedOrder) {
@@ -5813,6 +5821,8 @@ const Orders = ({
         searchExact,
         paymentFiltersParam,
         { signal: ac.signal },
+        lineFilter.item,
+        lineFilter.size,
       );
       if (ac.signal.aborted) return;
       dbgOrders("getOrderItems:response", res);
@@ -5848,7 +5858,7 @@ const Orders = ({
     } finally {
       if (!ac.signal.aborted) setItemLoading(false);
     }
-  }, [itemPagination.page, itemPagination.limit, itemSearch, searchExact, itemStatusFilters, shippingProviderFilter, deliveryTypeFilters, paymentFilters, cityFilter, exchangeOnly, returnOnly, dateFrom, dateTo]);
+  }, [itemPagination.page, itemPagination.limit, itemSearch, searchExact, itemStatusFilters, shippingProviderFilter, deliveryTypeFilters, paymentFilters, cityFilter, lineFilter, exchangeOnly, returnOnly, dateFrom, dateTo]);
 
   useEffect(() => {
     if (viewMode === VIEW_ITEM) fetchOrderItems();
@@ -5954,6 +5964,7 @@ const Orders = ({
     dateFrom,
     dateTo,
     cityFilter,
+    lineFilter,
     sortOrder,
     deliveryTypeFilters,
     paymentFilters,
@@ -5971,6 +5982,7 @@ const Orders = ({
     dateFrom,
     dateTo,
     cityFilter,
+    lineFilter,
     deliveryTypeFilters,
     paymentFilters,
     exchangeOnly,
@@ -8057,10 +8069,23 @@ const Orders = ({
     setPagination((p) => ({ ...p, page: 1 }));
     setItemPagination((p) => ({ ...p, page: 1 }));
   };
-  const applyQuickFilter = (key) => {
-    const statuses = [...quickFilters, ...singleStatuses].find((option) => option.key === key)?.statuses || [];
-    (isOrderView ? setStatusFilters : setItemStatusFilters)(statuses);
-    goToFirstPage();
+  /** Opened from a link with its own set of statuses: kept until another status is picked. */
+  const linkedStatuses = activeQuickFilter ? [] : [{ value: "linked", label: `${listStatuses.length} statuses` }];
+  const listFilterOptions = {
+    ...LIST_FILTER_OPTIONS,
+    status: [...linkedStatuses, ...[...quickFilters, ...singleStatuses].map(({ key, label }) => ({ value: key, label }))],
+    size: [{ value: "", label: "All sizes" }, ...lineChoices.sizes.map((size) => ({ value: size, label: size }))],
+  };
+  const loadLineChoices = async () => {
+    if (lineChoices.loaded || lineChoices.loading) return;
+    setLineChoices((prev) => ({ ...prev, loading: true }));
+    try {
+      const res = await getOrderFilterOptions();
+      setLineChoices({ items: res?.data?.items || [], sizes: res?.data?.sizes || [], loading: false, loaded: true });
+    } catch (err) {
+      setLineChoices((prev) => ({ ...prev, loading: false }));
+      toast.error(apiErrMessage(err, "Could not load the items and sizes."));
+    }
   };
 
   /** Status and search go along to the other view, so switching never shows a different set. */
@@ -8085,6 +8110,8 @@ const Orders = ({
 
   // The server filters couriers for items only, and mixed statuses and sorting for orders only.
   const listFilterFields = [
+    "status",
+    "size",
     "payment",
     "delivery",
     ...(exchangeOnly ? [] : ["courier"]),
@@ -8092,6 +8119,9 @@ const Orders = ({
     ...(isOrderView && !exchangeOnly ? ["mixed"] : []),
   ];
   const listFilterValues = {
+    status: activeQuickFilter || "linked",
+    item: lineFilter.item,
+    size: lineFilter.size,
     from: dateFrom,
     to: dateTo,
     payment: paymentFilters[0] || "",
@@ -8108,11 +8138,19 @@ const Orders = ({
       const shown =
         key === "from" || key === "to"
           ? new Date(`${value}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
-          : LIST_FILTER_OPTIONS[key]?.find((opt) => opt.value === value)?.label || value;
+          : key === "item"
+            ? lineChoices.items.find((item) => item.id === value)?.name || value
+            : listFilterOptions[key]?.find((opt) => opt.value === value)?.label || value;
       return { key, label: `${LIST_FILTER_LABELS[key]}: ${shown}` };
     });
   const applyListFilters = (next) => {
-    if (next.courier && isOrderView) switchListView(VIEW_ITEM);
+    const toItems = Boolean(next.courier) && isOrderView;
+    if (toItems) switchListView(VIEW_ITEM);
+    if (next.status !== "linked") {
+      const statuses = [...quickFilters, ...singleStatuses].find((option) => option.key === next.status)?.statuses || [];
+      (isOrderView && !toItems ? setStatusFilters : setItemStatusFilters)(statuses);
+    }
+    setLineFilter({ item: next.item, size: next.size });
     setDateFrom(next.from);
     setDateTo(next.to);
     setPaymentFilters(next.payment ? [next.payment] : []);
@@ -8439,31 +8477,36 @@ const Orders = ({
         return order.user?.email || order.userId?.email || "—";
       case "productName": {
         const items = orderLineItems(order, lineStackFilterProps);
-        const first = items[0];
-        if (!first) return <span className="text-xs text-gray-400">—</span>;
-        const swap = exchangeOnly ? formatExchangeSwapSummary(first) : "";
+        if (!items.length) return <span className="text-xs text-gray-400">—</span>;
         const gift = getOrderGift(order);
         return (
-          <OrderLineSummary
-            item={first}
-            more={items.length - 1}
-            onPickImage={setZoomImageUrl}
-            extra={
-              <>
-                {swap ? (
-                  <p className="truncate text-[12px] leading-tight text-stone-500" title={swap}>
-                    {swap}
-                  </p>
-                ) : null}
-                {gift ? (
-                  <p className="truncate text-[12px] font-medium leading-tight text-emerald-700">
-                    Gift: {gift.name || "yes"}
-                  </p>
-                ) : null}
-                <OrderLineBindOfferNote bindOffer={first.bindOffer} />
-              </>
-            }
-          />
+          <div className="min-w-0 space-y-2">
+            {items.map((item, index) => {
+              const swap = exchangeOnly ? formatExchangeSwapSummary(item) : "";
+              return (
+                <OrderLineSummary
+                  key={item._id || `${item.sku || ""}-${index}`}
+                  item={item}
+                  onPickImage={setZoomImageUrl}
+                  extra={
+                    <>
+                      {swap ? (
+                        <p className="truncate text-[12px] leading-tight text-stone-500" title={swap}>
+                          {swap}
+                        </p>
+                      ) : null}
+                      <OrderLineBindOfferNote bindOffer={item.bindOffer} />
+                    </>
+                  }
+                />
+              );
+            })}
+            {gift ? (
+              <p className="truncate text-[12px] font-medium leading-tight text-emerald-700">
+                Gift: {gift.name || "yes"}
+              </p>
+            ) : null}
+          </div>
         );
       }
       case "productId":
@@ -9497,21 +9540,54 @@ const Orders = ({
                       className={`${ui.inputCompact} h-8 min-w-0 pl-8`}
                     />
                   </div>
-                  <div className="min-w-0 flex-1 sm:flex-none">
-                    <StatusSelect
-                      groups={quickFilters}
-                      single={singleStatuses}
-                      value={activeQuickFilter}
-                      onChange={applyQuickFilter}
-                    />
-                  </div>
                   <OrdersFilterMenu
                     count={activeListFilters.length}
                     applied={listFilterValues}
                     cleared={NO_LIST_FILTERS}
                     fields={listFilterFields}
-                    options={LIST_FILTER_OPTIONS}
-                    courierHint={isOrderView ? "Picking a courier shows the list by item." : ""}
+                    options={listFilterOptions}
+                    items={lineChoices.items}
+                    itemsLoading={lineChoices.loading}
+                    onOpen={loadLineChoices}
+                    courierHint={isOrderView ? "Shows the list by item." : ""}
+                    view={{
+                      choices: [
+                        ...(exchangeOnly
+                          ? []
+                          : [
+                              {
+                                label: "List by",
+                                value: viewMode,
+                                onChange: switchListView,
+                                options: [
+                                  { value: VIEW_ORDER, label: "By order" },
+                                  { value: VIEW_ITEM, label: "By item" },
+                                ],
+                              },
+                            ]),
+                        ...(isOrderView
+                          ? []
+                          : [
+                              {
+                                label: "Layout",
+                                value: itemListViewMode,
+                                onChange: setItemListView,
+                                options: [
+                                  { value: "table", label: "Table" },
+                                  { value: "cards", label: "Cards" },
+                                ],
+                              },
+                            ]),
+                      ],
+                      columns: isOrderView
+                        ? ORDER_LIST_TABLE_COLUMNS
+                        : itemListViewMode === "table"
+                          ? ITEM_LIST_TABLE_COLUMNS
+                          : null,
+                      visibleKeys: isOrderView ? orderListVisibleColumns : itemListVisibleColumns,
+                      onToggle: isOrderView ? toggleOrderListColumn : toggleItemListColumn,
+                      onReset: isOrderView ? resetOrderListColumns : resetItemListColumns,
+                    }}
                     onApply={applyListFilters}
                   />
                   <DownloadMenu
@@ -9521,46 +9597,6 @@ const Orders = ({
                     busy={manufacturingPdfLoading || manufacturingExcelLoading}
                     onPdf={handleDownloadManufacturingPdf}
                     onExcel={handleDownloadManufacturingExcel}
-                  />
-                  <ViewMenu
-                    choices={[
-                      ...(exchangeOnly
-                        ? []
-                        : [
-                            {
-                              label: "List by",
-                              value: viewMode,
-                              onChange: switchListView,
-                              options: [
-                                { value: VIEW_ORDER, label: "By order" },
-                                { value: VIEW_ITEM, label: "By item" },
-                              ],
-                            },
-                          ]),
-                      ...(isOrderView
-                        ? []
-                        : [
-                            {
-                              label: "Layout",
-                              value: itemListViewMode,
-                              onChange: setItemListView,
-                              options: [
-                                { value: "table", label: "Table" },
-                                { value: "cards", label: "Cards" },
-                              ],
-                            },
-                          ]),
-                    ]}
-                    columns={
-                      isOrderView
-                        ? ORDER_LIST_TABLE_COLUMNS
-                        : itemListViewMode === "table"
-                          ? ITEM_LIST_TABLE_COLUMNS
-                          : null
-                    }
-                    visibleKeys={isOrderView ? orderListVisibleColumns : itemListVisibleColumns}
-                    onToggle={isOrderView ? toggleOrderListColumn : toggleItemListColumn}
-                    onReset={isOrderView ? resetOrderListColumns : resetItemListColumns}
                   />
                 </div>
               ) : null}

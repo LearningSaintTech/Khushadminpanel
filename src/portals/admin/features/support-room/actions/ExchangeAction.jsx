@@ -10,6 +10,7 @@ import { getSingleItem } from "../../inventory/itemApi";
 import { fieldClass, labelClass } from "./actionStyles";
 import {
   inferPickupHint,
+  needsBlitzPickup,
   ModeTabs,
   OutcomeChoice,
   ReasonAndSubmit,
@@ -176,7 +177,7 @@ export default function ExchangeAction({ order, onDone }) {
   const scheduleableExchanges = useMemo(
     () =>
       allExchanges.filter((ex) =>
-        ["exchangeRequested", "exchangeApproved"].includes(ex.status)
+        ["exchangeRequested", "exchangeApproved"].includes(ex.status) || needsBlitzPickup(ex)
       ),
     [allExchanges]
   );
@@ -193,6 +194,7 @@ export default function ExchangeAction({ order, onDone }) {
   const [supportReason, setSupportReason] = useState("");
   const [bookShadowfax, setBookShadowfax] = useState(true);
   const [bookDelhivery, setBookDelhivery] = useState(true);
+  const [bookBlitzshipz, setBookBlitzshipz] = useState(true);
   const [manualTrackingId, setManualTrackingId] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -370,6 +372,7 @@ export default function ExchangeAction({ order, onDone }) {
           intent,
           bookShadowfax: intent === "schedule" ? bookShadowfax : undefined,
           bookDelhivery: intent === "schedule" ? bookDelhivery : undefined,
+          bookBlitzshipz: intent === "schedule" ? bookBlitzshipz : undefined,
           manualTrackingId:
             intent === "schedule" && manualTrackingId.trim()
               ? manualTrackingId.trim()
@@ -392,6 +395,7 @@ export default function ExchangeAction({ order, onDone }) {
           adminRemark: supportReason,
           bookShadowfax,
           bookDelhivery,
+          bookBlitzshipz,
           manualTrackingId: manualTrackingId.trim() || undefined,
         });
         const data = res?.data?.data || res?.data || {};
@@ -562,6 +566,13 @@ export default function ExchangeAction({ order, onDone }) {
 
       {(mode === "create" && intent === "schedule") || mode === "scheduleExisting" ? (
         <ShippingOptions
+          item={
+            mode === "create"
+              ? selectedItem
+              : scheduleableExchanges.find((x) => String(x._id || x.id) === String(exchangeId))?.line
+          }
+          bookBlitzshipz={bookBlitzshipz}
+          setBookBlitzshipz={setBookBlitzshipz}
           bookShadowfax={bookShadowfax}
           setBookShadowfax={setBookShadowfax}
           bookDelhivery={bookDelhivery}

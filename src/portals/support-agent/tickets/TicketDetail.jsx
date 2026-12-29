@@ -30,6 +30,7 @@ import { SupportMediaBlock } from "../../../shared/support/SupportChatMessage";
 import ConversationPanel from "../../../shared/support/desk/ConversationPanel";
 import { CustomerHistoryCard, HandoffCard } from "../../../shared/support/desk/TicketSideCards";
 import { RETURN_REASON_OPTIONS } from "../../../shared/support/supportRoomConstants";
+import { trackingRefreshMessage } from "../../../shared/support/supportRoomConstants";
 
 const ACTIONS = {
   return: {
@@ -97,14 +98,17 @@ function OrderActionModal({ action, ticket, onClose, onDone }) {
     if (!window.confirm(meta.confirm)) return;
     setBusy(true);
     try {
-      await runMyTicketOrderAction(ticket._id, action, body);
-      toast.success(
-        action === "refund-request"
-          ? "Refund request sent for approval"
-          : action === "sync-tracking"
-            ? "Tracking refreshed"
+      const res = await runMyTicketOrderAction(ticket._id, action, body);
+      if (action === "sync-tracking") {
+        const { ok, text } = trackingRefreshMessage((res?.data?.data || res?.data || res)?.summary);
+        (ok ? toast.success : toast.error)(text);
+      } else {
+        toast.success(
+          action === "refund-request"
+            ? "Refund request sent for approval"
             : `${action === "return" ? "Return" : "Exchange"} created`
-      );
+        );
+      }
       onDone();
     } catch (err) {
       toast.error(err?.message || "Action failed", { duration: 7000 });

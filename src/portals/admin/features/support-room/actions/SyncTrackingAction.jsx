@@ -1,7 +1,7 @@
 import { useState } from "react";
 import toast from "react-hot-toast";
 import { supportSyncTracking } from "../api/supportRoomApi";
-import { getBackendErrorMessage } from "../../../../../shared/support/supportRoomConstants";
+import { getBackendErrorMessage, trackingRefreshMessage } from "../../../../../shared/support/supportRoomConstants";
 import { fieldClass, labelClass } from "./actionStyles";
 
 export default function SyncTrackingAction({ order, onDone }) {
@@ -20,7 +20,8 @@ export default function SyncTrackingAction({ order, onDone }) {
       const res = await supportSyncTracking(order.orderId, { reason });
       const data = res?.data?.data || res?.data || {};
       setLastResult(data.results || data);
-      toast.success("Tracking sync attempted");
+      const { ok, text } = trackingRefreshMessage(data.summary);
+      (ok ? toast.success : toast.error)(text);
       onDone?.();
     } catch (err) {
       toast.error(getBackendErrorMessage(err, "Sync failed"));
@@ -32,11 +33,10 @@ export default function SyncTrackingAction({ order, onDone }) {
   return (
     <form onSubmit={submit} className="space-y-3">
       <p className="text-sm text-stone-600">
-        Pulls latest tracking for Delhivery waybills and Shadowfax AWBs on this order.
+        Gets the latest tracking from BlitzShipz, Delhivery and Shadowfax for this order.
       </p>
       <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-        Shiprocket sync-tracking is not wired in Support Room yet (phase 2). Any Shiprocket AWBs
-        found are reported as skipped.
+        Shiprocket parcels cannot be refreshed from here yet.
       </div>
       <div>
         <label className={labelClass}>Support reason *</label>

@@ -5,16 +5,25 @@ import { Button } from "./ui";
 /**
  * A page's filters behind one button. `count` is how many are in use, shown on the button.
  * Nothing changes until Apply; `onOpen` lets the page put its fields back to what is applied.
+ * `centered` opens a large box in the middle of the screen instead of a small one under the button.
+ * `extra` is shown below the fields, for settings that act at once.
  */
-export function FilterMenu({ count = 0, onOpen, onApply, onReset, className = "relative", children }) {
+export function FilterMenu({ count = 0, onOpen, onApply, onReset, className = "relative", centered = false, extra = null, children }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
   const buttonRef = useRef(null);
+  const dialogRef = useRef(null);
+
+  // A native modal dialog keeps the keyboard inside and sits above everything else.
+  useEffect(() => {
+    if (open && centered) dialogRef.current?.showModal();
+  }, [open, centered]);
 
   useEffect(() => {
     if (!open) return undefined;
     const onPointerDown = (event) => {
-      if (!rootRef.current?.contains(event.target)) setOpen(false);
+      // The dimmed area around the centered box belongs to the dialog element itself.
+      if (!rootRef.current?.contains(event.target) || event.target === dialogRef.current) setOpen(false);
     };
     const onKeyDown = (event) => {
       if (event.key !== "Escape") return;
@@ -29,6 +38,55 @@ export function FilterMenu({ count = 0, onOpen, onApply, onReset, className = "r
       document.removeEventListener("keydown", onKeyDown, true);
     };
   }, [open]);
+
+  const form = (
+    <form
+      {...(centered ? {} : { role: "dialog", "aria-label": "Filters" })}
+      className={
+        centered
+          ? "flex max-h-[calc(100dvh-2rem)] flex-col"
+          : "absolute top-full right-0 z-40 mt-1.5 w-[340px] max-w-[calc(100vw-1.5rem)] rounded-xl border border-line bg-paper shadow-xl"
+      }
+      onSubmit={(event) => {
+        event.preventDefault();
+        onApply();
+        setOpen(false);
+      }}
+    >
+      {centered ? (
+        <div className="flex items-center justify-between border-b border-line px-4 py-3 sm:px-6">
+          <h2 className="text-base font-semibold text-ink">Filters</h2>
+          <button
+            type="button"
+            aria-label="Close filters"
+            onClick={() => setOpen(false)}
+            className="rounded-md p-1 text-muted hover:bg-sunken hover:text-ink"
+          >
+            <X size={18} aria-hidden />
+          </button>
+        </div>
+      ) : null}
+      <div className={`overflow-y-auto ${centered ? "min-h-0 flex-1" : "max-h-[calc(100vh-12rem)]"}`}>
+        <div className={`grid grid-cols-2 ${centered ? "gap-x-4 gap-y-5 p-4 sm:px-6 sm:py-5 md:grid-cols-4" : "gap-3 p-4"}`}>
+          {children}
+        </div>
+        {extra}
+      </div>
+      <div className={`flex justify-end gap-2 border-t border-line py-3 ${centered ? "px-4 sm:px-6" : "px-4"}`}>
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => {
+            onReset();
+            setOpen(false);
+          }}
+        >
+          Reset
+        </Button>
+        <Button type="submit" size="sm">Apply</Button>
+      </div>
+    </form>
+  );
 
   return (
     <div className={className} ref={rootRef}>
@@ -53,32 +111,16 @@ export function FilterMenu({ count = 0, onOpen, onApply, onReset, className = "r
           </span>
         ) : null}
       </button>
-      {open ? (
-        <form
-          role="dialog"
+      {open && centered ? (
+        <dialog
+          ref={dialogRef}
           aria-label="Filters"
-          className="absolute top-full right-0 z-40 mt-1.5 w-[340px] max-w-[calc(100vw-1.5rem)] rounded-xl border border-line bg-paper shadow-xl"
-          onSubmit={(event) => {
-            event.preventDefault();
-            onApply();
-            setOpen(false);
-          }}
+          className="m-auto w-[960px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-line bg-paper text-ink shadow-2xl backdrop:bg-black/40"
         >
-          <div className="grid max-h-[calc(100vh-12rem)] grid-cols-2 gap-3 overflow-y-auto p-4">{children}</div>
-          <div className="flex justify-end gap-2 border-t border-line px-4 py-3">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => {
-                onReset();
-                setOpen(false);
-              }}
-            >
-              Reset
-            </Button>
-            <Button type="submit" size="sm">Apply</Button>
-          </div>
-        </form>
+          {form}
+        </dialog>
+      ) : open ? (
+        form
       ) : null}
     </div>
   );

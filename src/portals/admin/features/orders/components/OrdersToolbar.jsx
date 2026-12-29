@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Columns3, Download, Loader2 } from "lucide-react";
+import { Download, Loader2, X } from "lucide-react";
 import { FilterMenu } from "../../../../../shared/ui/FilterMenu.jsx";
 import { Field, Input, Select } from "../../../../../shared/ui/ui.jsx";
 
@@ -34,40 +34,171 @@ function useMenu() {
   return { open, setOpen, rootRef };
 }
 
-/** `groups`: ready-made stages (All, To pack…). `single`: the statuses one by one. */
-export function StatusSelect({ groups, single = [], value, onChange }) {
+/** Search box over the ordered items, each with its picture. `value` is an item id, "" for all items. */
+function ItemField({ items, loading, value, onChange }) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const picked = items.find((item) => item.id === value);
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const found = items.filter((item) => {
+    const text = `${item.name} ${item.code}`.toLowerCase();
+    return words.every((word) => text.includes(word));
+  });
+  const choose = (id) => {
+    onChange(id);
+    setQuery("");
+    setOpen(false);
+  };
+  const picture = (item) =>
+    item.image ? (
+      <img src={item.image} alt="" loading="lazy" className="h-9 w-8 shrink-0 rounded border border-line object-cover" />
+    ) : (
+      <span className="h-9 w-8 shrink-0 rounded border border-dashed border-line bg-sunken" />
+    );
+
   return (
-    <Select
-      aria-label="Status"
-      className="w-full sm:w-40"
-      value={value ?? ""}
-      onChange={(event) => onChange(event.target.value)}
-    >
-      {groups.map((option) => (
-        <option key={option.key} value={option.key}>
-          {option.label}
-        </option>
-      ))}
-      {single.length ? (
-        <optgroup label="One status">
-          {single.map((option) => (
-            <option key={option.key} value={option.key}>
-              {option.label}
-            </option>
+    <>
+      <Field label="Item" htmlFor="orders-filter-item" className="col-span-2">
+        <div className="relative">
+          {picked && !open ? (
+            <img src={picked.image || undefined} alt="" className="absolute top-1 left-1.5 h-6 w-5 rounded-sm object-cover" />
+          ) : null}
+          <Input
+            id="orders-filter-item"
+            role="combobox"
+            aria-expanded={open}
+            aria-controls="orders-filter-item-list"
+            autoComplete="off"
+            className={`pr-8! ${picked && !open ? "pl-9!" : ""}`}
+            placeholder="All items: type a name or code"
+            value={open ? query : picked?.name || ""}
+            onFocus={() => setOpen(true)}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setOpen(true);
+            }}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter" || !open) return;
+              event.preventDefault();
+              if (words.length && found.length) choose(found[0].id);
+            }}
+          />
+          {value || open ? (
+            <button
+              type="button"
+              aria-label={value ? "Show all items" : "Close the item list"}
+              onClick={() => choose("")}
+              className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded p-1 text-muted hover:text-ink"
+            >
+              <X size={14} aria-hidden />
+            </button>
+          ) : null}
+        </div>
+      </Field>
+      {open ? (
+        <div
+          id="orders-filter-item-list"
+          role="listbox"
+          aria-label="Items"
+          className="col-span-full max-h-60 overflow-y-auto rounded-lg border border-line p-1"
+        >
+          {found.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="option"
+              aria-selected={item.id === value}
+              onClick={() => choose(item.id)}
+              className={`flex w-full items-center gap-2.5 rounded-md px-2 py-1 text-left hover:bg-sunken ${item.id === value ? "bg-sunken" : ""}`}
+            >
+              {picture(item)}
+              <span className="min-w-0">
+                <span className="block truncate text-[13px] font-medium text-ink">{item.name}</span>
+                <span className="block truncate text-[12px] text-muted">{item.code}</span>
+              </span>
+            </button>
           ))}
-        </optgroup>
+          {found.length ? null : (
+            <p className="px-2 py-3 text-[13px] text-muted">{loading ? "Loading items…" : "No item with that name or code."}</p>
+          )}
+        </div>
       ) : null}
-    </Select>
+    </>
   );
 }
 
-/** Dates, payment, city, courier and the rest. `fields` says which ones this list can use. */
-export function OrdersFilterMenu({ count, applied, cleared, fields, options, courierHint, onApply }) {
+/** Two or more choices side by side. `options`: { value, label }. */
+function Choice({ label, options, value, onChange }) {
+  return (
+    <div role="group" aria-label={label} className="flex w-52 rounded-lg border border-line bg-sunken p-0.5">
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          aria-pressed={option.value === value}
+          onClick={() => onChange(option.value)}
+          className={`flex-1 rounded-md px-2 py-1 text-[13px] font-medium ${
+            option.value === value ? "bg-paper text-brand-700 shadow-sm" : "text-ink-soft hover:text-ink"
+          }`}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** How the list looks: by order or by item, table or cards, and which columns. These act at once. */
+function ViewSettings({ choices, columns, visibleKeys, onToggle, onReset }) {
+  return (
+    <div className="space-y-4 border-t border-line p-4 sm:px-6 sm:py-5">
+      {choices.length ? (
+        <div className="flex flex-wrap gap-2">
+          {choices.map((choice) => (
+            <Choice key={choice.label} {...choice} />
+          ))}
+        </div>
+      ) : null}
+      {columns ? (
+        <fieldset>
+          <div className="mb-1 flex items-center justify-between">
+            <legend className="float-left text-[13px] font-semibold text-ink">Columns</legend>
+            <button type="button" onClick={onReset} className="text-[12px] font-medium text-brand-700 hover:underline">
+              Reset columns
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-1 md:grid-cols-4">
+            {columns
+              .filter((column) => !column.alwaysVisible)
+              .map((column) => (
+                <label key={column.key} className="flex cursor-pointer items-center gap-2 rounded-md py-1 text-[13px] text-ink">
+                  <input
+                    type="checkbox"
+                    checked={visibleKeys.includes(column.key)}
+                    onChange={() => onToggle(column.key)}
+                    className="accent-brand-600"
+                  />
+                  {column.label}
+                </label>
+              ))}
+          </div>
+        </fieldset>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Everything that narrows or lays out the list, behind the one Filters button.
+ * `fields` says which filters this list can use; `items` feeds the Item box; `view` is the layout part.
+ */
+export function OrdersFilterMenu({ count, applied, cleared, fields, options, items, itemsLoading, courierHint, view, onOpen, onApply }) {
   const [draft, setDraft] = useState(applied);
+  const set = (key, value) => setDraft((prev) => ({ ...prev, [key]: value }));
   const bind = (key) => ({
     id: `orders-filter-${key}`,
     value: draft[key] ?? "",
-    onChange: (event) => setDraft((prev) => ({ ...prev, [key]: event.target.value })),
+    onChange: (event) => set(key, event.target.value),
   });
   const pick = (key, label, extra = {}) =>
     fields.includes(key) ? (
@@ -84,24 +215,30 @@ export function OrdersFilterMenu({ count, applied, cleared, fields, options, cou
 
   return (
     <FilterMenu
-      // On a phone the box lines up with the whole bar, not with this button.
-      className="sm:relative"
+      centered
       count={count}
-      onOpen={() => setDraft(applied)}
+      onOpen={() => {
+        setDraft(applied);
+        onOpen?.();
+      }}
       onApply={() => onApply(draft)}
       onReset={() => onApply(cleared)}
+      extra={<ViewSettings {...view} />}
     >
+      {pick("status", "Status")}
+      <ItemField items={items} loading={itemsLoading} value={draft.item} onChange={(id) => set("item", id)} />
+      {pick("size", "Size")}
+      {pick("payment", "Payment")}
+      {pick("courier", "Courier", { hint: courierHint })}
       <Field label="From date" htmlFor="orders-filter-from">
         <Input type="date" max={draft.to || undefined} {...bind("from")} />
       </Field>
       <Field label="To date" htmlFor="orders-filter-to">
         <Input type="date" min={draft.from || undefined} {...bind("to")} />
       </Field>
-      {pick("payment", "Payment")}
       <Field label="City" htmlFor="orders-filter-city">
         <Input placeholder="e.g. Mumbai" {...bind("city")} />
       </Field>
-      {pick("courier", "Courier", { hint: courierHint, className: courierHint ? "col-span-2" : "" })}
       {pick("delivery", "Delivery")}
       {pick("mixed", "Item statuses")}
       {pick("sort", "Sort")}
@@ -145,86 +282,6 @@ export function DownloadMenu({ selected, count, noun, busy, onPdf, onExcel }) {
                 ? `For the ${selected} ticked ${noun}${selected === 1 ? "" : "s"}.`
                 : `For all ${count} ${noun}s on this page. Tick some to download only those.`}
           </p>
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-/** Two or more choices side by side inside the view menu. `options`: { value, label }. */
-function Choice({ label, options, value, onChange }) {
-  return (
-    <div role="group" aria-label={label} className="flex rounded-lg border border-line bg-sunken p-0.5">
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          aria-pressed={option.value === value}
-          onClick={() => onChange(option.value)}
-          className={`flex-1 rounded-md px-2 py-1 text-[13px] font-medium ${
-            option.value === value ? "bg-paper text-brand-700 shadow-sm" : "text-ink-soft hover:text-ink"
-          }`}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-/** How the list looks: by order or by item, and which columns. `choices` are the switches on top. */
-export function ViewMenu({ choices, columns, visibleKeys, onToggle, onReset }) {
-  const { open, setOpen, rootRef } = useMenu();
-  return (
-    <div className="relative" ref={rootRef}>
-      <button
-        type="button"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-label="View and columns"
-        title="View and columns"
-        onClick={() => setOpen(!open)}
-        className={`${barButton} w-8 justify-center px-0! ${barButtonTone(open)}`}
-      >
-        <Columns3 size={15} className="shrink-0" aria-hidden />
-      </button>
-      {open ? (
-        <div role="dialog" aria-label="View and columns" className={`${menuBox} flex max-h-[min(70vh,30rem)] w-64 flex-col`}>
-          {choices.length ? (
-            <div className="space-y-2 border-b border-line p-3">
-              {choices.map((choice) => (
-                <Choice key={choice.label} {...choice} />
-              ))}
-            </div>
-          ) : null}
-          {columns ? (
-            <>
-              <div className="flex items-center justify-between px-4 pt-3 pb-1">
-                <p className="text-[13px] font-semibold text-ink">Columns</p>
-                <button type="button" onClick={onReset} className="text-[12px] font-medium text-brand-700 hover:underline">
-                  Reset
-                </button>
-              </div>
-              <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
-                {columns
-                  .filter((column) => !column.alwaysVisible)
-                  .map((column) => (
-                    <label
-                      key={column.key}
-                      className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-ink hover:bg-sunken"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={visibleKeys.includes(column.key)}
-                        onChange={() => onToggle(column.key)}
-                        className="accent-brand-600"
-                      />
-                      {column.label}
-                    </label>
-                  ))}
-              </div>
-            </>
-          ) : null}
         </div>
       ) : null}
     </div>

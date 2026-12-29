@@ -27,7 +27,7 @@ export const SUPPORT_ISSUES = [
   {
     id: "sync",
     label: "Sync courier tracking",
-    description: "Pull latest Delhivery / Shadowfax tracking (Shiprocket: phase 2)",
+    description: "Get the latest tracking from BlitzShipz, Delhivery or Shadowfax",
   },
   {
     id: "refund",
@@ -65,6 +65,16 @@ export const LINE_STATUS_OPTIONS = [
   "EXCHANGE_DELIVERED",
   "EXCHANGE_COMPLETED",
 ];
+
+/** Honest message for a tracking refresh: { asked, failed } couriers. */
+export function trackingRefreshMessage(summary) {
+  if (!summary) return { ok: true, text: "Tracking refresh finished" };
+  if (!summary.asked) {
+    return { ok: false, text: "Nothing to refresh: no parcel is moving with BlitzShipz, Delhivery or Shadowfax" };
+  }
+  if (summary.failed) return { ok: false, text: "The courier did not answer. Try again in a few minutes" };
+  return { ok: true, text: "Tracking refreshed" };
+}
 
 export const RETURN_REASON_OPTIONS = [
   { key: "SIZE", label: "Size-related issues" },
