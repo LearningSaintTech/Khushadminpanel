@@ -8133,16 +8133,26 @@ const Orders = ({
   };
   const activeListFilters = Object.keys(NO_LIST_FILTERS)
     .filter((key) => listFilterValues[key] !== NO_LIST_FILTERS[key])
-    .map((key) => {
+    .flatMap((key) => {
       const value = listFilterValues[key];
+      if (key === "item") {
+        return value.split(",").map((id) => ({
+          key: `item:${id}`,
+          label: `${LIST_FILTER_LABELS.item}: ${lineChoices.items.find((item) => item.id === id)?.name || id}`,
+        }));
+      }
       const shown =
         key === "from" || key === "to"
           ? new Date(`${value}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
-          : key === "item"
-            ? lineChoices.items.find((item) => item.id === value)?.name || value
-            : listFilterOptions[key]?.find((opt) => opt.value === value)?.label || value;
+          : listFilterOptions[key]?.find((opt) => opt.value === value)?.label || value;
       return { key, label: `${LIST_FILTER_LABELS[key]}: ${shown}` };
     });
+  /** What changes when one chip is removed; an item chip takes only that item out. */
+  const withoutListFilter = (key) => {
+    const [field, itemId] = key.split(":");
+    if (!itemId) return { [field]: NO_LIST_FILTERS[field] };
+    return { item: lineFilter.item.split(",").filter((id) => id !== itemId).join(",") };
+  };
   const applyListFilters = (next) => {
     const toItems = Boolean(next.courier) && isOrderView;
     if (toItems) switchListView(VIEW_ITEM);
@@ -9605,7 +9615,7 @@ const Orders = ({
             <div className="list-bar">
               <ActiveFilters
                 items={activeListFilters}
-                onRemove={(key) => applyListFilters({ ...listFilterValues, [key]: NO_LIST_FILTERS[key] })}
+                onRemove={(key) => applyListFilters({ ...listFilterValues, ...withoutListFilter(key) })}
                 onClear={() => applyListFilters(NO_LIST_FILTERS)}
               />
             </div>
