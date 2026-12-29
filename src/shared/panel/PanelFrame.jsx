@@ -56,7 +56,7 @@ export default function PanelFrame({ basePath, title, menu, account, showBell = 
           </header>
           {active ? <ModuleHeader basePath={basePath} active={active} onSlot={setCrumbsSlot} controls={controls} /> : null}
           <main
-            className="admin-page scrollbar-thin min-h-0 flex-1 overflow-auto p-2.5 sm:px-4"
+            className="admin-page scrollbar-thin relative min-h-0 flex-1 overflow-auto p-2.5 sm:px-4"
             data-tab-page={isTabPage || undefined}
           >
             <PageError>
