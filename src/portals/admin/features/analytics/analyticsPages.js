@@ -59,6 +59,7 @@ export const PAGES = {
   },
   percentages: {
     title: "Percentages",
+    showsTries: true,
     question: "Every percentage on one page, against its usual range",
     list: true,
     note: MOVING,
@@ -144,6 +145,7 @@ export const PAGES = {
   },
   payments: {
     title: "Payments",
+    showsTries: true,
     question: "Does the money arrive?",
     boxes: ["payRate", "payFailRate", "payLeftRate", "unpaidValue", "codShare", "walletShare", "refundRate", "refundDoneValue"],
     tables: [

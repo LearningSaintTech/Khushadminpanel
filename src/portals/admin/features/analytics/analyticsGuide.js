@@ -50,7 +50,7 @@ export const METRICS = {
   discount: { label: "Discount given", kind: "money", good: "down", means: "Money taken off by coupons.", sum: "Total of coupon discounts", act: "Worth it only when it brings orders you would not have had." },
   discountRate: { ok: [0, 10], label: "Discount share", kind: "percent", good: "down", usual: "under 10%", means: "Discount as a share of the price before it.", sum: "Discount ÷ (order value + discount)", act: "Rising? Set a minimum cart value on codes." },
 
-  attempts: { label: "Online payment tries", means: "Orders where the customer chose to pay online.", sum: "Paid + unpaid online orders", act: "The base for the success rate." },
+  attempts: { label: "Online payment tries", means: "Orders where the customer chose to pay online.", sum: "Paid + unpaid online orders, also those the weekly clean-up removed", act: "The base for the success rate." },
   paid: { label: "Paid online", good: "up", means: "Online payments that went through.", sum: "Count of successful payments", act: "Compare with tries." },
   payRate: { ok: [85, 95], label: "Payment success", kind: "percent", good: "up", usual: "85–95%", means: "Out of 100 online payment tries, how many went through.", sum: "Paid ÷ tries", act: "A sudden drop is often the payment company. Check it the same day." },
   unpaidValue: { label: "Lost at payment", kind: "money", good: "down", means: "Value of orders whose online payment never went through.", sum: "Total of unpaid online orders", act: "Message these customers; many still want the item." },

@@ -63,6 +63,7 @@ function Note({ data, page }) {
       {time ? ` Counted at ${time}${data.updating ? ", updating now" : ""}.` : " Counting for the first time, this takes a moment."}
       {data.readyFrom && data.range.from < data.readyFrom && data.firstDay < data.readyFrom ? ` Days before ${showDay(data.readyFrom, true)} are still being counted.` : ""}
       {data.range.visitDays > 0 && data.range.visitDays < data.range.days ? ` Visits were properly recorded on ${data.range.visitDays} of these ${data.range.days} days; conversion and the steps to an order use only those days.` : ""}
+      {page.showsTries && data.triesFrom && data.range.from < data.triesFrom ? ` Unpaid online orders were not kept before ${showDay(data.triesFrom, true)}, so payment success, failed, left while paying and lost at payment use only the days from then on.` : ""}
       {page.note ? ` ${page.note}` : ""}
     </p>
   );
