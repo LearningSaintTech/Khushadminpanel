@@ -53,5 +53,7 @@ export const getWalletChanges = (page = 1, limit = 20, { status = "", userId = "
   if (userId) url += `&userId=${encodeURIComponent(userId)}`;
   return apiConnector("GET", url);
 };
-export const approveWalletChange = (id) => apiConnector("POST", `${BASE}/changes/${id}/approve`, {});
+/** Waiting requests that pass every check, and why the others do not. */
+export const getReadyWalletChanges = () => apiConnector("GET", `${BASE}/changes/ready`);
+export const approveWalletChange = (id, body = {}) => apiConnector("POST", `${BASE}/changes/${id}/approve`, body);
 export const rejectWalletChange = (id, reason) => apiConnector("POST", `${BASE}/changes/${id}/reject`, { reason });

@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import toast from "react-hot-toast";
+import { ApproveReadyModal } from "./ApproveReadyModal";
 import { approveWalletChange, getWalletChanges, rejectWalletChange } from "./walletApi";
 import { useModuleAccess } from "../../../../shared/context/ModuleAccessContext";
 import { ListActions } from "../../../../shared/ui/ListActions";
@@ -32,6 +33,7 @@ export default function WalletChanges() {
   const [status, setStatus] = useState(params.get("status") ?? "");
   const [openId, setOpenId] = useState(params.get("id"));
   const [busy, setBusy] = useState("");
+  const [bulk, setBulk] = useState(false);
   const [approvalLimit, setApprovalLimit] = useState(null);
 
   const fetchPage = useCallback(async (page, limit) => {
@@ -105,7 +107,10 @@ export default function WalletChanges() {
           <option value="">All requests</option>
           {Object.entries(CHANGE_STATUSES).filter(([key]) => key !== "PROCESSING").map(([key, label]) => <option key={key} value={key}>{label}</option>)}
         </select>
-        <ListActions><RefreshButton onClick={() => load(list.page)} loading={loading} /></ListActions>
+        <ListActions>
+          <RefreshButton onClick={() => load(list.page)} loading={loading} />
+          {mayAct ? <button type="button" className={btnPrimary} onClick={() => setBulk(true)}>Approve all ready</button> : null}
+        </ListActions>
       </div>
       <ListWithPanel panel={panel}>
         <div className={tableScrollShell}>
@@ -140,6 +145,7 @@ export default function WalletChanges() {
         </div>
       </ListWithPanel>
       <ListFoot list={list} limit={limit} onLimit={setLimit} onPage={load} loading={loading} noun="requests" />
+      {bulk ? <ApproveReadyModal onClose={() => setBulk(false)} onDone={() => load(list.page)} /> : null}
     </div>
   );
 }
