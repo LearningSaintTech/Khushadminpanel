@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import toast from "react-hot-toast";
 import { Plus, Save } from "lucide-react";
+import { getSubAdmins } from "../../subadmins/subadminsApi";
 import { getSupportSettings, saveSupportSettings } from "../tickets/supportTicketsApi";
 import { Field, LoadingBlock } from "../../notifications/notificationsShared";
 import { FormSection } from "../../../../../shared/ui/formParts";
@@ -37,6 +38,33 @@ function YesNo({ checked, onChange, label, hint, disabled }) {
         <option value="yes">Yes</option>
         <option value="no">No</option>
       </Select>
+    </Field>
+  );
+}
+
+/** Who may approve the refunds and wallet changes they asked for themselves. */
+function SelfApprovers({ value = [], disabled, onChange }) {
+  const [people, setPeople] = useState(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    getSubAdmins(1, 100)
+      .then((res) => setPeople(unwrapData(res)?.subadmins || []))
+      .catch(() => setFailed(true));
+  }, []);
+  const chosen = new Set(value.map(String));
+  const toggle = (id) => onChange(chosen.has(id) ? [...chosen].filter((x) => x !== id) : [...chosen, id]);
+  return (
+    <Field label="Can approve their own requests" hint="Up to their limit, and only wallet money for a returned item that is back at the warehouse, never twice. Everything else still needs a second person.">
+      {failed ? <p className="text-[13px] text-danger">The list of sub-admins could not be loaded.</p> : !people ? <p className="text-[13px] text-muted">Loading…</p> : (
+        <div className="flex flex-wrap gap-x-5 gap-y-2">
+          {people.filter((p) => p.isActive !== false || chosen.has(String(p._id))).map((p) => (
+            <label key={p._id} className="flex items-center gap-1.5 text-[13px] text-ink">
+              <input type="checkbox" disabled={disabled} checked={chosen.has(String(p._id))} onChange={() => toggle(String(p._id))} />
+              {p.name || p.phoneNumber}
+            </label>
+          ))}
+        </div>
+      )}
     </Field>
   );
 }
@@ -87,6 +115,7 @@ export default function SupportSettingsPage() {
         csatEnabled: form.csatEnabled,
         autoApproveExchange: form.autoApproveExchange,
         refundApprovalLimits: form.refundApprovalLimits,
+        selfApprovers: form.selfApprovers || [],
         quickReplies: quick.filter((q) => q.title?.trim() && q.text?.trim()),
       };
       const res = await saveSupportSettings(body);
@@ -191,7 +220,7 @@ export default function SupportSettingsPage() {
           <YesNo checked={form.csatEnabled} disabled={dis} onChange={(v) => set("csatEnabled", v)} label="Ask customers to rate the chat" hint="1–5 stars when a chat is resolved." />
         </FormSection>
 
-        <FormSection title="Refund approvals" hint="Every refund needs a second person: whoever raised it cannot approve it. Agents can only request.">
+        <FormSection title="Refund approvals" hint="Refunds and wallet changes need a second person: whoever asked cannot approve, unless you allow it below. Agents can only request.">
           <div className="grid grid-cols-3 gap-2">
             <Field label="Admin (₹)" hint="0 = no limit">
               <NumberInput value={limits.admin} min={0} disabled={dis} onChange={(v) => setNested("refundApprovalLimits", "admin", v)} />
@@ -203,6 +232,7 @@ export default function SupportSettingsPage() {
               <NumberInput value={limits.subadmin} min={0} disabled={dis} onChange={(v) => setNested("refundApprovalLimits", "subadmin", v)} />
             </Field>
           </div>
+          {canEdit ? <SelfApprovers value={form.selfApprovers} disabled={dis} onChange={(v) => set("selfApprovers", v)} /> : null}
         </FormSection>
 
         <FormSection title="Exchanges" hint="Auto-approval needs: in the exchange window, replacement in stock, not pricier, and the customer under 4 exchanges in 30 days.">

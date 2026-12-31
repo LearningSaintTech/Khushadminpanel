@@ -20,9 +20,9 @@ const TONES = {
 };
 const amountOf = (row) => (row.walletType === "cash" ? fmtInr(row.amount) : `${fmtNumber(row.amount)} pts`);
 
-/** Why this person cannot approve the request; empty when they can. */
+/** Why this person cannot approve the request; empty when they can. The server says if they may approve their own. */
 const blocked = (row, limit) =>
-  row.mine ? "You asked for this, so someone else must approve it." : row.aboveLimit ? (limit ? `Above your ${fmtInr(limit)} limit.` : "Your role cannot approve this.") : "";
+  row.mine && row.selfBlock !== "" ? row.selfBlock || "You asked for this, so someone else must approve it." : row.aboveLimit ? (limit ? `Above your ${fmtInr(limit)} limit.` : "Your role cannot approve this.") : "";
 
 /** Wallet changes staff asked for. A second person approves each one before the balance moves. */
 export default function WalletChanges() {
@@ -89,7 +89,7 @@ export default function WalletChanges() {
         { title: "People", rows: [
           ["Asked by", open.requestedByName || open.requestedByRole],
           ["Asked", fmtWhen(open.createdAt)],
-          [open.status === "REJECTED" ? "Rejected by" : "Approved by", open.decidedAt ? open.decidedByName || open.decidedByRole : ""],
+          [open.status === "REJECTED" ? "Rejected by" : "Approved by", open.decidedAt ? `${open.decidedByName || open.decidedByRole}${open.selfApproved ? " (own request)" : ""}` : ""],
           ["Decided", open.decidedAt ? fmtWhen(open.decidedAt) : ""],
         ] },
         { title: "Approval", text: why },

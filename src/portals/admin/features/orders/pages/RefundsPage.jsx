@@ -199,7 +199,7 @@ export default function RefundsPage() {
             title: "People",
             rows: [
               ["Requested by", [row.requestedByRole, shortId(row.requestedBy)].filter(Boolean).join(" ")],
-              ["Approved by", row.approvedBy ? shortId(row.approvedBy) : st === "REQUESTED" ? "Needs a second person" : ""],
+              ["Approved by", row.approvedBy ? `${shortId(row.approvedBy)}${row.selfApproved ? " (own request)" : ""}` : st === "REQUESTED" ? "Needs a second person" : ""],
               ["Approved", row.approvedAt ? formatWhen(row.approvedAt) : ""],
             ],
           },
@@ -278,7 +278,7 @@ export default function RefundsPage() {
                       <td className="text-stone-700">{PLACES[placeOf(row)] || placeOf(row) || "—"}</td>
                       <td>
                         <StatusBadge status={row.status} />
-                        {st === "REQUESTED" ? <p className="mt-0.5 text-[12px] text-warning">Needs a second person</p> : null}
+                        {row.mine && row.selfBlock ? <p className="mt-0.5 max-w-[260px] text-[12px] text-warning">{row.selfBlock}</p> : st === "REQUESTED" && !row.mine ? <p className="mt-0.5 text-[12px] text-warning">Waiting for approval</p> : null}
                         {row.failureReason ? <p className="mt-0.5 max-w-[200px] text-[12px] text-danger">{row.failureReason}</p> : null}
                       </td>
                       <td className="max-w-[240px] text-stone-600"><span className="line-clamp-2">{row.reason || "—"}</span></td>
@@ -290,7 +290,7 @@ export default function RefundsPage() {
                             </button>
                           ) : null}
                           {canApprove ? (
-                            <button type="button" className={btnPrimary} disabled={busy || !canAct} onClick={() => setAsking({ kind: "approve", row })}>
+                            <button type="button" className={btnPrimary} disabled={busy || !canAct || Boolean(row.selfBlock)} title={row.selfBlock || undefined} onClick={() => setAsking({ kind: "approve", row })}>
                               <Check size={13} aria-hidden /> {st === "FAILED" ? "Approve again" : "Approve"}
                             </button>
                           ) : null}
