@@ -12,9 +12,9 @@ export function PhoneScreen({ title, subtitle = "Enter your phone number to get 
           onSubmit(event);
         }}
       >
-        <Field label="Phone number" htmlFor="phone" error={error}>
+        <Field label={<span className="mb-1 inline-block text-sm">Phone number</span>} htmlFor="phone" error={error}>
           <div className="relative">
-            <span className="pointer-events-none absolute inset-y-0 left-0 flex w-14 items-center justify-center border-r border-line text-sm text-ink-soft">+91</span>
+            <span className="pointer-events-none absolute inset-y-px left-px flex w-16 items-center justify-center rounded-l-[7px] border-r border-line bg-sunken text-base text-ink-soft">+91</span>
             <Input
               id="phone"
               type="tel"
@@ -27,13 +27,13 @@ export function PhoneScreen({ title, subtitle = "Enter your phone number to get 
               invalid={Boolean(error)}
               disabled={loading}
               onChange={(event) => onPhone(event.target.value)}
-              className="h-11! text-base! tracking-wide placeholder:tracking-normal"
-              style={{ paddingLeft: "4.25rem" }}
+              className="h-12! text-base! tracking-wide placeholder:tracking-normal"
+              style={{ paddingLeft: "5rem" }}
             />
           </div>
         </Field>
         {children}
-        <Button type="submit" className="h-11! w-full text-sm!" loading={loading} disabled={!phone.trim()}>
+        <Button type="submit" className="h-12! w-full text-[15px]!" loading={loading}>
           {loading ? "Sending code…" : "Send code"}
         </Button>
       </form>

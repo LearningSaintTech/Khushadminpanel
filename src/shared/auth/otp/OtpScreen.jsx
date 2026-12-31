@@ -14,7 +14,7 @@ export function OtpScreen({ code, phone, error, loading, busy = loading, onSubmi
           onSubmit(event);
         }}
       >
-        <div className="grid grid-cols-6 gap-2">
+        <div className="grid grid-cols-6 gap-2 sm:gap-3">
           {otp.map((digit, index) => (
             <input
               key={index}
@@ -38,10 +38,10 @@ export function OtpScreen({ code, phone, error, loading, busy = loading, onSubmi
           ))}
         </div>
         {message ? <p role="alert" className="text-[13px] text-danger">{message}</p> : null}
-        <Button type="submit" className="h-11! w-full text-sm!" loading={loading} disabled={busy || otp.join("").length !== 6}>
+        <Button type="submit" className="h-12! w-full text-[15px]!" loading={loading} disabled={busy}>
           {loading ? "Checking…" : "Sign in"}
         </Button>
-        <p className="text-center text-[13px] text-muted">
+        <p className="text-center text-sm text-muted">
           No code?{" "}
           <button type="button" onClick={onResend} disabled={!canResend || loading} className="font-semibold text-ink hover:underline disabled:font-normal disabled:text-muted disabled:no-underline">
             {canResend ? "Send again" : `Send again in ${resendTimer}s`}
