@@ -8,7 +8,7 @@ export function OtpScreen({ code, phone, error, loading, busy = loading, onSubmi
   return (
     <AuthCard title="Enter the code" subtitle={<>We sent a 6-digit code to <span className="font-medium text-ink">+91 {phone}</span></>}>
       <form
-        className="space-y-4"
+        className="space-y-5"
         onSubmit={(event) => {
           event.preventDefault();
           onSubmit(event);
@@ -31,14 +31,14 @@ export function OtpScreen({ code, phone, error, loading, busy = loading, onSubmi
               onKeyDown={(event) => handleKeyDown(index, event)}
               onPaste={handlePaste}
               disabled={busy}
-              className={`h-12 w-full rounded-lg border bg-paper text-center text-lg font-semibold text-ink outline-none focus:ring-2 focus:ring-brand-100 ${
+              className={`h-14 w-full rounded-lg border bg-paper text-center text-xl font-semibold text-ink outline-none focus:ring-2 focus:ring-brand-100 ${
                 message ? "border-danger" : "border-line focus:border-brand-500"
               }`}
             />
           ))}
         </div>
         {message ? <p role="alert" className="text-[13px] text-danger">{message}</p> : null}
-        <Button type="submit" className="w-full" loading={loading} disabled={busy || otp.join("").length !== 6}>
+        <Button type="submit" className="h-11! w-full text-sm!" loading={loading} disabled={busy || otp.join("").length !== 6}>
           {loading ? "Checking…" : "Sign in"}
         </Button>
         <p className="text-center text-[13px] text-muted">

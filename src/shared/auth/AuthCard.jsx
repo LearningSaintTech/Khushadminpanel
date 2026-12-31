@@ -1,19 +1,20 @@
-import { KhushMark } from "../panel/PanelSidebar";
+import khushLogo from "../assets/images/khush-logo.svg";
 import { Button } from "../ui/ui";
 
-/** The white card every sign-in screen sits in. */
+/** The layout of every sign-in screen: the Khush logo on black, the form on white. On phones the logo sits on top. */
 export function AuthCard({ title, subtitle, wide = false, children }) {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-canvas p-4">
-      <div className="flex items-center gap-2.5">
-        <KhushMark size={36} />
-        <span className="text-lg font-semibold tracking-tight text-ink">Khush</span>
+    <div className="flex min-h-dvh flex-col bg-paper lg:flex-row">
+      <div className="flex shrink-0 items-center justify-center bg-black px-8 py-9 lg:sticky lg:top-0 lg:h-dvh lg:w-[46%] lg:p-12">
+        <img src={khushLogo} alt="Khush. Wear your joy." className="w-52 invert sm:w-60 lg:w-full lg:max-w-md" />
       </div>
-      <div className={`w-full rounded-xl border border-line bg-paper p-6 shadow-card ${wide ? "max-w-2xl" : "max-w-sm"}`}>
-        <h1 className="text-lg font-semibold tracking-tight text-ink">{title}</h1>
-        {subtitle ? <p className="mt-1 text-[13px] leading-5 text-muted">{subtitle}</p> : null}
-        <div className="mt-5">{children}</div>
-      </div>
+      <main className="flex min-w-0 flex-1 justify-center px-5 py-10 sm:px-10 lg:items-center">
+        <div className={`w-full ${wide ? "max-w-2xl" : "max-w-sm"}`}>
+          <h1 className="text-[26px] leading-8 font-semibold tracking-tight text-balance text-ink">{title}</h1>
+          {subtitle ? <p className="mt-2 text-sm leading-6 text-muted">{subtitle}</p> : null}
+          <div className="mt-8">{children}</div>
+        </div>
+      </main>
     </div>
   );
 }
@@ -22,7 +23,7 @@ export function AuthCard({ title, subtitle, wide = false, children }) {
 export function SignInAgain({ onBack }) {
   return (
     <AuthCard title="Please sign in again" subtitle="This sign-in has expired.">
-      <Button className="w-full" onClick={onBack}>Back to sign in</Button>
+      <Button className="h-11! w-full text-sm!" onClick={onBack}>Back to sign in</Button>
     </AuthCard>
   );
 }
